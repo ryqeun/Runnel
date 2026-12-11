@@ -183,6 +183,28 @@
   }
 
   /*
+   * Flow arrows: for every square, where water poured there would go next on a dry board
+   * (same rule as simulate's first step). Bits: 1 up, 2 down, 4 left, 8 right; 16 = a pool
+   * (nowhere lower or level to go). Stones get 0.
+   */
+  function flowDirs(h, w, ht, stones) {
+    var size = w * ht, st = new Uint8Array(size), out = new Uint8Array(size);
+    for (var k = 0; k < stones.length; k++) st[stones[k]] = 1;
+    for (var c = 0; c < size; c++) {
+      if (st[c]) continue;
+      var r = (c / w) | 0, col = c % w, nb = [], best = 99, m = 0;
+      if (r > 0) nb.push([c - w, 1]);
+      if (r < ht - 1) nb.push([c + w, 2]);
+      if (col > 0) nb.push([c - 1, 4]);
+      if (col < w - 1) nb.push([c + 1, 8]);
+      nb.forEach(function (n) { if (!st[n[0]] && h[n[0]] <= h[c] && h[n[0]] < best) best = h[n[0]]; });
+      nb.forEach(function (n) { if (!st[n[0]] && h[n[0]] === best) m |= n[1]; });
+      out[c] = m || 16;
+    }
+    return out;
+  }
+
+  /*
    * River DNA: names a river's real shape from its flow graph (never at random).
    * forks = squares feeding 2+ squares, merges = squares fed by 2+, turns = bends on single
    * channels, ends = squares where water stops, reach = widest span in rows or columns.
@@ -243,7 +265,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makePractice: makePractice, nextRank: nextRank,
+  var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;

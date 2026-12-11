@@ -149,4 +149,17 @@ t('River DNA comes from the real flow graph', () => {
 t('field note names where the high ground is', () => {
   assert.strictEqual(R.fieldNote(H([9,9,5, 9,5,1, 5,1,1]), 3, 3), 'High ground lies to the north-west; lowlands to the south-east.');
 });
+t('flow arrows match the first step of a real pour', () => {
+  for (let i = 0; i < 10; i++) {
+    const h = R.genHeights(R.mulberry32(700 + i), 7, 7), stones = [i * 3 % 49, (i * 7 + 5) % 49];
+    const d = R.flowDirs(h, 7, 7, stones);
+    for (let c = 0; c < 49; c++) {
+      if (stones.includes(c)) { assert.strictEqual(d[c], 0); continue; }
+      const r = R.simulate(h, 7, 7, c, stones), next = r.steps[1] || [];
+      let m = 0;
+      next.forEach(x => { m |= x === c - 7 ? 1 : x === c + 7 ? 2 : x === c - 1 ? 4 : 8; });
+      assert.strictEqual(d[c], m || 16, 'map ' + i + ' cell ' + c);
+    }
+  }
+});
 console.log(pass, 'tests passed');

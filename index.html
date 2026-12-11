@@ -41,9 +41,9 @@
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
   <p class="hint" id="hint" aria-live="polite"></p>
 
-  <div class="tools">
-    <button class="seg" id="modeStone" aria-pressed="true"><span class="pebble"></span><span id="stoneLbl">Stones 0/2</span></button>
-    <button class="seg" id="modePour" aria-pressed="false"><span class="drop"></span>Pour</button>
+  <div class="tray" id="trayBox">
+    <div class="tray-stones" id="tray"></div>
+    <p class="tray-lbl" id="trayLbl">Drag a stone onto the map to bend the river (optional)</p>
   </div>
   <div class="row" id="chips"></div>
   <div class="devbar" id="devBar" hidden>
@@ -66,15 +66,22 @@
   <div class="demo"><div class="mini" id="demo1"></div><p><b>1. Water runs downhill.</b> It moves to the lowest square next to it (up, down, left or right). It never goes uphill.</p></div>
   <div class="demo"><div class="mini" id="demo2"></div><p><b>2. Stones change its path.</b> Water can't enter a stone, so it takes the next-lowest way.</p></div>
   <div class="demo"><div class="mini" id="demo3"></div><p><b>3. Ties split it.</b> Two equal lowest squares make the river fork. Every wet square is 1 point.</p></div>
-  <p><b>Your turn:</b> place up to 2 stones (optional), choose <b>Pour</b>, tap a square, then tap it again to pour. You get 3 pours; your best one counts.</p>
-  <p class="small">Light, sandy squares are high; dark green is low. The thicker the shadow at a square's foot, the higher it is. Small numbers show the exact height (1 low, 9 high); tap <b>123</b> to hide them.</p>
-  <h3>Play style</h3>
-  <div class="tools">
-    <button class="seg small-seg" data-style="relaxed" aria-pressed="true">Relaxed<span>Peek at where the water starts</span></button>
-    <button class="seg small-seg" data-style="classic" aria-pressed="false">Classic<span>No previews, pure puzzle</span></button>
-  </div>
+  <p><b>Your turn:</b> drag up to 2 stones from the tray onto the map (optional). Tap a square to choose where to pour, then tap it again to pour. You get 3 pours; your best counts.</p>
+  <p class="small">The little arrows show where water would flow from each square, and they change when you move a stone. Sandy squares are high, dark green is low. Tap <b>123</b> for exact heights (1 low, 9 high).</p>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
+  <button class="cta alt" id="helpLearn">Replay the guided intro</button>
   <button class="cta alt" id="helpPractice">Warm up on a practice map</button>
+</dialog>
+
+<dialog id="dlgLearn">
+  <button class="close" data-close aria-label="Skip intro">&times;</button>
+  <h2>Welcome to Runnel</h2>
+  <div class="mini learn" id="learnBoard"></div>
+  <p class="learn-say" id="learnSay" aria-live="polite"></p>
+  <div id="learnEnd" hidden>
+    <button class="cta" data-close id="learnPlay">Play today's map</button>
+    <button class="cta alt" id="learnPractice">Practice first</button>
+  </div>
 </dialog>
 
 <dialog id="dlgDone">
@@ -108,6 +115,7 @@
   <div class="toggle">Sound <button data-set="sound" aria-pressed="false">Off</button></div>
   <div class="toggle">Vibration <button data-set="haptics" aria-pressed="true">On</button></div>
   <div class="toggle">Height numbers <button data-set="nums" aria-pressed="true">On</button></div>
+  <div class="toggle">Flow arrows <button data-set="arrows" aria-pressed="true">On</button></div>
   <div class="toggle">High contrast <button data-set="contrast" aria-pressed="false">Off</button></div>
   <button class="cta" id="menuAtlas">Your river atlas</button>
   <button class="cta alt" id="menuYesterday">Yesterday's perfect river</button>
