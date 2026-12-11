@@ -1,0 +1,96 @@
+// Run: node tests/core.test.js
+const R = require('../core.js');
+const assert = require('assert');
+let pass = 0;
+const t = (name, fn) => { fn(); pass++; console.log('ok', name); };
+const H = a => Int8Array.from(a);
+const wetList = r => [...r.wet].map((v, i) => v ? i : -1).filter(i => i >= 0);
+
+t('flows to lowest neighbour only, orthogonal', () => {
+  // 3x3, pour centre (5); diagonal 1s must be ignored, lowest orthogonal is 2 (left)
+  const r = R.simulate(H([1,4,1, 2,5,3, 1,4,1]), 3, 3, 4, []);
+  assert.deepStrictEqual(wetList(r), [0, 3, 4, 6]); // 5 -> 2 (left), then tie: both 1s
+});
+t('ties split, merged cells count once', () => {
+  // pour 5 at top middle; 4s left and right tie; both drain into the bottom-middle 1
+  const r = R.simulate(H([4,5,4, 3,9,3, 2,1,2]), 3, 3, 1, []);
+  assert.strictEqual(r.count, 8);
+});
+t('equal height counts as flowing (flats)', () => {
+  const r = R.simulate(H([3,3,3,3]), 4, 1, 0, []);
+  assert.strictEqual(r.count, 4);
+});
+t('uphill is blocked', () => {
+  const r = R.simulate(H([2,3,1]), 3, 1, 0, []);
+  assert.strictEqual(r.count, 1);
+});
+t('stone blocks and redirects', () => {
+  const h = H([7,6,5,4, 8,6,9,3, 9,5,4,2]);
+  assert.deepStrictEqual(wetList(R.simulate(h, 4, 3, 0, [])), [0,1,2,3,7,11]);
+  assert.deepStrictEqual(wetList(R.simulate(h, 4, 3, 0, [2])), [0,1,5,9,10,11]);
+});
+t('stone on pour cell scores 0 and is illegal', () => {
+  assert.strictEqual(R.simulate(H([1,1]), 2, 1, 0, [0]).count, 0);
+});
+t('result does not depend on processing order (simultaneous steps)', () => {
+  // two branches race toward the same cell in the same step
+  const r = R.simulate(H([5,6,5, 4,9,4, 3,3,3]), 3, 3, 1, []);
+  assert.strictEqual(r.count, 8); // both branches reach the bottom-middle 3 in the same step
+});
+
+// Solver must equal brute force over every pour and every legal pair (stones not on pour cell).
+function brute(h, w, ht) {
+  const n = w * ht; let best = 0;
+  for (let p = 0; p < n; p++) {
+    best = Math.max(best, R.simulate(h, w, ht, p, []).count);
+    for (let a = 0; a < n; a++) if (a !== p) {
+      best = Math.max(best, R.simulate(h, w, ht, p, [a]).count);
+      for (let b = a + 1; b < n; b++) if (b !== p) best = Math.max(best, R.simulate(h, w, ht, p, [a, b]).count);
+    }
+  }
+  return best;
+}
+t('solver equals brute force on 30 random 5x5 maps and 3 full 7x7 maps', () => {
+  for (let i = 0; i < 30; i++) {
+    const h = R.genHeights(R.mulberry32(i + 1), 5, 5);
+    assert.strictEqual(R.solve(h, 5, 5).par, brute(h, 5, 5), 'map ' + i);
+  }
+  for (let i = 0; i < 3; i++) {
+    const h = R.genHeights(R.mulberry32(100 + i), 7, 7);
+    assert.strictEqual(R.solve(h, 7, 7).par, brute(h, 7, 7), '7x7 map ' + i);
+  }
+});
+t('solver solution reproduces par', () => {
+  const p = R.makePuzzle('2026-12-20');
+  assert.strictEqual(R.simulate(p.heights, 7, 7, p.pour, p.stones).count, p.par);
+});
+t('daily puzzle is deterministic and inside the quality band', () => {
+  const a = R.makePuzzle('2027-01-05'), b = R.makePuzzle('2027-01-05');
+  assert.deepStrictEqual([...a.heights], [...b.heights]);
+  assert.ok(a.par >= 18 && a.par <= 35 && a.bestNoStone <= 0.7 * a.par);
+});
+t('UTC key and numbering', () => {
+  assert.strictEqual(R.dateKeyUTC(new Date('2026-12-12T23:30:00-05:00')), '2026-12-13');
+  assert.strictEqual(R.puzzleNumber(R.EPOCH), 1);
+});
+t('ranks and share card', () => {
+  assert.strictEqual(R.rank(34, 34), 'Delta');
+  assert.strictEqual(R.rank(33, 34), 'River');
+  assert.strictEqual(R.rank(14, 34), 'Brook');
+  const s = R.shareText(12, [20, 31, 28], 34, 'runnel.pages.dev');
+  assert.ok(s.startsWith('Runnel #12 · River\n31/34'));
+  assert.ok(!s.includes('▰'.repeat(10)));
+});
+t('next rank and relaxed share', () => {
+  assert.deepStrictEqual(R.nextRank(14, 20), { name: 'River', cells: 3 });
+  assert.deepStrictEqual(R.nextRank(19, 20), { name: 'Delta', cells: 1 });
+  assert.strictEqual(R.nextRank(20, 20), null);
+  assert.ok(R.shareText(3, [10], 20, 'x', true).startsWith('Runnel #3 · Brook (relaxed)'));
+});
+t('practice maps are deterministic and gentle', () => {
+  const a = R.makePractice(7, 5), b = R.makePractice(7, 5);
+  assert.deepStrictEqual([...a.heights], [...b.heights]);
+  assert.ok(a.w === 5 && a.par >= 8 && a.par <= 15);
+  assert.strictEqual(R.simulate(a.heights, 5, 5, a.pour, a.stones).count, a.par);
+});
+console.log(pass, 'tests passed');
