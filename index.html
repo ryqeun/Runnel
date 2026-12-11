@@ -37,6 +37,16 @@
     <button class="seg" id="modePour" aria-pressed="false"><span class="drop"></span>Pour</button>
   </div>
   <div class="row" id="chips"></div>
+  <div class="devbar" id="devBar" hidden>
+    <b>Tester</b> <span id="devDay"></span>
+    <div class="row">
+      <button class="chip" data-dev="restart">Restart this day</button>
+      <button class="chip" data-dev="prev">&larr; Day</button>
+      <button class="chip" data-dev="next">Day &rarr;</button>
+      <button class="chip" data-dev="wipe">Wipe all data</button>
+      <button class="chip" data-dev="off">Turn off</button>
+    </div>
+  </div>
 </main>
 
 <dialog id="dlgHelp">

@@ -17,6 +17,45 @@
   var sel = -1, preview = null; // two-tap pour: selected square and its preview river
   var relaxed = store.get('relaxed', true);
 
+  /* Tester tools. Only the SHA-256 of the private code is in this public file. Unlocking just
+     shows the panel; everything it changes lives on the tester's own device. */
+  var DEV_HASH = '8561be1c83988e3c75b656698e9f608ac3a3d19d3c956fe562f00ce97b26a30b';
+  var dev = store.get('dev', false), devOffset = 0;
+  function todayKey() { return R.dateKeyUTC(new Date(Date.now() + devOffset * 864e5)); }
+  function unlockDev() {
+    var code = location.hash.slice(1);
+    if (!code || !window.crypto || !crypto.subtle) return;
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode(code)).then(function (buf) {
+      var hex = Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+      if (hex !== DEV_HASH) return;
+      dev = true; store.set('dev', true);
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+      renderDev(); toast('Tester tools on.');
+    });
+  }
+  function renderDev() {
+    var bar = $('devBar');
+    bar.hidden = !dev;
+    if (!dev) return;
+    $('devDay').textContent = (devOffset ? (devOffset > 0 ? '+' : '') + devOffset + ' days' : 'today') + ' \u00B7 ' + key;
+  }
+  function devAction(a) {
+    if (a === 'restart') {
+      try { localStorage.removeItem('runnel:v1:day:' + key); } catch (e) {}
+      var hist = store.get('hist', {}); delete hist[key]; store.set('hist', hist);
+      toast('Today restarted.');
+    } else if (a === 'prev' || a === 'next') {
+      devOffset += a === 'next' ? 1 : -1;
+    } else if (a === 'wipe') {
+      try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && k !== 'runnel:v1:dev') localStorage.removeItem(k); }); } catch (e) {}
+      toast('All game data wiped. Tutorial shows on next reload.');
+    } else if (a === 'off') {
+      dev = false; devOffset = 0; store.set('dev', false);
+    }
+    ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
+    loadDaily(); renderDev();
+  }
+
   function maxPours() { return practice ? Infinity : DAILY_POURS; }
   function isDone() { return day.pours.length >= maxPours(); }
   function bestPour() {
@@ -48,7 +87,7 @@
 
   function loadDaily() {
     practice = null;
-    key = R.dateKeyUTC();
+    key = todayKey();
     P = R.makePuzzle(key);
     W = P.w;
     day = store.get('day:' + key, { pours: [], stones: [] });
@@ -130,7 +169,7 @@
   }
 
   function render() {
-    $('num').textContent = practice ? 'Practice' : '#' + P.number;
+    $('num').textContent = (practice ? 'Practice' : '#' + P.number) + (dev ? ' \u00B7 test' : '');
     var best = day.pours.length ? bestPour().c : 0;
     $('par').innerHTML = 'Perfect <b>' + P.par + '</b>' + (day.pours.length ? ' &middot; Best <b>' + best + '</b> ' + R.rank(best, P.par) : '');
     if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited pours</span>';
@@ -414,7 +453,7 @@
     d.addEventListener('click', function (e) { if (e.target === d) closeDlg(d); });
   });
   function checkNewDay() {
-    if (!practice && R.dateKeyUTC() !== key) {
+    if (!practice && !devOffset && R.dateKeyUTC() !== key) {
       ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
       loadDaily();
       toast('A new map is here.');
@@ -446,7 +485,14 @@
 
   // Heights are shown by default: the clearest way to read the map, and colour-blind friendly.
   if (store.get('nums', true)) { document.body.classList.add('nums'); $('btnNums').setAttribute('aria-pressed', 'true'); }
+  $('devBar').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-dev]');
+    if (b) devAction(b.dataset.dev);
+  });
+  window.addEventListener('hashchange', unlockDev);
   loadDaily();
+  renderDev();
+  unlockDev();
   if (!store.get('seenHelp', false)) { openHelp(); if ($('dlgHelp').open) store.set('seenHelp', true); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(function () {});

@@ -136,3 +136,8 @@ dialog p { margin: 6px 0; }
 .seg.small-seg span { font-size: 12px; font-weight: 600; opacity: .85; text-align: center; }
 dialog h3 { margin: 14px 0 8px; font-size: 16px; }
 @media (prefers-reduced-motion: reduce) { .seg.nudge { animation: none; box-shadow: 0 0 0 3px var(--gold); } }
+
+/* Tester tools (hidden unless unlocked with the private code) */
+.devbar { border: 2px dashed var(--gold); border-radius: 14px; padding: 10px; font-size: 14px; }
+.devbar .row { margin-top: 8px; }
+.devbar[hidden] { display: none; }
