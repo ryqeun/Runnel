@@ -8,7 +8,10 @@
   /* ---------- storage (this device only; failures are harmless) ---------- */
   var store = {
     get: function (k, d) { try { var v = localStorage.getItem('runnel:v1:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set: function (k, v) { try { localStorage.setItem('runnel:v1:' + k, JSON.stringify(v)); } catch (e) {} }
+    set: function (k, v) {
+      try { localStorage.setItem('runnel:v1:' + k, JSON.stringify(v)); }
+      catch (e) { if (!store.warned) { store.warned = true; setTimeout(function () { var t = document.getElementById('toast'); if (t) { t.textContent = 'This browser is not saving progress (private mode or full storage).'; t.classList.add('on'); } }, 500); } }
+    }
   };
 
   /* ---------- state ---------- */
@@ -112,10 +115,10 @@
     startBoard();
     if (isDone()) { if (!day.reward) awardDay(); setTimeout(openDone, 300); }
   }
-  function loadPractice() {
+  function loadPractice(want) {
     var n = store.get('practiceN', 0) + 1;
     store.set('practiceN', n);
-    var size = n <= 2 ? 5 : 7;            // the first two practice maps are small and gentle
+    var size = want || (n <= 2 ? 5 : 7);            // the first two practice maps are small and gentle
     practice = { n: n, size: size };
     P = R.makePractice(n, size);
     W = P.w;
@@ -223,6 +226,11 @@
     $('diffBlurb').textContent = practice ? 'Practice: full river preview, unlimited pours, nothing scored' : DIFF[diff].blurb;
     var L = levelOf(store.get('xp', 0)); $('lvlPill').textContent = 'Lv ' + (L.lv + 1) + ' \u00B7 ' + L.name;
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
+    $('pourDock').hidden = !(sel >= 0 && !isDone() && !perfect);
+    var newbie = Object.keys(store.get('hist', {})).length + Object.keys(store.get('hist:b', {})).length + Object.keys(store.get('hist:p', {})).length < 3;
+    $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
+    $('tray').classList.toggle('cue', armed);
+    $('legend').hidden = !newbie || isDone();
     $('steps').hidden = !step;
     Array.prototype.forEach.call($('steps').children, function (li) {
       var n = +li.dataset.step; li.className = n === step ? 'on' : n < step || (n === 1 && day.stones.length) ? 'done' : '';
@@ -245,13 +253,13 @@
     shownPours.forEach(function (x, n) {
       chips += '<button class="chip' + (x === b ? ' best' : '') + '" data-pour="' + (n + offset) + '">Pour ' + (n + offset + 1) + ' &middot; ' + x.c + '</button>';
     });
-    if (isDone() || (practice && day.pours.length)) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">Perfect river</button>';
+    if (isDone() || practice) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">Perfect river</button>';
     if (isDone()) chips += '<button class="chip" id="chipResult">Result</button>';
     if (!practice && !isDone() && DIFF[diff].hints) {
       var left = DIFF[diff].hints - (day.hints || 0);
       chips += '<button class="chip hintbtn" id="chipHint"' + (left ? '' : ' disabled') + '>Hint (' + left + ' left)</button>';
     }
-    if (practice) chips += '<button class="chip" id="chipNewPractice">New practice map</button><button class="chip" id="chipDaily">Back to today\'s map</button>';
+    if (practice) chips += '<button class="chip" id="chipNewPractice">New small map</button><button class="chip" id="chipNewBig">New big map</button><button class="chip" id="chipDaily">Back to today\'s map</button>';
     $('chips').innerHTML = chips;
     hint();
   }
@@ -261,10 +269,10 @@
     if (!t) {
       if (perfect) { var pc = perfectSol ? runPour(perfectSol.pour, perfectSol.stones).count : P.par; t = (pc >= P.par ? 'A perfect river: ' : 'A close river: ') + pc + ' squares. Gold rings mark its stones. Tap the map to go back.'; }
       else if (isDone()) t = 'Done for today. Tap Result to see how you did.';
-      else if (sel >= 0 && lensText) t = lensText + ' Tap again to pour here.';
-      else if (preview && preview.peek) t = 'Water starts this way. Tap again to pour.';
-      else if (preview) t = preview.count + ' squares. Tap again to pour.';
-      else if (sel >= 0) t = 'Tap again to pour.';
+      else if (sel >= 0 && lensText) t = lensText;
+      else if (preview && preview.peek) t = 'The water starts this way. Pour here, or pick another square.';
+      else if (preview) t = 'This would make ' + preview.count + (preview.count === 1 ? ' square' : ' squares') + '. Pour here, or pick another square.';
+      else if (sel >= 0) t = 'Ready. Press Pour here (or tap the square again).';
       else if (armed) t = 'Tap a square for your stone.';
       else if (!day.pours.length) t = (practice || DIFF[diff].arrows) && settings.arrows ? 'Tap a square to pour. Arrows show where water goes.' : 'Tap a square to pour. Water runs downhill.';
       else t = 'Pour again, or move your stones. Your best counts.';
@@ -309,6 +317,7 @@
     anim = { done: done, timer: 0, river: river };
     var count = 0, hintEl = $('hint');
     cells.forEach(function (c) { c.classList.remove('end'); });
+    if (cells[river.pour]) cells[river.pour].classList.add('end');
     function tick() {
       if (step >= river.steps.length) { finishAnim(); return; }
       var cur = river.steps[step++];
@@ -383,7 +392,14 @@
       }
       if (isDone() && !practice) awardDay();
       var newBest = prevBest >= 0 && r.count > prevBest;
-      toast(r.count + ' squares · ' + R.rank(r.count, P.par) + (newBest ? ' · new best!' : ''));
+      var gap = P.par - r.count, msg = r.count + ' squares \u00B7 ' + R.rank(r.count, P.par);
+      if (r.count >= P.par) msg = 'Perfect river! ' + r.count + ' squares';
+      else if (newBest) msg += ' \u00B7 new best (+' + (r.count - prevBest) + ')';
+      else if (prevBest >= 0) msg += ' \u00B7 your best is still ' + prevBest;
+      if (gap > 0 && gap <= 2) msg += '. Only ' + gap + ' short of perfect!';
+      var fr = vsScore(); if (fr !== null) msg += r.count > fr ? ' You\u2019re ahead of your friend (' + fr + ')!' : ' Friend: ' + fr + '.';
+      toast(msg);
+      if (r.count >= P.par) buzz([40, 60, 40]);
       if (isDone()) setTimeout(openDone, 1000);
       else hint(tipFor(r));
     });
@@ -397,9 +413,9 @@
     animate(view);
   }
 
-  var settings = { sound: store.get('sound', false), haptics: store.get('haptics', true), nums: store.get('nums:' + diff, diff === 'p'), anim: store.get('anim', 'normal'), contrast: store.get('contrast', false), arrows: store.get('arrows', true), music: store.get('music', false) };
+  var settings = { sound: store.get('sound', false), haptics: store.get('haptics', true), nums: store.get('nums:' + diff, true), anim: store.get('anim', 'normal'), contrast: store.get('contrast', false), arrows: store.get('arrows', true), music: store.get('music', false) };
   var canVibrate = typeof navigator.vibrate === 'function';
-  settings.theme = store.get('theme', 'auto'); settings.calm = store.get('calm', false);
+  settings.theme = store.get('theme', 'auto'); settings.calm = store.get('calm', false); settings.large = store.get('large', false);
   function applyTheme() {
     var t = settings.theme, root = document.documentElement;
     if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
@@ -440,8 +456,10 @@
   function applySettings() {
     document.body.classList.toggle('nums', settings.nums || settings.contrast);
     document.body.classList.toggle('hc', settings.contrast);
+    document.documentElement.classList.toggle('large', !!settings.large);
     document.querySelectorAll('[data-set]').forEach(function (b) {
       var on = !!settings[b.dataset.set];
+      if (b.dataset.set === 'large') { b.textContent = settings.large ? 'Large' : 'Normal'; b.setAttribute('aria-pressed', !!settings.large); return; }
       if (b.dataset.set === 'theme') { b.textContent = { auto: 'Auto', light: 'Light', dark: 'Dark' }[settings.theme]; b.setAttribute('aria-pressed', 'true'); return; }
       if (b.dataset.set === 'anim') { var lbl = { normal: 'Normal', fast: 'Fast', off: 'Off' }; b.textContent = lbl[settings.anim]; b.setAttribute('aria-pressed', settings.anim !== 'off'); return; }
       if (b.dataset.set === 'haptics' && !canVibrate) { b.disabled = true; b.textContent = 'N/A'; b.setAttribute('aria-pressed', 'false'); return; }
@@ -506,7 +524,7 @@
     var t = e.target.closest && e.target.closest('.tstone');
     var i = t ? -1 : cellAt(e.clientX, e.clientY);
     if (!t && (i < 0 || day.stones.indexOf(i) < 0)) return;
-    drag = { from: t ? -1 : i, over: -1, x: e.clientX, y: e.clientY, moved: false, ghost: null };
+    drag = { from: t ? -1 : i, over: -1, x: e.clientX, y: e.clientY, moved: false, ghost: null, trayEl: t || null };
   });
   document.addEventListener('pointermove', function (e) {
     if (!drag) return;
@@ -515,6 +533,7 @@
       drag.moved = true;
       drag.ghost = document.createElement('div'); drag.ghost.className = 'ghoststone'; document.body.appendChild(drag.ghost);
       if (drag.from >= 0) cells[drag.from].classList.add('lifted');
+      if (drag.trayEl) drag.trayEl.classList.add('dragging');
       clearSel(); armed = false;
     }
     drag.ghost.style.transform = 'translate(' + (e.clientX - 22) + 'px,' + (e.clientY - 22) + 'px)';
@@ -530,11 +549,13 @@
     if (!drag) return;
     var d = drag; drag = null;
     if (d.ghost) d.ghost.remove();
+    if (d.trayEl) d.trayEl.classList.remove('dragging');
     if (d.from >= 0) cells[d.from].classList.remove('lifted');
     if (d.over >= 0) cells[d.over].classList.remove('drop');
     if (!d.moved) return;
     suppressClick = true; setTimeout(function () { suppressClick = false; }, 60);
     if (!commit) { render(); return; }
+    if (d.over >= 0 && day.stones.indexOf(d.over) >= 0 && d.over !== d.from) { toast('That square already has a stone.'); render(); return; }
     if (d.over >= 0 && day.stones.indexOf(d.over) < 0) placeStone(d.over, d.from);
     else if (d.over < 0 && d.from >= 0) {
       pushStones(); day.stones.splice(day.stones.indexOf(d.from), 1); view = null; save(); render(); toast('Stone back in the tray.');
@@ -579,6 +600,13 @@
     var vsc = vsScore();
     $('doneVs').hidden = vsc === null;
     if (vsc !== null) $('doneVs').textContent = b.c > vsc ? 'You beat your friend\u2019s ' + vsc + '! Send it back to them.' : b.c === vsc ? 'You tied your friend\u2019s ' + vsc + '.' : 'Your friend\u2019s ' + vsc + ' stands. Rematch tomorrow!';
+    var hist = store.get(hk(), {}), wk = '', dn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    for (var q = 6; q >= 0; q--) {
+      var dd = new Date(Date.parse(key + 'T12:00:00') - q * 864e5), kk = R.dateKeyLocal(dd), e = hist[kk];
+      var cls = !e ? 'none' : e.b >= e.p ? 'gold' : e.b >= 0.65 * e.p ? 'good' : 'ok';
+      wk += '<span class="' + cls + '" title="' + kk + '"><i></i>' + dn[dd.getDay()] + '</span>';
+    }
+    $('doneWeek').innerHTML = wk;
     var g = bonusFor();
     $('doneBonus').hidden = !g;
     if (g) $('doneBonus').textContent = (day.bonusDone ? '\u2605 Bonus goal done: ' : '\u2606 Bonus goal missed: ') + g.text + '. A new one comes tomorrow.';
@@ -598,7 +626,7 @@
     var tick = function () {
       var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
-      $('countdown').textContent = 'Next map in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
+      $('countdown').textContent = 'Tomorrow: a new map and a new bonus goal, in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
       if (!$('dlgDone').open) clearInterval(cdTimer);
     };
     tick(); cdTimer = setInterval(tick, 1000);
@@ -637,22 +665,42 @@
     $('doneMine').textContent = won ? '' : 'Your best: pour on ' + name(b.p) + (b.s.length ? ', stones on ' + b.s.map(name).join(' and ') : ', no stones') + ' \u2192 ' + b.c + '.';
   }
 
+  /* Sharing is rewarded once a day (small, never pushy). */
+  function markShared() {
+    if (practice || store.get('sharedDay', '') === todayKey()) return;
+    store.set('sharedDay', todayKey());
+    var n = store.get('sharedDays', 0) + 1; store.set('sharedDays', n);
+    var gift = 2 * DIFF[diff].mult; store.set('xp', store.get('xp', 0) + gift);
+    var have = store.get('badges', {});
+    if (n >= 3 && !have.spreader) { have.spreader = key; store.set('badges', have); setTimeout(function () { badgeToast('spreader'); }, 1800); }
+    setTimeout(function () { toast('+' + gift + ' drops for sharing. Thanks for spreading Runnel!'); }, 900);
+    render();
+  }
+  var HOWTO = 'How to play: pour water on a tiny map, use stones to bend it, make the longest river.';
+  function manualCopy(text) {
+    $('ioText').value = text; $('ioText').readOnly = true;
+    $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.';
+    $('ioGo').textContent = 'Close'; $('ioGo').dataset.act = 'close'; $('ioConfirm').hidden = true;
+    openDlg('dlgIO');
+  }
   function shareText(text) {
+    markShared();
     var copy = function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { toast(text); });
-      else toast(text);
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { manualCopy(text); });
+      else manualCopy(text);
     };
     if (navigator.share) navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
   }
   function shareChallenge() {
-    shareText('I made a ' + bestPour().c + '-square river on Runnel #' + P.number + ' (' + DIFF[diff].name + '). Can you beat it? ' + challengeUrl());
+    shareText('I made a ' + bestPour().c + '-square river on Runnel #' + P.number + ' (' + DIFF[diff].name + '). Can you beat it?\n' + HOWTO + '\n' + challengeUrl());
   }
   function share() {
-    var text = R.shareText(P.number, day.pours.map(function (x) { return x.c; }), P.par, SHARE_URL, DIFF[diff].name + (day.hints ? ' \u00B7 ' + day.hints + ' hint' + (day.hints > 1 ? 's' : '') : ''));
+    var text = R.shareText(P.number, day.pours.map(function (x) { return x.c; }), P.par, SHARE_URL, DIFF[diff].name + (day.hints ? ' \u00B7 ' + day.hints + ' hint' + (day.hints > 1 ? 's' : '') : '') + (day.bonusDone ? ' \u00B7 \u2605 bonus' : ''));
+    text = text.replace(SHARE_URL, HOWTO + '\n' + SHARE_LINK);
     var copy = function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { toast(text); });
-      else toast(text);
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { manualCopy(text); });
+      else manualCopy(text);
     };
     if (navigator.share) navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
@@ -832,6 +880,7 @@
     if (document.fonts && document.fonts.load) document.fonts.load('700 40px Fredoka').then(go, go); else go();
   }
   function sharePostcard() {
+    markShared();
     var cv = shaped(drawPostcard(postcardFull), postcardFmt);
     cv.toBlob(function (blob) {
       var file = blob && window.File ? new File([blob], 'runnel-' + P.number + '.png', { type: 'image/png' }) : null;
@@ -885,7 +934,7 @@
         : '<span class="aday empty' + (k === todayKey() ? ' today' : '') + '"><i>' + d + '</i></span>';
     }
     $('atlasGrid').innerHTML = html;
-    $('atlasInfo').textContent = played ? played + ' river' + (played > 1 ? 's' : '') + ' this month. Tap one to replay it.' : 'No rivers this month yet. Each day you play adds one.';
+    $('atlasInfo').textContent = played ? played + ' of ' + days + ' days this month have a river. Tap one to replay it.' : 'No rivers this month yet. Each day you play adds one.';
     closeDlg($('dlgMenu')); openDlg('dlgAtlas');
   }
   function openDay(k) {
@@ -918,6 +967,7 @@
     closeDlg($('dlgMenu')); openDlg('dlgIO');
   }
   function ioGo() {
+    if ($('ioGo').dataset.act === 'close') { closeDlg($('dlgIO')); return; }
     if ($('ioGo').dataset.act === 'copy') {
       var t = $('ioText'); t.select();
       if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { toast('Backup code copied.'); }, function () { toast('Select the code and copy it.'); });
@@ -936,7 +986,7 @@
       store.set('lastBackup', exportCode());               // recovery copy of what was here before
       Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && k !== 'runnel:v1:dev' && k !== 'runnel:v1:lastBackup') localStorage.removeItem(k); });
       keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
-      closeDlg($('dlgIO')); diff = store.get('diff', 'i'); settings.sound = store.get('sound', false); settings.haptics = store.get('haptics', true); settings.nums = store.get('nums:' + diff, diff === 'p'); settings.contrast = store.get('contrast', false); settings.music = store.get('music', false); settings.arrows = store.get('arrows', true); applyCosmetics();
+      closeDlg($('dlgIO')); diff = store.get('diff', 'i'); settings.sound = store.get('sound', false); settings.haptics = store.get('haptics', true); settings.nums = store.get('nums:' + diff, true); settings.contrast = store.get('contrast', false); settings.music = store.get('music', false); settings.arrows = store.get('arrows', true); applyCosmetics();
       applySettings(); loadDaily(); toast('Progress restored.');
     } catch (e) { toast('That code didn’t work. Check it was copied whole.'); }
   }
@@ -979,7 +1029,7 @@
   function setDiff(d, announce) {
     if (!DIFF[d]) return;
     diff = d; store.set('diff', d);
-    settings.nums = store.get('nums:' + d, d === 'p'); applySettings();
+    settings.nums = store.get('nums:' + d, true); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });
     loadDaily();
     if (announce) buzz(10);
@@ -1014,7 +1064,8 @@
   ];
   var WATERS = [
     { id: 'blue', name: 'River blue', c: '#2F80D1', d: '#1B5E9E', lv: 0 }, { id: 'glacier', name: 'Glacier', c: '#3BA7D4', d: '#1E7FA6', lv: 2 },
-    { id: 'lagoon', name: 'Lagoon', c: '#1FA38A', d: '#137563', lv: 4 }, { id: 'aurora', name: 'Aurora', c: '#7B5CD6', d: '#5238A6', lv: 7 }
+    { id: 'lagoon', name: 'Lagoon', c: '#1FA38A', d: '#137563', lv: 4 }, { id: 'aurora', name: 'Aurora', c: '#7B5CD6', d: '#5238A6', lv: 7 },
+    { id: 'sunset', name: 'Sunset', c: '#E8743B', d: '#B84E1E', badge: 'spreader' }
   ];
   var BADGES = [
     { id: 'first', name: 'First drop', d: 'Pour your first river' },
@@ -1033,6 +1084,7 @@
     { id: 'nohint', name: 'On my own', d: 'River or better on Beginner without hints' },
     { id: 'bonus3', name: 'Bonus hunter', d: 'Complete 3 daily bonus goals' },
     { id: 'friend', name: 'Rival river', d: 'Beat a friend\u2019s challenge score' },
+    { id: 'spreader', name: 'River spreader', d: 'Share Runnel on 3 different days (unlocks Sunset water)' },
     { id: 'all3', name: 'Triple tide', d: 'Finish all three levels on the same day' }
   ];
   function noteDna(k) { var d = store.get('dna', {}); if (!d[k]) { d[k] = key; store.set('dna', d); } }
@@ -1176,14 +1228,50 @@
   /* ---------- Guided intro: learn by doing on a tiny map ---------- */
   var LEARN = { w: 4, h: [7, 6, 5, 4, 8, 6, 9, 3, 9, 5, 4, 2] };
   var learn = null;
+  /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
+  var CARDS = [
+    { t: 'Water flows downhill', say: 'Each square has a height: 1 is low, 9 is high. Water always moves to the lowest square next to it.', stones: [], river: true, arrows: false },
+    { t: 'Arrows show the way', say: 'Little arrows show where water would go from each square. No guessing needed.', stones: [], river: false, arrows: true },
+    { t: 'Stones bend the river', say: 'Drag a stone onto a square. Water can\u2019t go through it, so it takes the next-lowest way.', stones: [2], river: true, arrows: false },
+    { t: 'Make the longest river', say: 'Tap a square, then press Pour. Every wet square is a point. Get the most to win the day!', stones: [2], river: true, arrows: false, big: true }
+  ];
+  var cardN = 0;
+  function learnPanel(id) {
+    ['learnWelcome', 'learnCards', 'learnTry', 'learnEnd'].forEach(function (p) { $(p).hidden = p !== id; });
+  }
+  function miniBoard(el, stones, river, arrows) {
+    var list = [], hts = Int8Array.from(LEARN.h);
+    el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + LEARN.w + ', 1fr)';
+    LEARN.h.forEach(function (v, i) { var c = makeCell(v, i, LEARN.w); c.tabIndex = -1; el.appendChild(c); list.push(c); });
+    var r = river ? R.simulate(hts, LEARN.w, 3, 0, stones) : null;
+    if (r) r.pour = 0;
+    paint(list, LEARN.w, r, stones, null, false, arrows ? R.flowDirs(hts, LEARN.w, 3, stones) : null);
+    return r;
+  }
+  function showCard() {
+    var c = CARDS[cardN], r = miniBoard($('cardBoard'), c.stones, c.river, c.arrows);
+    $('cardTitle').textContent = (cardN + 1) + '. ' + c.t + (c.big && r ? ' (' + r.count + ' squares here)' : '');
+    $('cardSay').textContent = c.say;
+    Array.prototype.forEach.call($('cardDots').children, function (d, k) { d.className = k === cardN ? 'on' : ''; });
+    $('cardBack').disabled = cardN === 0;
+    $('cardNext').textContent = cardN === CARDS.length - 1 ? 'Got it!' : 'Next';
+  }
   function openLearn() {
+    var sc = vsScore();
+    $('welcomeLead').textContent = sc !== null ? 'A friend challenged you to beat ' + sc + '! Here\u2019s the idea: pour water on a little map and make the longest river you can.'
+      : 'Pour water on a little map and make the longest river you can. One new map every day.';
+    miniBoard($('welcomeBoard'), [2], true, false);
+    learnPanel('learnWelcome');
+    openDlg('dlgLearn');
+  }
+  function startTry() {
+    learnPanel('learnTry');
     var el = $('learnBoard'), list = [], hts = Int8Array.from(LEARN.h);
     el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + LEARN.w + ', 1fr)';
     LEARN.h.forEach(function (v, i) { var c = makeCell(v, i, LEARN.w); el.appendChild(c); list.push(c); });
     learn = { step: 0, list: list, stones: [], busy: false, hts: hts };
     $('learnEnd').hidden = true;
     learnShow();
-    openDlg('dlgLearn');
   }
   var LEARN_STEPS = [
     { target: 0, say: 'Water always flows to the lowest square next to it. The arrows show where it will go. Tap the glowing square to pour.' },
@@ -1196,7 +1284,7 @@
     paint(learn.list, LEARN.w, river || null, learn.stones, shown || null, false, river ? null : dirs);
     learn.list.forEach(function (c, i) { c.classList.toggle('glow', i === st.target && !learn.busy); });
     $('learnSay').textContent = st.say;
-    $('learnEnd').hidden = st.target >= 0;
+    if (st.target < 0) learnPanel('learnEnd');
   }
   function learnTap(i) {
     if (!learn || learn.busy) return;
@@ -1219,7 +1307,13 @@
     }, 260);
   }
   $('learnBoard').addEventListener('click', function (e) { var c = e.target.closest('.cell'); if (c) learnTap(+c.dataset.i); });
-  $('learnSkip').addEventListener('click', function () { learn = null; $('learnEnd').hidden = false; $('learnSay').textContent = 'No problem. Pick your level; the arrows and hints will guide you as you play.'; });
+  $('learnSkip').addEventListener('click', function () { learn = null; learnPanel('learnEnd'); });
+  $('lwShow').addEventListener('click', function () { cardN = 0; learnPanel('learnCards'); showCard(); });
+  $('lwTry').addEventListener('click', startTry);
+  $('cardTry').addEventListener('click', startTry);
+  $('lwSkip').addEventListener('click', function () { learnPanel('learnEnd'); });
+  $('cardBack').addEventListener('click', function () { if (cardN) { cardN--; showCard(); } });
+  $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else learnPanel('learnEnd'); });
 
   /* ---------- wiring ---------- */
   $('board').addEventListener('click', function (e) {
@@ -1241,7 +1335,8 @@
     if (b.id === 'chipPerfect') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); return; }
     if (b.id === 'chipResult') { openDone(); return; }
     if (b.id === 'chipHint') { useHint(); return; }
-    if (b.id === 'chipNewPractice') { loadPractice(); return; }
+    if (b.id === 'chipNewPractice') { loadPractice(5); return; }
+    if (b.id === 'chipNewBig') { loadPractice(7); return; }
     if (b.id === 'chipDaily') { loadDaily(); return; }
     replay(+b.dataset.pour);
   });
@@ -1274,11 +1369,42 @@
   $('btnChallenge').addEventListener('click', shareChallenge);
   $('shText').addEventListener('click', share);
   $('shChallenge').addEventListener('click', shareChallenge);
-  $('shLink').addEventListener('click', function () { shareText('Runnel: a new river puzzle every day. ' + SHARE_LINK); });
+  $('shLink').addEventListener('click', function () { shareText('Runnel: a new river puzzle every day. ' + HOWTO + ' ' + SHARE_LINK); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
   $('btnTheme').addEventListener('click', cycleTheme);
+  var installEvt = null;
+  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; $('menuInstall').hidden = false; });
+  $('menuInstall').addEventListener('click', function () {
+    if (!installEvt) return;
+    installEvt.prompt(); installEvt.userChoice.then(function (c) { if (c && c.outcome === 'accepted') toast('Runnel is on your home screen.'); installEvt = null; $('menuInstall').hidden = true; }, function () {});
+  });
+  $('pourGo').addEventListener('click', function () { if (sel >= 0) pour(sel); });
+  $('pourCancel').addEventListener('click', function () { clearSel(); if (!view && day.pours.length) { var b = bestPour(); if (sameStones(day.stones, b.s)) view = runPour(b.p, b.s); } render(); });
+  // Tapping outside the map cancels a chosen square or a held stone.
+  document.addEventListener('click', function (e) {
+    if ((sel < 0 && !armed) || e.target.closest('#board, #tray, #pourDock, dialog, .chip, header, .status')) return;
+    clearSel(); armed = false; render();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && (sel >= 0 || armed) && !document.querySelector('dialog[open]')) { clearSel(); armed = false; render(); }
+  });
+  // Press and hold a square to read it.
+  var holdTimer = 0;
+  $('board').addEventListener('pointerdown', function (e) {
+    var c = e.target.closest('.cell'); if (!c) return;
+    var i = +c.dataset.i;
+    clearTimeout(holdTimer);
+    holdTimer = setTimeout(function () {
+      if (drag && drag.moved) return;
+      var d = R.flowDirs(P.heights, W, W, day.stones)[i], where = [];
+      if (d & 1) where.push('up'); if (d & 2) where.push('down'); if (d & 4) where.push('left'); if (d & 8) where.push('right');
+      toast(R.cellName(i, W) + ' \u00B7 height ' + P.heights[i] + (day.stones.indexOf(i) >= 0 ? ' \u00B7 stone' : d === 16 ? ' \u00B7 water would stay here' : ' \u00B7 water goes ' + where.join(' and ')));
+      suppressClick = true; setTimeout(function () { suppressClick = false; }, 400);
+    }, 550);
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { $('board').addEventListener(ev, function () { clearTimeout(holdTimer); }); });
   $('vsClose').addEventListener('click', function () { store.set('vsHide:' + diff + key, true); renderVs(); });
   if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
   $('btnPerfect').addEventListener('click', function () { closeDlg($('dlgDone')); stopAnim(); perfectSol = null; perfect = true; render(); });
@@ -1354,7 +1480,7 @@
   applyCosmetics();
   applyTheme();
   var cameFromFriend = readChallenge();
-  if (cameFromFriend) settings.nums = store.get('nums:' + diff, diff === 'p');
+  if (cameFromFriend) settings.nums = store.get('nums:' + diff, true);
   applySettings();
   $('devBar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-dev]');

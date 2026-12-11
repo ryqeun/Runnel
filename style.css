@@ -410,3 +410,46 @@ footer:empty { display: none; }
 .sharequick .cta { margin-top: 8px; font-size: 17px; }
 .fmts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 10px; }
 .fmts .dbtn { min-height: 40px; }
+
+/* Clear "what to tap" cues for the first few days */
+.board.cue { animation: cue 2s ease-in-out infinite; }
+@keyframes cue { 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 70%, transparent); } }
+.tray-stones.cue .tstone { animation: cue 1.6s ease-in-out infinite; }
+/* While dragging, the stone leaves its old place completely */
+.cell.lifted .s { display: none !important; }
+.tstone.dragging { visibility: hidden; }
+/* Pour dock */
+.pourdock { display: grid; grid-template-columns: 2fr 1fr; gap: 10px; }
+.pourdock[hidden] { display: none; }
+.pourdock .cta { margin-top: 0; }
+#pourGo { background: var(--water); color: #fff; }
+/* Intro */
+.lead { font-size: 17px; font-weight: 500; }
+.cardtitle { font-size: 20px; font-weight: 700; color: var(--title); margin: 8px 0 0; }
+.carddots { display: flex; gap: 6px; justify-content: center; margin: 6px 0; }
+.carddots i { width: 9px; height: 9px; border-radius: 50%; background: var(--tray); border: 1.5px solid var(--line); }
+.carddots i.on { background: var(--water); }
+#learnWelcome .linkbtn, #learnCards .linkbtn { display: block; margin: 6px auto 0; }
+/* Last 7 days strip */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin: 12px 0 4px; text-align: center; font-size: 12px; color: var(--muted); }
+.week span { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.week i { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); background: var(--tray); }
+.week .ok i { background: color-mix(in srgb, var(--water) 45%, var(--card)); }
+.week .good i { background: var(--water); }
+.week .gold i { background: var(--gold); }
+/* Readability and touch comfort */
+html.large body { font-size: 19.5px; }
+html.large .hint, html.large .steps li { font-size: 16px; }
+html.large .tray-lbl { font-size: 16px; }
+.big, .status .par, .drops, .rp-step { font-variant-numeric: tabular-nums; }
+button { touch-action: manipulation; }
+body { overscroll-behavior-y: none; }
+:root[data-theme="dark"] .tstone, :root[data-theme="dark"] .cell.stone .s { border-color: #C9AFA3; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tstone, :root:not([data-theme="light"]) .cell.stone .s { border-color: #C9AFA3; } }
+@media (prefers-reduced-motion: reduce) { .board.cue, .tray-stones.cue .tstone { animation: none; } }
+
+.legend { margin: -4px 0 0; font-size: 13px; color: var(--muted); text-align: center; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; align-items: center; }
+.legend[hidden] { display: none; }
+.lg { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); vertical-align: -2px; margin-right: 2px; }
+.lg.hi { background: var(--h9); } .lg.lo { background: var(--h2); }
+.lg.ar { border: 0; width: auto; height: auto; color: var(--ink); }

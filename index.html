@@ -40,12 +40,17 @@
 
   <div class="vsbar" id="vsBar" hidden><span id="vsText"></span><button class="vsx" id="vsClose" aria-label="Hide challenge">&times;</button></div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
+  <p class="legend" id="legend" hidden><span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low <span class="lg ar">&#9662;</span> arrow = where water goes</p>
   <ol class="steps" id="steps" aria-label="Steps">
     <li data-step="1">Stones <small>optional</small></li>
     <li data-step="2">Pick a square</li>
-    <li data-step="3">Tap again to pour</li>
+    <li data-step="3">Pour</li>
   </ol>
   <p class="hint" id="hint" aria-live="polite"></p>
+  <div class="pourdock" id="pourDock" hidden>
+    <button class="cta" id="pourGo">Pour here</button>
+    <button class="cta alt" id="pourCancel">Cancel</button>
+  </div>
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
@@ -96,14 +101,32 @@
 <dialog id="dlgLearn">
   <button class="close" data-close aria-label="Skip intro">&times;</button>
   <h2>Welcome to Runnel</h2>
-  <div class="mini learn" id="learnBoard"></div>
-  <p class="learn-say" id="learnSay" aria-live="polite"></p>
-  <button class="linkbtn" id="learnSkip">Skip the intro</button>
+  <div id="learnWelcome">
+    <p class="lead" id="welcomeLead">Pour water on a little map and make the longest river you can. One new map every day.</p>
+    <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
+    <button class="cta" id="lwShow">Show me how (4 quick pictures)</button>
+    <button class="cta alt" id="lwTry">Let me try it myself</button>
+    <button class="linkbtn" id="lwSkip">Skip, I'll figure it out</button>
+  </div>
+  <div id="learnCards" hidden>
+    <div class="mini learn" id="cardBoard" aria-hidden="true"></div>
+    <p class="cardtitle" id="cardTitle"></p>
+    <p class="learn-say" id="cardSay"></p>
+    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="tools two"><button class="cta alt" id="cardBack">Back</button><button class="cta" id="cardNext">Next</button></div>
+    <button class="linkbtn" id="cardTry">Try it on a tiny map instead</button>
+  </div>
+  <div id="learnTry" hidden>
+    <div class="mini learn" id="learnBoard"></div>
+    <p class="learn-say" id="learnSay" aria-live="polite"></p>
+    <button class="linkbtn" id="learnSkip">Skip the intro</button>
+  </div>
   <div id="learnEnd" hidden>
+    <p class="lead">Pick how you want to start:</p>
     <button class="cta" data-learn="b">Start as a Beginner (recommended)</button>
     <button class="cta alt" data-learn="i">I like puzzles: Intermediate</button>
     <button class="cta alt" data-learn="p">I want it hard: Pro</button>
-    <p class="small">You can switch any time with the buttons above the map. Each level has its own daily map, streak and records.</p>
+    <p class="small">You can switch any time with the level button above the map. Each level has its own daily map, streak and records.</p>
   </div>
 </dialog>
 
@@ -134,6 +157,7 @@
     <p class="small" id="doneNext"></p>
     <button class="cta alt" id="btnMorePractice">Keep playing: practice maps</button>
   </details>
+  <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
   <p class="small" id="countdown"></p>
   <button class="cta alt" data-close>Done for today</button>
 </dialog>
@@ -142,11 +166,13 @@
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Your river log</h2>
   <div class="menu-pills"><span class="pill" id="streak" hidden></span><button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button></div>
+  <button class="cta alt" id="menuInstall" hidden>Add Runnel to your home screen</button>
   <button class="cta" id="menuCollection">Collection: badges, stones, water</button>
   <h3 id="statsTitle">Stats</h3>
   <div class="grid4" id="statsGrid"></div>
   <h3>Settings</h3>
   <div class="toggle"><span>Theme<small>Automatic follows your phone</small></span><button data-set="theme" aria-pressed="true">Auto</button></div>
+  <div class="toggle"><span>Text size<small>Bigger words everywhere</small></span><button data-set="large" aria-pressed="false">Normal</button></div>
   <div class="toggle"><span>Calm mode<small>No confetti, badge pop-ups or chimes</small></span><button data-set="calm" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Sound effects<small>Drips, stones, chimes</small></span><button data-set="sound" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
@@ -160,7 +186,7 @@
   <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
   <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them, so back them up.</p>
   <div class="tools"><button class="cta alt" id="menuExport">Back up</button><button class="cta alt" id="menuRestore">Restore</button></div>
-  <p class="small">Runnel is made by Spry. No accounts, no ads, no tracking cookies.</p>
+  <p class="small">Runnel v1.0 is made by Spry. No accounts, no ads, no tracking cookies.</p>
 </dialog>
 
 <dialog id="dlgCollection">
