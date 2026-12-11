@@ -120,6 +120,45 @@
   }
 
   function dateKeyUTC(d) { return (d || new Date()).toISOString().slice(0, 10); }
+  /* The daily map follows the player's own calendar day (like Wordle): everyone gets the same
+     map for the same date, and it arrives at their local midnight. */
+  function dateKeyLocal(d) {
+    d = d || new Date();
+    var m = d.getMonth() + 1, day = d.getDate();
+    return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+  }
+  function nextLocalMidnight(d) { d = d || new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime(); }
+
+  /* Every distinct setup scoring at least minScore, best first: the pour square plus only the
+     stones that touch the water (a stone off the river changes nothing, so those copies are
+     not counted separately). allSolutions(h, w, ht, par) = every perfect way. */
+  function setupsAtLeast(h, w, ht, minScore) {
+    var size = w * ht, out = [], seen = {};
+    var add = function (p, st, c) {
+      if (c < minScore) return;
+      var s2 = st.slice().sort(function (a, b) { return a - b; }), k = p + ':' + s2.join(',');
+      if (!seen[k]) { seen[k] = 1; out.push({ pour: p, stones: s2, count: c }); }
+    };
+    for (var p = 0; p < size; p++) {
+      var r0 = simulate(h, w, ht, p, []);
+      add(p, [], r0.count);
+      for (var a = 0; a < size; a++) {
+        if (a === p || !r0.wet[a]) continue;
+        var r1 = simulate(h, w, ht, p, [a]);
+        add(p, [a], r1.count);
+        for (var b = 0; b < size; b++) {
+          if (b === p || !r1.wet[b]) continue;
+          add(p, [a, b], simulate(h, w, ht, p, [a, b]).count);
+        }
+      }
+    }
+    out.sort(function (x, y) { return y.count - x.count || x.stones.length - y.stones.length || x.pour - y.pour; });
+    return out;
+  }
+  function allSolutions(h, w, ht, par) { return setupsAtLeast(h, w, ht, par); }
+  /* How many legal setups exist: any pour square, with 0, 1 or 2 stones on the other squares. */
+  function setupCount(n) { return n * (1 + (n - 1) + (n - 1) * (n - 2) / 2); }
+  function cellName(i, w) { return String.fromCharCode(65 + i % w) + (((i / w) | 0) + 1); }
   function puzzleNumber(key) { return Math.round((Date.parse(key) - Date.parse(EPOCH)) / 864e5) + 1; }
 
   /* Tries up to 2,000 seeded attempts. The test suite sweeps two years of dates and requires every
@@ -275,7 +314,8 @@
   }
 
   var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, makePractice: makePractice, nextRank: nextRank,
-    dateKeyUTC: dateKeyUTC, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
+    dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
+    allSolutions: allSolutions, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;
 })(this);

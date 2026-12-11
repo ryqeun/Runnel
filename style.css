@@ -145,7 +145,7 @@ dialog {
   width: min(92vw, 440px); max-height: 88dvh; border: 3px solid var(--line); border-radius: 22px 18px 23px 19px;
   background: var(--card); color: var(--ink); padding: 0; box-shadow: 0 6px 0 var(--line); overflow: hidden;
 }
-dialog[open] { display: flex; flex-direction: column; }
+dialog[open] { display: flex; flex-direction: column; animation: rise .22s ease-out; }
 .dlg-head {
   flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
   padding: 12px 12px 10px 20px; border-bottom: 2px solid var(--tray); background: var(--card);
@@ -164,7 +164,6 @@ dialog[open] { display: flex; flex-direction: column; }
   .dlg-body { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
 }
 @keyframes sheet { from { transform: translateY(40px); opacity: .4; } }
-dialog[open] { animation: rise .22s ease-out; }
 @keyframes rise { from { transform: translateY(16px); opacity: 0; } }
 dialog::backdrop { background: rgba(30, 15, 12, .55); }
 dialog h2 { margin: 0 0 6px; font-size: 27px; color: var(--title); font-weight: 700; }
@@ -330,3 +329,32 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .confetti { position: fixed; inset: 0; pointer-events: none; z-index: 30; overflow: hidden; }
 .confetti i { position: absolute; top: -20px; width: 10px; height: 14px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); animation: fall 2.2s ease-in forwards; }
 @keyframes fall { to { transform: translateY(105vh) rotate(-45deg); opacity: .9; } }
+
+/* Finish screen hierarchy */
+.verdict { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
+.verdict.win { color: var(--water); }
+.verdict.miss { color: var(--title); }
+.tools.two { margin-top: 0; }
+.tools.two .cta { margin-top: 10px; font-size: 16px; }
+.bestway { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--tray); }
+.bestway h3 { margin-top: 4px; }
+.bestway h3:empty, .bestway p:empty { display: none; }
+details { margin-top: 12px; border: 2px solid var(--tray); border-radius: 12px; padding: 8px 12px; }
+details > summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+details[open] > summary { margin-bottom: 6px; }
+.ways ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.way { width: 100%; text-align: left; border: 1.5px solid var(--tray); background: var(--card); border-radius: 10px; padding: 6px 10px; font-size: 14px; display: flex; gap: 8px; align-items: baseline; }
+.way b { color: var(--water); min-width: 22px; }
+.way span { color: var(--ink); }
+/* @media phone sheet: repeat the animation here so it wins over the default */
+@media (max-width: 600px) { dialog[open] { animation: sheet .24s ease-out; } }
+/* Stones: undo/reset and a settle when placed */
+.tray { flex-wrap: wrap; }
+.tray-stones { flex-wrap: wrap; align-items: center; }
+.tray-btns { display: inline-flex; gap: 6px; margin-left: 4px; }
+.small-chip { min-height: 36px; padding: 0 12px; font-size: 14px; }
+.small-chip:disabled { opacity: .45; }
+.cell.settle .s { animation: settle .3s ease-out; }
+@keyframes settle { 0% { transform: scale(1.35); } 70% { transform: scale(.95); } 100% { transform: scale(1); } }
+.linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 15px; padding: 8px 0; }
+@media (prefers-reduced-motion: reduce) { dialog[open] { animation: none !important; } }

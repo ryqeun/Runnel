@@ -64,7 +64,7 @@
       <button class="chip" data-dev="off">Turn off</button>
     </div>
   </div>
-  <footer id="foot">A new map every day at midnight UTC</footer>
+  <footer id="foot">A new map every day at midnight, your time</footer>
 </main>
 
 <dialog id="dlgHelp">
@@ -86,6 +86,7 @@
   <h2>Welcome to Runnel</h2>
   <div class="mini learn" id="learnBoard"></div>
   <p class="learn-say" id="learnSay" aria-live="polite"></p>
+  <button class="linkbtn" id="learnSkip">Skip the intro</button>
   <div id="learnEnd" hidden>
     <button class="cta" data-learn="b">Start as a Beginner (recommended)</button>
     <button class="cta alt" data-learn="i">I like puzzles: Intermediate</button>
@@ -97,19 +98,30 @@
 <dialog id="dlgDone">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2 id="doneRank"></h2>
-  <div class="reward" id="doneReward"></div>
-  <div class="replay" id="doneReplay"></div>
-  <p class="dna" id="doneDna"></p>
+  <p class="verdict" id="doneVerdict"></p>
   <div class="big" id="doneScore"></div>
-  <div class="meter" id="doneMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-  <div class="meterlbl" aria-hidden="true"><span>Trickle</span><span>Brook</span><span>Stream</span><span>River</span><span>Delta</span></div>
-  <p id="donePours"></p>
-  <p class="small" id="doneNext"></p>
+  <div class="replay" id="doneReplay"></div>
+  <div class="reward" id="doneReward"></div>
   <button class="cta" id="btnShare" autofocus>Share result</button>
-  <button class="cta alt" id="btnPostcard">Make a river postcard</button>
-  <button class="cta alt" id="btnPerfect">See the perfect river</button>
-  <button class="cta alt" id="btnMorePractice">Keep playing: practice maps</button>
+  <div class="tools two"><button class="cta alt" id="btnPostcard">Postcard</button><button class="cta alt" id="btnPerfect">Show on map</button></div>
+  <section class="bestway">
+    <h3 id="doneBestTitle"></h3>
+    <p id="doneBestText"></p>
+    <div class="replay" id="doneBestReplay"></div>
+    <p class="small" id="doneMine"></p>
+    <p class="small" id="doneOdds"></p>
+    <details class="ways"><summary id="doneWaysSum"></summary><ol id="doneWays"></ol></details>
+  </section>
+  <details class="explore"><summary>Explore this river</summary>
+    <p class="dna" id="doneDna"></p>
+    <div class="meter" id="doneMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="meterlbl" aria-hidden="true"><span>Trickle</span><span>Brook</span><span>Stream</span><span>River</span><span>Delta</span></div>
+    <p id="donePours"></p>
+    <p class="small" id="doneNext"></p>
+    <button class="cta alt" id="btnMorePractice">Keep playing: practice maps</button>
+  </details>
   <p class="small" id="countdown"></p>
+  <button class="cta alt" data-close>Done for today</button>
 </dialog>
 
 <dialog id="dlgMenu">
@@ -123,7 +135,8 @@
   <div class="toggle"><span>Sound effects<small>Drips, stones, chimes</small></span><button data-set="sound" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and each step of the river</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
-  <div class="toggle"><span>Height numbers<small>1 is low, 9 is high</small></span><button data-set="nums" aria-pressed="true">On</button></div>
+  <div class="toggle"><span>Height numbers<small>1 is low, 9 is high; saved per level (on by default in Pro)</small></span><button data-set="nums" aria-pressed="true">On</button></div>
+  <div class="toggle"><span>River animation<small>Normal, fast or off: tap the map to skip any time</small></span><button data-set="anim" aria-pressed="true">Normal</button></div>
   <div class="toggle"><span>Flow arrows<small>Beginner and Intermediate only</small></span><button data-set="arrows" aria-pressed="true">On</button></div>
   <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
   <button class="cta" id="menuAtlas">Your river atlas</button>
@@ -163,7 +176,7 @@
     <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>River type and stats, no map</span></button>
     <button class="seg small-seg" data-pc="full" aria-pressed="false">Full river<span>Shows the map: spoils today's puzzle</span></button>
   </div>
-  <p class="small warn" id="pcWarn" hidden>This version shows where you poured and placed stones. Consider sharing it after midnight UTC.</p>
+  <p class="small warn" id="pcWarn" hidden>This version shows where you poured and placed stones. Consider sharing it tomorrow.</p>
   <img class="pc" id="pcImg" alt="">
   <button class="cta" id="pcShare">Share picture</button>
 </dialog>

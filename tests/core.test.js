@@ -172,4 +172,23 @@ t('every difficulty makes valid, distinct daily maps', () => {
     assert.strictEqual(R.simulate(p.heights, 8, 8, p.pour, p.stones).count, p.par);
   }
 });
+t('all perfect solutions are found, distinct and correct', () => {
+  ['2026-12-20', '2027-02-02'].forEach(k => ['b', 'i', 'p'].forEach(d => {
+    const p = R.makeDaily(k, d), n = p.w, sols = R.allSolutions(p.heights, n, n, p.par);
+    assert.ok(sols.length >= 1);
+    assert.ok(sols.some(s => s.pour === p.pour && s.stones.join() === p.stones.slice().sort((a, b) => a - b).join()));
+    const keys = new Set(sols.map(s => s.pour + ':' + s.stones.join()));
+    assert.strictEqual(keys.size, sols.length);
+    sols.forEach(s => { assert.ok(!s.stones.includes(s.pour)); assert.strictEqual(R.simulate(p.heights, n, n, s.pour, s.stones).count, p.par); });
+  }));
+  assert.strictEqual(R.setupCount(49), 49 * (1 + 48 + 1128));
+  const p = R.makeDaily('2026-12-20', 'i'), near = R.setupsAtLeast(p.heights, 7, 7, p.par - 2);
+  assert.ok(near.every((x, k) => x.count >= p.par - 2 && (!k || near[k - 1].count >= x.count)));
+  assert.strictEqual(R.cellName(9, 7), 'C2');
+});
+t('local date key and next midnight', () => {
+  const d = new Date(2026, 11, 31, 23, 59);
+  assert.strictEqual(R.dateKeyLocal(d), '2026-12-31');
+  assert.strictEqual(new Date(R.nextLocalMidnight(d)).getDate(), 1);
+});
 console.log(pass, 'tests passed');
