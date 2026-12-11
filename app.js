@@ -113,7 +113,7 @@
     day = store.get(dk(key), { pours: [], stones: [] });
     hintCells = [];
     startBoard();
-    if (isDone()) { if (!day.reward) awardDay(); setTimeout(openDone, 300); }
+    if (isDone()) { if (!day.reward) awardDay(); if (day.reward && !day.reward.seen) setTimeout(openDone, 300); }
   }
   function loadPractice(want) {
     var n = store.get('practiceN', 0) + 1;
@@ -208,8 +208,8 @@
       $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + Math.max(0, maxPours() - day.pours.length) + ' pours left">' + dots + '</span>';
       $('poursBox').title = Math.max(0, maxPours() - day.pours.length) + ' pours left';
     }
-    var sk = practice ? 0 : stats().streak, pill = $('streak');
-    pill.hidden = !sk; pill.textContent = 'Streak ' + sk; pill.classList.toggle('hot', sk >= 3);
+    var sk = practice ? 0 : lifeStats().streak, pill = $('streak');
+    pill.hidden = !sk; pill.textContent = sk + (sk === 1 ? ' day' : ' days') + ' in a row'; pill.classList.toggle('hot', sk >= 3);
     renderFoot();
     var free = isDone() ? 0 : 2 - day.stones.length, tray = '';
     for (var t = 0; t < free; t++) tray += '<button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '" aria-label="Stone: drag it onto the map, or tap it and then tap a square"></button>';
@@ -217,7 +217,7 @@
       '<button class="chip small-chip" id="stReset"' + (day.stones.length && !isDone() ? '' : ' disabled') + '>Reset</button></span>';
     $('tray').innerHTML = tray;
     $('trayLbl').textContent = isDone() ? 'Done for today' : armed ? 'Now tap a square to place the stone'
-      : 'Stones ' + day.stones.length + '/2' + (free ? ' \u00B7 optional: drag one onto the map' : ' \u00B7 drag to move, tap to remove');
+      : free ? (day.stones.length ? 'One more stone if you want it' : 'Stones (if you want): drag one onto the map') : 'Drag a stone to move it. Tap it to take it back.';
 
     var board = $('board');
     board.classList.toggle('perfect', perfect);
@@ -231,6 +231,7 @@
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
     $('tray').classList.toggle('cue', armed);
     $('legend').hidden = !newbie || isDone();
+    $('howLink').hidden = isDone() || perfect;
     $('steps').hidden = !step;
     Array.prototype.forEach.call($('steps').children, function (li) {
       var n = +li.dataset.step; li.className = n === step ? 'on' : n < step || (n === 1 && day.stones.length) ? 'done' : '';
@@ -270,12 +271,13 @@
       if (perfect) { var pc = perfectSol ? runPour(perfectSol.pour, perfectSol.stones).count : P.par; t = (pc >= P.par ? 'A perfect river: ' : 'A close river: ') + pc + ' squares. Gold rings mark its stones. Tap the map to go back.'; }
       else if (isDone()) t = 'Done for today. Tap Result to see how you did.';
       else if (sel >= 0 && lensText) t = lensText;
-      else if (preview && preview.peek) t = 'The water starts this way. Pour here, or pick another square.';
-      else if (preview) t = 'This would make ' + preview.count + (preview.count === 1 ? ' square' : ' squares') + '. Pour here, or pick another square.';
-      else if (sel >= 0) t = 'Ready. Press Pour here (or tap the square again).';
-      else if (armed) t = 'Tap a square for your stone.';
-      else if (!day.pours.length) t = (practice || DIFF[diff].arrows) && settings.arrows ? 'Tap a square to pour. Arrows show where water goes.' : 'Tap a square to pour. Water runs downhill.';
-      else t = 'Pour again, or move your stones. Your best counts.';
+      else if (preview && preview.peek) t = 'The water will start this way. Press Pour here, or tap another square.';
+      else if (preview) t = 'This start makes ' + preview.count + (preview.count === 1 ? ' wet square' : ' wet squares') + '. Press Pour here, or tap another square.';
+      else if (sel >= 0) t = 'Now press the blue Pour here button.';
+      else if (armed) t = 'Now tap the square where the stone should go.';
+      else if (!day.pours.length) t = 'Tap the square where the water should start. It will roll downhill.';
+      else if (bestPour().c < P.par) t = 'Try again: pick a new start, or put a stone where the river turns.';
+      else t = 'Perfect! You can still try other starts for fun.';
     }
     var el = $('hint');
     if (el.textContent !== t) { el.textContent = t; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
@@ -455,6 +457,7 @@
 
   function applySettings() {
     document.body.classList.toggle('nums', settings.nums || settings.contrast);
+    $('btnNums').setAttribute('aria-pressed', !!settings.nums); $('btnNums').classList.toggle('off', !settings.nums);
     document.body.classList.toggle('hc', settings.contrast);
     document.documentElement.classList.toggle('large', !!settings.large);
     document.querySelectorAll('[data-set]').forEach(function (b) {
@@ -471,6 +474,22 @@
   }
   function setSetting(k, v) { settings[k] = v; store.set(k === 'nums' ? 'nums:' + diff : k, v); applySettings(); if (P) render(); }
 
+  /* Days played across all levels: the friendly streak (any finished or attempted map counts). */
+  function playedDays() {
+    var set = {};
+    ['', ':b', ':p'].forEach(function (sfx) { Object.keys(store.get('hist' + sfx, {})).forEach(function (k) { set[k] = (set[k] || 0) | 1; }); });
+    ['', ':b', ':p'].forEach(function (sfx) { var hh = store.get('hist' + sfx, {}); Object.keys(hh).forEach(function (k) { if (hh[k].b >= hh[k].p) set[k] = 3; }); });
+    return set;
+  }
+  function dayStep(k, n) { var d = new Date(Date.parse(k + 'T12:00:00')); d.setDate(d.getDate() + n); return R.dateKeyLocal(d); }
+  function lifeStats() {
+    var set = playedDays(), keys = Object.keys(set).sort(), today = todayKey();
+    var streak = 0, k = set[today] ? today : dayStep(today, -1);
+    while (set[k]) { streak++; k = dayStep(k, -1); }
+    var best = 0, run = 0, prev = null;
+    keys.forEach(function (x) { run = prev && dayStep(prev, 1) === x ? run + 1 : 1; prev = x; if (run > best) best = run; });
+    return { total: keys.length, streak: streak, best: best, last: keys[keys.length - 1] || '', first: keys[0] || '', set: set };
+  }
   function stats() {
     var hist = store.get(hk(), {}), keys = Object.keys(hist).sort();
     var out = { played: keys.length, perfectDays: 0, best: 0, bestRankIdx: R.RANKS.length - 1, streak: 0, maxStreak: 0 };
@@ -592,19 +611,26 @@
   function openDone() {
     if (practice) return;
     var b = bestPour(), next = R.nextRank(b.c, P.par), won = b.c >= P.par;
-    $('doneVerdict').textContent = won ? 'Perfect! You found the longest river possible.' :
-      'Not perfect this time: you found ' + b.c + ' of ' + P.par + ' squares.';
+    $('doneVerdict').textContent = won ? 'Congratulations! You made the longest river possible today.' :
+      (b.c >= 0.85 * P.par ? 'So close! ' : b.c >= 0.5 * P.par ? 'Nice try! ' : 'Not this time. ') + 'Your river was ' + b.c + ' squares. The best possible was ' + P.par + '. Here\u2019s how:';
     $('doneVerdict').className = 'verdict ' + (won ? 'win' : 'miss');
     showReward();
     showBestWays(b, won);
+    var sb = $('shareBlock'), body = sb.parentNode;
+    if (won) body.insertBefore(sb, $('doneReplay'));
+    else body.insertBefore(sb, document.querySelector('#dlgDone details.explore'));
+    $('shareLead').textContent = won ? 'You found the perfect river! Most people don\u2019t. Send it to a friend and see if they can too.'
+      : b.c >= 0.65 * P.par ? 'Good river! Think a friend can do better? Send them today\u2019s map.'
+      : 'Tricky one today. Send the map to a friend and see how they do.';
+    $('btnShare').textContent = won ? 'Share my perfect river' : 'Share my result';
     var vsc = vsScore();
     $('doneVs').hidden = vsc === null;
     if (vsc !== null) $('doneVs').textContent = b.c > vsc ? 'You beat your friend\u2019s ' + vsc + '! Send it back to them.' : b.c === vsc ? 'You tied your friend\u2019s ' + vsc + '.' : 'Your friend\u2019s ' + vsc + ' stands. Rematch tomorrow!';
-    var hist = store.get(hk(), {}), wk = '', dn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+    var LS = lifeStats(), wk = '', dn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     for (var q = 6; q >= 0; q--) {
-      var dd = new Date(Date.parse(key + 'T12:00:00') - q * 864e5), kk = R.dateKeyLocal(dd), e = hist[kk];
-      var cls = !e ? 'none' : e.b >= e.p ? 'gold' : e.b >= 0.65 * e.p ? 'good' : 'ok';
-      wk += '<span class="' + cls + '" title="' + kk + '"><i></i>' + dn[dd.getDay()] + '</span>';
+      var kk = dayStep(key, -q), dd = new Date(Date.parse(kk + 'T12:00:00')), e = LS.set[kk];
+      var cls = e === 3 ? 'gold' : e ? 'good' : 'none';
+      wk += '<span class="' + cls + (q === 0 ? ' today' : '') + '" title="' + kk + '"><i></i>' + (q === 0 ? 'Today' : dn[dd.getDay()]) + '</span>';
     }
     $('doneWeek').innerHTML = wk;
     var g = bonusFor();
@@ -626,7 +652,7 @@
     var tick = function () {
       var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
-      $('countdown').textContent = 'Tomorrow: a new map and a new bonus goal, in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
+      $('countdown').innerHTML = 'New map in <b>' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60) + '</b>';
       if (!$('dlgDone').open) clearInterval(cdTimer);
     };
     tick(); cdTimer = setInterval(tick, 1000);
@@ -706,7 +732,20 @@
     else copy();
   }
 
+  function renderDays() {
+    var L = lifeStats(), today = todayKey(), cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
+    $('daysGrid').innerHTML = cell(L.total, 'Days played') + cell(L.streak, 'Days in a row now') + cell(L.best, 'Longest run') +
+      cell(L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) + 1 - L.total : 0, 'Days missed since you started');
+    var html = '', start = dayStep(today, -27);
+    for (var n = 0; n < 28; n++) {
+      var k = dayStep(start, n), v = L.set[k], before = !L.first || k < L.first;
+      var cls = k === today ? (v ? (v === 3 ? 'w-gold' : 'w-good') + ' w-today' : 'w-today') : v === 3 ? 'w-gold' : v ? 'w-good' : before ? 'w-before' : 'w-none';
+      html += '<span class="' + cls + '" title="' + k + (v ? ' played' : k === today ? ' today' : before ? '' : ' missed') + '">' + Number(k.slice(8)) + '</span>';
+    }
+    $('calGrid').innerHTML = html;
+  }
   function openMenu() {
+    renderDays();
     var st = stats(), played = st.played, perfectDays = st.perfectDays, streak = st.streak,
       maxStreak = st.maxStreak, best = st.best, bestRankIdx = st.bestRankIdx;
     applySettings();
@@ -1123,7 +1162,7 @@
     day.done = true;
     var b = bestPour(), rk = R.rank(b.c, P.par);
     save();
-    var st = stats(), bonusDay = store.get('bonusDay', ''), bonus = bonusDay === key ? 0 : Math.min(st.streak, 7);
+    var st = lifeStats(), bonusDay = store.get('bonusDay', ''), bonus = bonusDay === key ? 0 : Math.min(st.streak, 7);
     if (bonus) store.set('bonusDay', key);              // the streak bonus is paid once a day, not once per level
     var base = RANK_PTS[rk] * DIFF[diff].mult;
     if (day.hints) base = Math.ceil(base / 2);           // hints halve the rank drops, never the streak bonus
@@ -1230,26 +1269,42 @@
   var learn = null;
   /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
   var CARDS = [
-    { t: 'Water flows downhill', say: 'Each square has a height: 1 is low, 9 is high. Water always moves to the lowest square next to it.', stones: [], river: true, arrows: false },
-    { t: 'Arrows show the way', say: 'Little arrows show where water would go from each square. No guessing needed.', stones: [], river: false, arrows: true },
-    { t: 'Stones bend the river', say: 'Drag a stone onto a square. Water can\u2019t go through it, so it takes the next-lowest way.', stones: [2], river: true, arrows: false },
-    { t: 'Make the longest river', say: 'Tap a square, then press Pour. Every wet square is a point. Get the most to win the day!', stones: [2], river: true, arrows: false, big: true }
+    { t: 'Water rolls downhill', say: 'The numbers are heights: 9 is a hill, 1 is a valley. Watch the water start at 7 and always roll to the lowest square next to it.', stones: [], river: true, arrows: false },
+    { t: 'Arrows show where it goes', say: 'Each little arrow points where water would roll from that square. Just follow the arrows.', stones: [], river: false, arrows: true },
+    { t: 'A stone blocks the way', say: 'Watch: a stone lands on the 5. The water can\u2019t go there, so it rolls the next lowest way instead.', stones: [2], river: true, arrows: false },
+    { t: 'Make it long', say: 'You pick the start and up to 2 stones. Every wet square is 1 point. The longest river wins the day!', stones: [2], river: true, arrows: false, big: true }
   ];
   var cardN = 0;
   function learnPanel(id) {
     ['learnWelcome', 'learnCards', 'learnTry', 'learnEnd'].forEach(function (p) { $(p).hidden = p !== id; });
   }
-  function miniBoard(el, stones, river, arrows) {
+  var miniTimer = 0;
+  /* Draws a tiny map; with animate, the stone drops in first, then the water rolls square by square, then it loops. */
+  function miniBoard(el, stones, river, arrows, animate) {
+    clearInterval(miniTimer);
     var list = [], hts = Int8Array.from(LEARN.h);
     el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + LEARN.w + ', 1fr)';
+    el.classList.remove('arrowsin'); void el.offsetWidth; if (arrows) el.classList.add('arrowsin');
     LEARN.h.forEach(function (v, i) { var c = makeCell(v, i, LEARN.w); c.tabIndex = -1; el.appendChild(c); list.push(c); });
     var r = river ? R.simulate(hts, LEARN.w, 3, 0, stones) : null;
     if (r) r.pour = 0;
-    paint(list, LEARN.w, r, stones, null, false, arrows ? R.flowDirs(hts, LEARN.w, 3, stones) : null);
+    var dirs = arrows ? R.flowDirs(hts, LEARN.w, 3, stones) : null;
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!animate || !r || reduce) { paint(list, LEARN.w, r, stones, null, false, dirs); return r; }
+    var k = -2, shown = new Uint8Array(12);
+    paint(list, LEARN.w, r, [], shown, false, dirs);
+    miniTimer = setInterval(function () {
+      if (!document.body.contains(el)) { clearInterval(miniTimer); return; }
+      k++;
+      if (k === -1) { paint(list, LEARN.w, r, stones, shown, false, dirs); stones.forEach(function (x) { list[x].classList.add('settle'); }); return; }
+      if (k >= 0 && k < r.steps.length) { r.steps[k].forEach(function (x) { shown[x] = 1; list[x].classList.add('pop'); }); paint(list, LEARN.w, r, stones, shown, false, dirs); return; }
+      if (k > r.steps.length + 4) { k = -2; shown = new Uint8Array(12); list.forEach(function (c) { c.classList.remove('pop', 'settle'); }); paint(list, LEARN.w, r, [], shown, false, dirs); }
+    }, 420);
     return r;
   }
   function showCard() {
-    var c = CARDS[cardN], r = miniBoard($('cardBoard'), c.stones, c.river, c.arrows);
+    var c = CARDS[cardN], r = miniBoard($('cardBoard'), c.stones, c.river, c.arrows, true);
+    var cb = $('learnCards'); cb.classList.remove('cardin'); void cb.offsetWidth; cb.classList.add('cardin');
     $('cardTitle').textContent = (cardN + 1) + '. ' + c.t + (c.big && r ? ' (' + r.count + ' squares here)' : '');
     $('cardSay').textContent = c.say;
     Array.prototype.forEach.call($('cardDots').children, function (d, k) { d.className = k === cardN ? 'on' : ''; });
@@ -1260,7 +1315,7 @@
     var sc = vsScore();
     $('welcomeLead').textContent = sc !== null ? 'A friend challenged you to beat ' + sc + '! Here\u2019s the idea: pour water on a little map and make the longest river you can.'
       : 'Pour water on a little map and make the longest river you can. One new map every day.';
-    miniBoard($('welcomeBoard'), [2], true, false);
+    miniBoard($('welcomeBoard'), [2], true, false, true);
     learnPanel('learnWelcome');
     openDlg('dlgLearn');
   }
@@ -1374,6 +1429,9 @@
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
   $('btnTheme').addEventListener('click', cycleTheme);
+  $('btnNums').addEventListener('click', function () { setSetting('nums', !settings.nums); toast(settings.nums ? 'Height numbers on' : 'Height numbers off'); });
+  $('howLink').addEventListener('click', openHelp);
+  $('greetClose').addEventListener('click', function () { $('greet').hidden = true; });
   var installEvt = null;
   window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; $('menuInstall').hidden = false; });
   $('menuInstall').addEventListener('click', function () {
@@ -1384,7 +1442,7 @@
   $('pourCancel').addEventListener('click', function () { clearSel(); if (!view && day.pours.length) { var b = bestPour(); if (sameStones(day.stones, b.s)) view = runPour(b.p, b.s); } render(); });
   // Tapping outside the map cancels a chosen square or a held stone.
   document.addEventListener('click', function (e) {
-    if ((sel < 0 && !armed) || e.target.closest('#board, #tray, #pourDock, dialog, .chip, header, .status')) return;
+    if ((sel < 0 && !armed) || !document.body.contains(e.target) || e.target.closest('#board, #tray, #trayBox, #pourDock, dialog, .chip, header, .status, #bonusLine, #howLink')) return;
     clearSel(); armed = false; render();
   });
   document.addEventListener('keydown', function (e) {
@@ -1489,9 +1547,24 @@
   window.addEventListener('hashchange', unlockDev);
   loadDaily();
   renderDev();
-  (function welcomeBack() {
-    var keys = Object.keys(store.get(hk(), {})).sort(), last = keys[keys.length - 1];
-    if (last && !day.pours.length && Date.parse(key) - Date.parse(last) > 864e5) toast('Welcome back! A fresh river is waiting.');
+  (function greet() {
+    var today = todayKey();
+    if (practice || store.get('greetDay', '') === today) return;
+    var L = lifeStats(), msg = '';
+    if (!L.last || L.set[today]) {
+      if (L.set[today] && L.streak >= 2 && [3, 7, 14, 30, 50, 100].indexOf(L.streak) >= 0) msg = L.streak + ' days in a row! You\u2019re on a roll.';
+    } else {
+      var gap = Math.round((Date.parse(today) - Date.parse(L.last)) / 864e5), hr = new Date().getHours();
+      var hello = hr < 12 ? 'Good morning!' : hr < 18 ? 'Good afternoon!' : 'Good evening!';
+      if (gap === 1) msg = hello + ' Today\u2019s map is ready. Play to make it ' + (L.streak + 1) + ' days in a row.';
+      else if (gap === 2) msg = 'We missed you yesterday! The river kept flowing. A fresh map is waiting, and your new run starts today.';
+      else if (gap <= 7) msg = 'Welcome back! It\u2019s been ' + gap + ' days. Here\u2019s a brand new map for you.';
+      else msg = 'Long time no see! There\u2019s a new map every day. Here\u2019s today\u2019s.';
+    }
+    if (!msg) return;
+    store.set('greetDay', today);
+    $('greetText').textContent = msg; $('greet').hidden = false;
+    setTimeout(function () { $('greet').hidden = true; }, 12000);
   })();
   if (navigator.serviceWorker) {
     var hadController = !!navigator.serviceWorker.controller;

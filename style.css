@@ -453,3 +453,43 @@ body { overscroll-behavior-y: none; }
 .lg { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--line); vertical-align: -2px; margin-right: 2px; }
 .lg.hi { background: var(--h9); } .lg.lo { background: var(--h2); }
 .lg.ar { border: 0; width: auto; height: auto; color: var(--ink); }
+
+/* Header: numbers toggle + labelled help */
+.icon.off { opacity: .55; text-decoration: line-through; }
+.helpbtn { display: inline-flex; gap: 5px; align-items: center; }
+.helpbtn span { font-size: 14px; font-weight: 700; }
+@media (max-width: 420px) { .mark { font-size: 22px; } .icon { min-width: 40px; height: 40px; padding: 0 8px; } header { gap: 6px; } .num { display: none; } }
+@media (max-width: 375px) { #btnTheme { display: none; } }
+.status .par { white-space: nowrap; }
+.howlink { display: block; margin: -6px auto 0; font-size: 15px; color: var(--water); font-weight: 600; }
+.howlink[hidden] { display: none; }
+/* Greeting banner */
+.greet { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 2px solid var(--gold); border-radius: 12px;
+  padding: 6px 6px 6px 12px; font-weight: 600; font-size: 15px; background: color-mix(in srgb, var(--gold) 18%, var(--card)); animation: fadein .3s ease-out; }
+.greet[hidden] { display: none; }
+/* Finish: steady countdown and clear week strip */
+.countdown { font-size: 15px; color: var(--muted); text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; margin: 6px 0 0; min-height: 22px; }
+.countdown b { color: var(--ink); font-weight: 700; display: inline-block; min-width: 5.2em; text-align: left; }
+.week span.today { color: var(--ink); font-weight: 700; }
+.week .none i { background: transparent; border-style: dashed; }
+.weeklegend { font-size: 12px; color: var(--muted); text-align: center; display: flex; gap: 4px 10px; flex-wrap: wrap; justify-content: center; align-items: center; margin: 2px 0; }
+.weeklegend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line); vertical-align: -1px; margin-right: 2px; }
+.w-good { background: var(--water); } .w-gold { background: var(--gold); } .w-none { background: transparent; border-style: dashed !important; } .w-today { box-shadow: 0 0 0 2px var(--accent); }
+.shareblock { margin: 6px 0 8px; padding: 12px; border-radius: 14px; background: color-mix(in srgb, var(--water) 10%, var(--card)); border: 2px solid color-mix(in srgb, var(--water) 40%, var(--card)); }
+.sharelead { margin: 0; font-weight: 600; }
+.shareblock .cta { margin-top: 10px; }
+/* Menu: days played calendar */
+.daysbox { margin-bottom: 8px; }
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin: 6px 0; }
+.cal span { aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line); font-size: 12px; font-weight: 600; }
+.cal .w-good { color: #fff; } .cal .w-gold { color: #3A1A12; } .cal .w-none { color: var(--muted); } .cal .w-before { border-color: var(--tray); color: var(--tray); }
+.cal .w-today { box-shadow: 0 0 0 2px var(--accent); }
+/* Help steps */
+.howto { padding-left: 22px; margin: 8px 0; } .howto li { margin: 6px 0; }
+/* Intro animations */
+#learnCards.cardin .cardtitle, #learnCards.cardin .learn-say { animation: fadein .35s ease-out; }
+.arrowsin .fa { animation: arrowin .5s ease-out both; }
+.arrowsin .cell:nth-child(2n) .fa { animation-delay: .15s; } .arrowsin .cell:nth-child(3n) .fa { animation-delay: .3s; }
+@keyframes arrowin { from { opacity: 0; transform: scale(.3); } }
+.mini .cell.pop .w { animation: pop .3s ease-out; }
+@media (prefers-reduced-motion: reduce) { .arrowsin .fa, .greet, #learnCards.cardin .cardtitle, #learnCards.cardin .learn-say { animation: none; } }
