@@ -27,23 +27,14 @@
     <img class="logo" src="icons/icon-192.png" alt="">
     <h1 class="mark">RUNNEL</h1>
     <span class="num" id="num"></span>
-    <button class="icon" id="btnNums" aria-pressed="false" aria-label="Show height numbers">123</button>
     <button class="icon" id="btnHelp" aria-label="How to play">?</button>
     <button class="icon" id="btnMenu" aria-label="Stats and settings"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></button>
   </header>
 
-  <div class="diffs" role="group" aria-label="Difficulty">
-    <button class="dbtn" data-diff="b" aria-pressed="false">Beginner</button>
-    <button class="dbtn" data-diff="i" aria-pressed="true">Intermediate</button>
-    <button class="dbtn" data-diff="p" aria-pressed="false">Pro</button>
-  </div>
-  <p class="diff-blurb" id="diffBlurb"></p>
-
   <div class="status">
+    <button class="levelchip" id="btnDiff" aria-haspopup="dialog"><span id="diffName"></span> <span aria-hidden="true">&#9662;</span></button>
     <span class="par" id="par"></span>
-    <span class="pill" id="streak" hidden></span>
-    <button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button>
-    <span id="poursBox"><span class="small">Pours</span> <span class="dots" id="dots"></span></span>
+    <span id="poursBox"></span>
   </div>
 
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
@@ -64,7 +55,7 @@
       <button class="chip" data-dev="off">Turn off</button>
     </div>
   </div>
-  <footer id="foot">A new map every day at midnight, your time</footer>
+  <footer id="foot"></footer>
 </main>
 
 <dialog id="dlgHelp">
@@ -76,9 +67,22 @@
   <div class="demo"><div class="mini" id="demo3"></div><p><b>3. Ties split it.</b> Two equal lowest squares make the river fork. Every wet square is 1 point.</p></div>
   <p><b>Your turn:</b> drag up to 2 stones from the tray onto the map (optional). Tap a square to choose where to pour, then tap it again to pour. Beginner gets 4 pours, Intermediate and Pro get 3; your best counts.</p>
   <p class="small">The little arrows show where water would flow from each square, and they change when you move a stone. Sandy squares are high, dark green is low. Tap <b>123</b> for exact heights (1 low, 9 high).</p>
+  <details class="guide"><summary>River field guide: the 6 river shapes</summary><div class="dnagrid" id="fieldGuide"></div></details>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
   <button class="cta alt" id="helpLearn">Replay the guided intro</button>
   <button class="cta alt" id="helpPractice">Warm up on a practice map</button>
+</dialog>
+
+<dialog id="dlgDiff">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2>Choose your level</h2>
+  <p class="small">Each level has its own daily map, streak and records.</p>
+  <div class="diffopts">
+    <button class="diffopt" data-diff="b"><b>Beginner</b><span>Small 5&times;5 map. See the whole river before you pour. 2 hints. 4 pours.</span></button>
+    <button class="diffopt" data-diff="i"><b>Intermediate</b><span>7&times;7 map. Peek at where the water starts. 3 pours. Double drops.</span></button>
+    <button class="diffopt" data-diff="p"><b>Pro</b><span>8&times;8 map. No arrows, no preview. 3 pours. Triple drops.</span></button>
+  </div>
+  <p class="small" id="diffBlurb"></p>
 </dialog>
 
 <dialog id="dlgLearn">
@@ -127,7 +131,7 @@
 <dialog id="dlgMenu">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Your river log</h2>
-  <div class="lvlbox" id="menuLevel"></div>
+  <div class="menu-pills"><span class="pill" id="streak" hidden></span><button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button></div>
   <button class="cta" id="menuCollection">Collection: badges, stones, water</button>
   <h3 id="statsTitle">Stats</h3>
   <div class="grid4" id="statsGrid"></div>

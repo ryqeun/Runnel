@@ -358,3 +358,30 @@ details[open] > summary { margin-bottom: 6px; }
 @keyframes settle { 0% { transform: scale(1.35); } 70% { transform: scale(.95); } 100% { transform: scale(1); } }
 .linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 15px; padding: 8px 0; }
 @media (prefers-reduced-motion: reduce) { dialog[open] { animation: none !important; } }
+
+/* Calm main screen */
+.status { gap: 10px; }
+.levelchip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 2px solid var(--line);
+  border-radius: 20px; background: var(--card); font-weight: 700; font-size: 15px; }
+.status .par { flex: 1; text-align: center; font-size: 17px; }
+.diffopts { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
+.diffopt { text-align: left; border: 2.5px solid var(--line); border-radius: 14px; background: var(--card); padding: 12px 14px; display: flex; flex-direction: column; gap: 3px; }
+.diffopt b { font-size: 18px; }
+.diffopt span { font-size: 14px; color: var(--muted); }
+.diffopt[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 2px var(--accent); }
+.menu-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.tray { min-height: 56px; padding: 6px 10px; }
+.tray-lbl { font-size: 14px; }
+footer:empty { display: none; }
+.guide .dnacell small { font-size: 12px; color: var(--muted); font-weight: 400; }
+/* Simple animations: new map slides in, text fades, numbers bump */
+.board.enter { animation: enter .35s ease-out; }
+@keyframes enter { from { opacity: 0; transform: translateY(8px) scale(.985); } }
+.hint.fadein { animation: fadein .25s ease-out; }
+@keyframes fadein { from { opacity: 0; transform: translateY(3px); } }
+.bump { animation: bump .3s ease-out; display: inline-block; }
+@keyframes bump { 40% { transform: scale(1.08); } }
+.dots i { transition: background-color .25s, transform .25s; }
+.dots i.used { transform: scale(.85); }
+@media (max-width: 380px) { .mark { font-size: 22px; } .num { display: none; } }
+@media (prefers-reduced-motion: reduce) { .board.enter, .hint.fadein, .bump { animation: none; } }

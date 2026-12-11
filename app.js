@@ -85,7 +85,7 @@
     r.pour = p; r.stones = s.slice();
     return r;
   }
-  function clearSel() { sel = -1; preview = null; }
+  function clearSel() { sel = -1; preview = null; lensText = ''; }
   /* Practice: the whole river. Relaxed daily play: only the first few squares, so a preview
      guides beginners without letting anyone test every pour for free. Classic: none. */
   var PEEK_SQUARES = 4;
@@ -161,6 +161,7 @@
   function buildBoard() {
     var board = $('board');
     board.innerHTML = '';
+    board.classList.remove('enter'); void board.offsetWidth; board.classList.add('enter');
     board.style.gridTemplateColumns = 'repeat(' + W + ', 1fr)';
     cells = [];
     for (var i = 0; i < W * W; i++) {
@@ -194,12 +195,15 @@
   function render() {
     $('num').textContent = (practice ? 'Practice' : '#' + P.number) + (dev ? ' \u00B7 test' : '');
     var best = day.pours.length ? bestPour().c : 0;
-    $('par').innerHTML = day.pours.length ? 'Best <b>' + best + '</b>/' + P.par + ' &middot; ' + R.rank(best, P.par) : 'Perfect river: <b>' + P.par + '</b>';
-    if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited pours</span>';
+    var parTxt = day.pours.length ? 'Best <b>' + best + '</b> of ' + P.par : 'Goal: <b>' + P.par + '</b> squares';
+    if ($('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
+    $('diffName').textContent = practice ? 'Practice' : DIFF[diff].name;
+    if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited</span>';
     else {
       var dots = '';
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < day.pours.length ? 'used' : '') + '"></i>';
       $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + Math.max(0, maxPours() - day.pours.length) + ' pours left">' + dots + '</span>';
+      $('poursBox').title = Math.max(0, maxPours() - day.pours.length) + ' pours left';
     }
     var sk = practice ? 0 : stats().streak, pill = $('streak');
     pill.hidden = !sk; pill.textContent = 'Streak ' + sk; pill.classList.toggle('hot', sk >= 3);
@@ -210,7 +214,7 @@
       '<button class="chip small-chip" id="stReset"' + (day.stones.length && !isDone() ? '' : ' disabled') + '>Reset</button></span>';
     $('tray').innerHTML = tray;
     $('trayLbl').textContent = isDone() ? 'Done for today' : armed ? 'Now tap a square to place the stone'
-      : 'Stones ' + day.stones.length + '/2 placed' + (free ? ' \u00B7 drag or tap one onto the map (optional)' : ' \u00B7 drag to move, tap to take back');
+      : 'Stones ' + day.stones.length + '/2' + (free ? ' \u00B7 optional: drag one onto the map' : ' \u00B7 drag to move, tap to remove');
 
     var board = $('board');
     board.classList.toggle('perfect', perfect);
@@ -247,15 +251,31 @@
     var t = msg;
     if (!t) {
       if (perfect) { var pc = perfectSol ? runPour(perfectSol.pour, perfectSol.stones).count : P.par; t = (pc >= P.par ? 'A perfect river: ' : 'A close river: ') + pc + ' squares. Gold rings mark its stones. Tap the map to go back.'; }
-      else if (isDone()) t = 'Done for today. A new map arrives at midnight, your time.';
-      else if (preview && preview.peek) t = 'The water will start this way. Tap the square again to pour, or try another.';
-      else if (preview) t = 'This river would be ' + preview.count + ' squares. Tap it again to pour, or try another square.';
-      else if (sel >= 0) t = 'Tap the same square again to pour.';
-      else if (armed) t = 'Tap any empty square to put the stone there.';
-      else if (!day.pours.length) t = 'Tap a square to choose where to pour. Follow the arrows: water goes where they point.';
-      else t = 'Tap a square to pour again. ' + (maxPours() - day.pours.length) + ' left' + (practice ? '' : '; your best counts') + '.';
+      else if (isDone()) t = 'Done for today. Tap Result to see how you did.';
+      else if (sel >= 0 && lensText) t = lensText + ' Tap again to pour here.';
+      else if (preview && preview.peek) t = 'Water starts this way. Tap again to pour.';
+      else if (preview) t = preview.count + ' squares. Tap again to pour.';
+      else if (sel >= 0) t = 'Tap again to pour.';
+      else if (armed) t = 'Tap a square for your stone.';
+      else if (!day.pours.length) t = (practice || DIFF[diff].arrows) && settings.arrows ? 'Tap a square to pour. Arrows show where water goes.' : 'Tap a square to pour. Water runs downhill.';
+      else t = 'Pour again, or move your stones. Your best counts.';
     }
-    $('hint').textContent = t;
+    var el = $('hint');
+    if (el.textContent !== t) { el.textContent = t; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
+  }
+  function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+
+  /* River lens: tap a wet square of the river on the board to see why water went there. */
+  var lensText = '';
+  function lensFor(i) {
+    var r = view;
+    if (!r || !r.wet[i] || anim) return '';
+    if (i === r.pour) return 'This is where you poured (height ' + P.heights[i] + ').';
+    var from = [], m = r.inc[i];
+    [[1, 'above', -W], [2, 'below', W], [4, 'the left', -1], [8, 'the right', 1]].forEach(function (d) {
+      if (m & d[0]) from.push(d[1] + ' (' + P.heights[i + d[2]] + ' \u2192 ' + P.heights[i] + ')');
+    });
+    return 'Water came from ' + from.join(' and ') + (from.length > 1 ? ': two streams met here.' : '.');
   }
 
   /* Friendly, spoiler-free coaching after each pour. */
@@ -320,9 +340,10 @@
       toast('Stone back in the tray.'); return;
     }
     if (sel === i) { pour(i); return; }
+    lensText = lensFor(i);
     sel = i;
-    preview = makePreview(i);
-    view = null; buzz(6); render();
+    preview = lensText ? null : makePreview(i);   // on a shown river, first explain the square, keep the river
+    if (!lensText) view = null; buzz(6); render();
   }
   var stoneHist = [];
   function pushStones() { stoneHist.push(day.stones.slice()); if (stoneHist.length > 30) stoneHist.shift(); }
@@ -388,7 +409,6 @@
   function applySettings() {
     document.body.classList.toggle('nums', settings.nums || settings.contrast);
     document.body.classList.toggle('hc', settings.contrast);
-    $('btnNums').setAttribute('aria-pressed', settings.nums);
     document.querySelectorAll('[data-set]').forEach(function (b) {
       var on = !!settings[b.dataset.set];
       if (b.dataset.set === 'anim') { var lbl = { normal: 'Normal', fast: 'Fast', off: 'Off' }; b.textContent = lbl[settings.anim]; b.setAttribute('aria-pressed', settings.anim !== 'off'); return; }
@@ -431,7 +451,7 @@
     var f = $('foot');
     var off = navigator.onLine === false ? 'Offline \u00B7 ' : '';
     if (practice) { f.textContent = off + 'Practice map \u00B7 not scored'; return; }
-    if (!isDone()) { f.textContent = off + 'Field note: ' + R.fieldNote(P.heights, W, W); return; }
+    if (!isDone()) { f.textContent = off ? off.replace(' \u00B7 ', '') : ''; return; }
     var tick = function () {
       var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
@@ -608,6 +628,9 @@
   ];
   var demoTimer = 0;
   function openHelp() {
+    $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
+      return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
+    }).join('');
     openDlg('dlgHelp');
     var boards = DEMOS.map(function (d, n) {
       var el = $('demo' + (n + 1)), list = [];
@@ -1116,7 +1139,6 @@
     if (b.id === 'chipDaily') { loadDaily(); return; }
     replay(+b.dataset.pour);
   });
-  $('btnNums').addEventListener('click', function () { setSetting('nums', !settings.nums); });
   document.querySelectorAll('[data-set]').forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.dataset.set === 'anim') { setSetting('anim', { normal: 'fast', fast: 'off', off: 'normal' }[settings.anim]); return; }
@@ -1148,7 +1170,11 @@
   $('btnMorePractice').addEventListener('click', function () { closeDlg($('dlgDone')); loadPractice(); });
   $('menuPractice').addEventListener('click', function () { closeDlg($('dlgMenu')); loadPractice(); });
   document.querySelectorAll('[data-diff]').forEach(function (b) {
-    b.addEventListener('click', function () { setDiff(b.dataset.diff, true); });
+    b.addEventListener('click', function () { closeDlg($('dlgDiff')); setDiff(b.dataset.diff, true); });
+  });
+  $('btnDiff').addEventListener('click', function () {
+    $('diffBlurb').textContent = practice ? 'You are on a practice map. Pick a level to go back to the daily map.' : '';
+    openDlg('dlgDiff');
   });
   document.querySelectorAll('[data-learn]').forEach(function (b) {
     b.addEventListener('click', function () { closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
