@@ -187,7 +187,7 @@
     if (none >= brook) c.push({ t: 'none', need: brook, text: 'Reach ' + brook + '+ squares without any stones' });
     if (one >= stream) c.push({ t: 'one', need: stream, text: 'Reach ' + stream + '+ squares using at most 1 stone' });
     ['fork', 'meander', 'confluence', 'fan', 'braided'].forEach(function (k) {
-      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: 'Make a ' + DNA[k].name + ' river of ' + brook + '+ squares' });
+      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: PLAIN[k] + ', ' + brook + '+ squares long' });
     });
     if (!c.length) return null;
     return c[hashStr('bonus:' + p.key + ':' + (p.diff || 'i')) % c.length];
@@ -291,14 +291,13 @@
     return null;
   }
 
-  function shareText(num, pours, par, url, tag) {
-    var best = Math.max.apply(null, pours), bi = pours.indexOf(best);
-    var drops = pours.map(function (_, i) { return i === bi ? '🌊' : '💧'; }).join('');
-    var filled = Math.max(0, Math.min(10, Math.round(best / par * 10)));
-    if (best < par && filled === 10) filled = 9;
-    var bar = new Array(filled + 1).join('▰') + new Array(10 - filled + 1).join('▱');
-    return 'Runnel #' + num + (tag ? ' ' + tag : '') + ' · ' + rank(best, par) + '\n' + best + '/' + par + ' · pours ' + drops +
-      '\n' + bar + '\n' + url;
+  /* Wordle-style share: one square per try (yellow = short of a win, green = a win, star = perfect) */
+  function shareText(num, pours, par, url, tag, maxTries) {
+    var best = Math.max.apply(null, pours), need = winAt(par);
+    var row = pours.map(function (c) { return c >= par ? '\u2B50' : c >= need ? '\uD83D\uDFE9' : '\uD83D\uDFE8'; }).join('');
+    var at = pours.indexOf(best) + 1, tries = maxTries || pours.length;
+    var line = best + '/' + par + (best >= par ? ' perfect' : best >= need ? ' win' : '') + ' on try ' + at + '/' + tries;
+    return 'Runnel #' + num + (tag ? ' \u00B7 ' + tag : '') + '\n' + line + '\n' + row + '\n' + url;
   }
 
   /*
@@ -339,6 +338,9 @@
     meander: { name: 'Meander', line: 'A single channel that bends and winds.' },
     straight: { name: 'Straight Run', line: 'A single channel with at most one bend.' }
   };
+  /* Bonus goals in plain words (no shape names to learn) */
+  var PLAIN = { braided: 'Make a river that splits and joins back up', fan: 'Make a river that ends in 3 or more places', confluence: 'Make two streams that join into one',
+    fork: 'Make a river that splits in two', meander: 'Make one winding river with no splits', straight: 'Make a straight river' };
   function riverShape(r, w, ht) {
     var size = w * ht, out = new Uint8Array(size), forks = 0, merges = 0, turns = 0, ends = 0, wet = [];
     var rmin = ht, rmax = -1, cmin = w, cmax = -1;

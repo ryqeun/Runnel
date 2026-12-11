@@ -276,10 +276,10 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .cell.darkh .fr { border-left-color: rgba(255, 244, 230, .65); }
 .cell .pool { inset: 34%; border-radius: 50%; border: 2.5px solid rgba(58, 26, 18, .4); }
 .cell.darkh .pool { border-color: rgba(255, 244, 230, .55); }
-.mini .cell .fu, .mini .cell .fd { margin-left: -4px; border-left-width: 4px; border-right-width: 4px; }
-.mini .cell .fl, .mini .cell .fr { margin-top: -4px; border-top-width: 4px; border-bottom-width: 4px; }
-.mini .cell .fu { border-bottom-width: 6px; } .mini .cell .fd { border-top-width: 6px; }
-.mini .cell .fl { border-right-width: 6px; } .mini .cell .fr { border-left-width: 6px; }
+.mini .cell .fu, .mini .cell .fd { margin-left: -6px; border-left-width: 6px; border-right-width: 6px; }
+.mini .cell .fl, .mini .cell .fr { margin-top: -6px; border-top-width: 6px; border-bottom-width: 6px; }
+.mini .cell .fu { border-bottom-width: 9px; } .mini .cell .fd { border-top-width: 9px; }
+.mini .cell .fl { border-right-width: 9px; } .mini .cell .fr { border-left-width: 9px; }
 /* Guided intro */
 .learn { max-width: 300px; margin: 12px auto; }
 .learn .cell .n { display: block; font-size: 12px; }
@@ -541,10 +541,9 @@ body { overscroll-behavior-y: none; }
 /* Toasts: wide enough for one tidy line */
 .toast { width: max-content; max-width: min(92vw, 380px); text-align: center; }
 /* Pour bar floats over the bottom, so nothing on the page jumps */
-#pourDock { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30;
-  width: min(94vw, 460px); margin: 0; padding: 10px; background: var(--card); border: 2.5px solid var(--line); border-radius: 18px;
-  box-shadow: 0 5px 0 var(--line); animation: dockin .22s ease-out; }
-@keyframes dockin { from { transform: translate(-50%, 30px); opacity: 0; } }
+/* Pour bar sits right under the map, in place of the step guide, so the stone tray stays reachable */
+#pourDock { animation: dockin .2s cubic-bezier(.2,.9,.3,1.2); }
+@keyframes dockin { from { transform: translateY(-8px) scale(.97); opacity: 0; } }
 /* Bigger tap targets */
 #lvlPill { min-height: 36px; display: inline-flex; align-items: center; }
 .way { min-height: 42px; }
@@ -703,8 +702,8 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 @keyframes dropout { to { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } }
 
 /* ===== Living water: it visibly flows along every channel ===== */
-.cell.wet .bu, .cell.wet .bd { background-image: repeating-linear-gradient(180deg, rgba(255,255,255,.3) 0 5px, transparent 5px 14px); background-size: 100% 14px; }
-.cell.wet .bl, .cell.wet .br { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.3) 0 5px, transparent 5px 14px); background-size: 14px 100%; }
+.cell.wet .bu, .cell.wet .bd { background-image: repeating-linear-gradient(180deg, rgba(255,255,255,.16) 0 4px, transparent 4px 14px); background-size: 100% 14px; }
+.cell.wet .bl, .cell.wet .br { background-image: repeating-linear-gradient(90deg, rgba(255,255,255,.16) 0 4px, transparent 4px 14px); background-size: 14px 100%; }
 .cell.wet .bu { animation: flowD .7s linear infinite; } .cell.wet .bd { animation: flowU .7s linear infinite; }
 .cell.wet .bl { animation: flowR .7s linear infinite; } .cell.wet .br { animation: flowL .7s linear infinite; }
 @keyframes flowD { from { background-position: 0 0; } to { background-position: 0 14px; } }
@@ -789,3 +788,6 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .thumb i.k::after { content: ""; position: absolute; inset: -6%; z-index: 1; border-radius: 50%; background: var(--stone); box-shadow: 0 0 0 1.5px #3A1A12; }
 .donebtns { margin-top: 10px; }
 #btnMorePractice { display: block; margin: 8px auto 0; }
+.cell.fog.sel, .cell.sel { outline: 3px solid var(--gold); outline-offset: -3px; }
+.cell.fog.sel .fg { opacity: .75; }
+.bchip.more { background: var(--card) !important; color: var(--muted) !important; }

@@ -16,7 +16,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://runnel.ryqeun.workers.dev/">
 <meta property="og:title" content="Runnel — the daily river puzzle">
-<meta property="og:description" content="Two stones. Three pours. Carve the longest river. A new map every day.">
+<meta property="og:description" content="Pour water, place stones, make the longest river. Fog clears as you play. A new map every day.">
 <meta property="og:image" content="https://runnel.ryqeun.workers.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -63,6 +63,10 @@
   </div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
   <div class="ctl ctl-bot">
+  <div class="pourdock" id="pourDock" hidden>
+    <button class="cta" id="pourGo">Pour here</button>
+    <button class="cta alt" id="pourCancel">Cancel</button>
+  </div>
   <p class="legend" id="legend" hidden><span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low <span class="lg ar">&#9662;</span> arrow = where water goes</p>
   <ol class="steps" id="steps" aria-label="Steps">
     <li data-step="1">Stones <small>if you want</small></li>
@@ -71,10 +75,6 @@
   </ol>
   <p class="hint" id="hint" aria-live="polite"></p>
   <button class="linkbtn howlink" id="howLink">How does this work?</button>
-  <div class="pourdock" id="pourDock" hidden>
-    <button class="cta" id="pourGo">Pour here</button>
-    <button class="cta alt" id="pourCancel">Cancel</button>
-  </div>
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
@@ -139,9 +139,9 @@
   <h2>Choose your level</h2>
   <p class="small">Each level has its own daily map, streak and records.</p>
   <div class="diffopts">
-    <button class="diffopt" data-diff="b"><b>Beginner</b><span>Small 5&times;5 map. Peek before you pour, 2 hints a day, 4 tries.</span></button>
-    <button class="diffopt" data-diff="i"><b>Intermediate</b><span>7&times;7 map with <b>rocks</b> (fixed blocks). 3 tries. Double drops.</span></button>
-    <button class="diffopt" data-diff="p"><b>Pro</b><span>8&times;8 map with rocks and <b>sinkholes</b> (water falls in and stops). 3 tries. Triple drops.</span></button>
+    <button class="diffopt" data-diff="b"><b>Beginner</b><span>Small 5&times;5 map, light fog, 2 hints a day, 5 tries.</span></button>
+    <button class="diffopt" data-diff="i"><b>Intermediate</b><span>7&times;7 map with <b>rocks</b> (fixed blocks). More fog. 5 tries. Double drops.</span></button>
+    <button class="diffopt" data-diff="p"><b>Pro</b><span>8&times;8 map with rocks and <b>sinkholes</b> (water falls in and stops). Thick fog. 5 tries. Triple drops.</span></button>
   </div>
   <p class="small" id="diffBlurb"></p>
 </dialog>
@@ -198,7 +198,7 @@
   <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See who won today</button></div>
   <section class="rivers">
     <div class="fmts" role="group" aria-label="Which river">
-      <button class="dbtn" data-rv="mine">Your river</button><button class="dbtn" data-rv="best">Perfect river</button>
+      <button class="dbtn" data-rv="mine">Yours</button><button class="dbtn" data-rv="best">Perfect</button>
     </div>
     <div class="replay" id="doneReplay"></div>
     <p class="small rvtext" id="doneRvText"></p>

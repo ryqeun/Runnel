@@ -78,14 +78,13 @@ t('ranks and share card', () => {
   assert.strictEqual(R.rank(33, 34), 'River');
   assert.strictEqual(R.rank(14, 34), 'Brook');
   const s = R.shareText(12, [20, 31, 28], 34, 'runnel.pages.dev');
-  assert.ok(s.startsWith('Runnel #12 · River\n31/34'));
-  assert.ok(!s.includes('▰'.repeat(10)));
+  assert.ok(s.startsWith('Runnel #12\n31/34 win on try 2/3'));
 });
 t('next rank and relaxed share', () => {
   assert.deepStrictEqual(R.nextRank(14, 20), { name: 'River', cells: 3 });
   assert.deepStrictEqual(R.nextRank(19, 20), { name: 'Delta', cells: 1 });
   assert.strictEqual(R.nextRank(20, 20), null);
-  assert.ok(R.shareText(3, [10], 20, 'x', 'Pro').startsWith('Runnel #3 Pro \u00B7 Brook'));
+  assert.ok(R.shareText(3, [10], 20, 'x', 'Pro', 5).startsWith('Runnel #3 \u00B7 Pro\n10/20 on try 1/5'));
 });
 t('practice maps are deterministic and gentle', () => {
   const a = R.makePractice(7, 5), b = R.makePractice(7, 5);
@@ -94,8 +93,8 @@ t('practice maps are deterministic and gentle', () => {
   assert.strictEqual(R.simulate(a.heights, 5, 5, a.pour, a.stones).count, a.par);
 });
 t('share card exact output', () => {
-  assert.strictEqual(R.shareText(12, [20, 31, 28], 34, 'runnel.pages.dev'),
-    'Runnel #12 · River\n31/34 · pours 💧🌊💧\n▰▰▰▰▰▰▰▰▰▱\nrunnel.pages.dev');
+  assert.strictEqual(R.shareText(12, [20, 31, 34], 34, 'runnel.pages.dev', 'Pro', 5),
+    'Runnel #12 · Pro\n34/34 perfect on try 3/5\n🟨🟩⭐\nrunnel.pages.dev');
 });
 t('merging branches record every incoming direction', () => {
   // [5,6,5 / 4,9,4 / 3,3,3]: both branches reach the bottom-middle square (7) in the same step
