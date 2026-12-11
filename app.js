@@ -2,7 +2,9 @@
   'use strict';
   var R = window.Runnel;
   var $ = function (id) { return document.getElementById(id); };
-  var SHARE_URL = 'runnel.pages.dev', SHARE_LINK = 'https://runnel.pages.dev/';
+  // Share links point at wherever the game is served from (workers.dev, pages.dev or a custom domain).
+  var LIVE = /^https:/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
+  var SHARE_URL = LIVE ? location.host : 'runnel.pages.dev', SHARE_LINK = LIVE ? location.origin + '/' : 'https://runnel.pages.dev/';
   var DAILY_POURS = 3, STEP_MS = 120, curDirs = null, holdPar = false;
 
   /* ---------- storage (this device only; failures are harmless) ---------- */
