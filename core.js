@@ -156,6 +156,45 @@
     return out;
   }
   function allSolutions(h, w, ht, par) { return setupsAtLeast(h, w, ht, par); }
+
+  /*
+   * Daily bonus goal: a second, optional mini-goal that changes every day. Only goals that are
+   * actually achievable on that map are offered (checked by the same pruned search as the solver).
+   */
+  function bonusGoal(p) {
+    var w = p.w, h = p.heights, size = w * w, par = p.par, none = 0, one = 0, shapes = {};
+    var note = function (r, nStones) {
+      if (nStones === 0 && r.count > none) none = r.count;
+      if (nStones <= 1 && r.count > one) one = r.count;
+      if (r.count >= Math.ceil(0.4 * par)) shapes[riverShape(r, w, w).key] = 1;
+    };
+    for (var q = 0; q < size; q++) {
+      var r0 = simulate(h, w, w, q, []); note(r0, 0);
+      for (var a = 0; a < size; a++) {
+        if (a === q || !r0.wet[a]) continue;
+        var r1 = simulate(h, w, w, q, [a]); note(r1, 1);
+        for (var b = 0; b < size; b++) {
+          if (b === q || !r1.wet[b]) continue;
+          if (shapes.braided && shapes.fan && shapes.confluence && shapes.fork && shapes.meander) break;
+          note(simulate(h, w, w, q, [a, b]), 2);
+        }
+      }
+    }
+    var c = [], brook = Math.ceil(0.4 * par), stream = Math.ceil(0.65 * par);
+    if (none >= brook) c.push({ t: 'none', need: brook, text: 'Reach ' + brook + '+ squares without any stones' });
+    if (one >= stream) c.push({ t: 'one', need: stream, text: 'Reach ' + stream + '+ squares using at most 1 stone' });
+    ['fork', 'meander', 'confluence', 'fan', 'braided'].forEach(function (k) {
+      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: 'Make a ' + DNA[k].name + ' river of ' + brook + '+ squares' });
+    });
+    if (!c.length) return null;
+    return c[hashStr('bonus:' + p.key + ':' + (p.diff || 'i')) % c.length];
+  }
+  function bonusMet(g, r, stones, w) {
+    if (!g || r.count < g.need) return false;
+    if (g.t === 'none') return stones.length === 0;
+    if (g.t === 'one') return stones.length <= 1;
+    return riverShape(r, w, w).key === g.k;
+  }
   /* How many legal setups exist: any pour square, with 0, 1 or 2 stones on the other squares. */
   function setupCount(n) { return n * (1 + (n - 1) + (n - 1) * (n - 2) / 2); }
   function cellName(i, w) { return String.fromCharCode(65 + i % w) + (((i / w) | 0) + 1); }
@@ -315,7 +354,7 @@
 
   var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
-    allSolutions: allSolutions, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
+    allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;
 })(this);

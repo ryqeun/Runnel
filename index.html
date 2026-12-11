@@ -27,6 +27,7 @@
     <img class="logo" src="icons/icon-192.png" alt="">
     <h1 class="mark">RUNNEL</h1>
     <span class="num" id="num"></span>
+    <button class="icon" id="btnTheme" aria-label="Theme: automatic"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
     <button class="icon" id="btnHelp" aria-label="How to play">?</button>
     <button class="icon" id="btnMenu" aria-label="Stats and settings"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></button>
   </header>
@@ -37,13 +38,20 @@
     <span id="poursBox"></span>
   </div>
 
+  <div class="vsbar" id="vsBar" hidden><span id="vsText"></span><button class="vsx" id="vsClose" aria-label="Hide challenge">&times;</button></div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
+  <ol class="steps" id="steps" aria-label="Steps">
+    <li data-step="1">Stones <small>optional</small></li>
+    <li data-step="2">Pick a square</li>
+    <li data-step="3">Tap again to pour</li>
+  </ol>
   <p class="hint" id="hint" aria-live="polite"></p>
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
     <p class="tray-lbl" id="trayLbl">Drag a stone onto the map to bend the river (optional)</p>
   </div>
+  <button class="bonus" id="bonusLine" hidden></button>
   <div class="row" id="chips"></div>
   <div class="devbar" id="devBar" hidden>
     <b>Tester</b> <span id="devDay"></span>
@@ -106,8 +114,10 @@
   <div class="big" id="doneScore"></div>
   <div class="replay" id="doneReplay"></div>
   <div class="reward" id="doneReward"></div>
-  <button class="cta" id="btnShare" autofocus>Share result</button>
-  <div class="tools two"><button class="cta alt" id="btnPostcard">Postcard</button><button class="cta alt" id="btnPerfect">Show on map</button></div>
+  <p class="vsres" id="doneVs" hidden></p>
+  <p class="bonusres" id="doneBonus" hidden></p>
+  <button class="cta" id="btnShare" autofocus>Share</button>
+  <div class="tools two"><button class="cta alt" id="btnChallenge">Challenge a friend</button><button class="cta alt" id="btnPerfect">Show on map</button></div>
   <section class="bestway">
     <h3 id="doneBestTitle"></h3>
     <p id="doneBestText"></p>
@@ -136,6 +146,8 @@
   <h3 id="statsTitle">Stats</h3>
   <div class="grid4" id="statsGrid"></div>
   <h3>Settings</h3>
+  <div class="toggle"><span>Theme<small>Automatic follows your phone</small></span><button data-set="theme" aria-pressed="true">Auto</button></div>
+  <div class="toggle"><span>Calm mode<small>No confetti, badge pop-ups or chimes</small></span><button data-set="calm" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Sound effects<small>Drips, stones, chimes</small></span><button data-set="sound" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and each step of the river</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
@@ -175,12 +187,23 @@
 
 <dialog id="dlgPostcard">
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>River postcard</h2>
-  <div class="tools">
-    <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>River type and stats, no map</span></button>
-    <button class="seg small-seg" data-pc="full" aria-pressed="false">Full river<span>Shows the map: spoils today's puzzle</span></button>
+  <h2>Share</h2>
+  <div class="sharequick">
+    <button class="cta" id="shText">Score card (text)</button>
+    <button class="cta alt" id="shChallenge">Challenge link: "Beat my score"</button>
+    <button class="cta alt" id="shLink">Just the game link</button>
   </div>
-  <p class="small warn" id="pcWarn" hidden>This version shows where you poured and placed stones. Consider sharing it tomorrow.</p>
+  <h3>Or a picture</h3>
+  <div class="tools">
+    <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>River type and stats</span></button>
+    <button class="seg small-seg" data-pc="full" aria-pressed="false">Full river<span>Shows the map</span></button>
+  </div>
+  <div class="fmts" role="group" aria-label="Picture shape">
+    <button class="dbtn" data-fmt="post" aria-pressed="true">Post</button>
+    <button class="dbtn" data-fmt="square" aria-pressed="false">Square</button>
+    <button class="dbtn" data-fmt="story" aria-pressed="false">Story</button>
+  </div>
+  <p class="small warn" id="pcWarn" hidden>The full river shows where you poured and placed stones. Consider sharing it tomorrow.</p>
   <img class="pc" id="pcImg" alt="">
   <button class="cta" id="pcShare">Share picture</button>
 </dialog>

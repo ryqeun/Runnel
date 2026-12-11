@@ -385,3 +385,28 @@ footer:empty { display: none; }
 .dots i.used { transform: scale(.85); }
 @media (max-width: 380px) { .mark { font-size: 22px; } .num { display: none; } }
 @media (prefers-reduced-motion: reduce) { .board.enter, .hint.fadein, .bump { animation: none; } }
+
+/* Theme switch icon */
+/* Step tracker: always shows the one next thing to do */
+.steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; counter-reset: st; }
+.steps[hidden] { display: none; }
+.steps li { counter-increment: st; font-size: 13px; font-weight: 600; text-align: center; color: var(--muted); padding: 6px 4px; border-radius: 10px; border: 2px solid transparent; line-height: 1.15; }
+.steps li::before { content: counter(st); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 4px; border-radius: 50%; border: 2px solid currentColor; font-size: 12px; }
+.steps li small { display: block; font-weight: 500; font-size: 11px; }
+.steps li.on { color: var(--ink); border-color: var(--gold); background: var(--card); }
+.steps li.done { color: var(--water); }
+.steps li.done::before { content: "\2713"; }
+/* Bonus goal and friend challenge */
+.bonus { width: 100%; text-align: left; border: 2px dashed var(--gold); border-radius: 12px; background: transparent; padding: 8px 12px; font-size: 14px; font-weight: 600; }
+.bonus[hidden] { display: none; }
+.bonus.got { border-style: solid; background: color-mix(in srgb, var(--gold) 25%, var(--card)); }
+.vsbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 2px solid var(--water); border-radius: 12px; padding: 6px 6px 6px 12px; font-weight: 600; font-size: 15px; background: color-mix(in srgb, var(--water) 12%, var(--card)); }
+.vsbar[hidden] { display: none; }
+.vsx { border: 0; background: none; font-size: 22px; width: 36px; height: 36px; color: var(--ink); }
+.vsres, .bonusres { font-weight: 600; margin: 4px 0; }
+.vsres { color: var(--water); }
+/* Share sheet */
+.sharequick { display: flex; flex-direction: column; }
+.sharequick .cta { margin-top: 8px; font-size: 17px; }
+.fmts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 10px; }
+.fmts .dbtn { min-height: 40px; }

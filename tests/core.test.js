@@ -191,4 +191,25 @@ t('local date key and next midnight', () => {
   assert.strictEqual(R.dateKeyLocal(d), '2026-12-31');
   assert.strictEqual(new Date(R.nextLocalMidnight(d)).getDate(), 1);
 });
+t('daily bonus goals are achievable and checkable', () => {
+  for (let i = 0; i < 20; i++) {
+    const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
+    ['b', 'i', 'p'].forEach(d => {
+      const p = R.makeDaily(k, d), g = R.bonusGoal(p), n = p.w;
+      assert.ok(g, 'goal ' + d + k);
+      // brute-force over the pruned setups: some setup must meet it
+      let ok = false;
+      for (let q = 0; q < n * n && !ok; q++) {
+        const r0 = R.simulate(p.heights, n, n, q, []);
+        if (R.bonusMet(g, r0, [], n)) ok = true;
+        for (let a = 0; a < n * n && !ok; a++) if (a !== q && r0.wet[a]) {
+          const r1 = R.simulate(p.heights, n, n, q, [a]);
+          if (R.bonusMet(g, r1, [a], n)) ok = true;
+          for (let b = 0; b < n * n && !ok; b++) if (b !== q && r1.wet[b] && R.bonusMet(g, R.simulate(p.heights, n, n, q, [a, b]), [a, b], n)) ok = true;
+        }
+      }
+      assert.ok(ok, 'achievable ' + d + k + ' ' + g.text);
+    });
+  }
+});
 console.log(pass, 'tests passed');
