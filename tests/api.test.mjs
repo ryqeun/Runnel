@@ -66,7 +66,13 @@ await t('board: best first, names or anonymous, your rank, only better scores re
   assert.strictEqual(s, 200); assert.strictEqual(r.total, 2);
   assert.strictEqual(r.top[0].name, 'River Fox'); assert.strictEqual(r.top[0].count, P.par); assert.ok(r.top[0].me);
   assert.strictEqual(r.top[1].name, null);
-  assert.deepStrictEqual(r.me, { rank: 1, count: P.par });
+  assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
   const [, other] = await call('GET', `/api/board?diff=p&date=${today}`); assert.strictEqual(other.total, 0); // each level has its own board
+});
+await t('board: equal rivers share a rank', async () => {
+  const [, c] = await call('POST', '/api/score', { diff: 'i', date: today, pour: P.pour, stones: P.stones });
+  const [, r] = await call('GET', `/api/board?diff=i&date=${today}&uid=${c.uid}`);
+  assert.strictEqual(r.top[0].rank, 1); assert.strictEqual(r.top[1].rank, 1); assert.strictEqual(r.top[2].rank, 3);
+  assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
 });
 console.log(pass, 'api tests passed');

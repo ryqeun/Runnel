@@ -1,7 +1,7 @@
 // Offline cache. Bump VERSION on every release so players get the new files.
-const VERSION = 'runnel-v14';
+const VERSION = 'runnel-v15';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
-const OPTIONAL = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+const OPTIONAL = ['icons/logo.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(async c => {

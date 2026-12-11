@@ -39,7 +39,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* Header */
 header { display: flex; align-items: center; gap: 8px; }
-.logo { width: 34px; height: 34px; border-radius: 9px; border: 2px solid var(--line); flex: none; }
+.logo { width: 34px; height: 34px; flex: none; display: block; }
 .mark { font-weight: 700; font-size: 27px; letter-spacing: .06em; color: var(--title); margin: 0; line-height: 1; }
 .num { color: var(--muted); font-weight: 600; margin-right: auto; font-size: 15px; white-space: nowrap; }
 .icon {
@@ -106,7 +106,8 @@ header { display: flex; align-items: center; gap: 8px; }
 .cell.drop { outline: 3px dashed var(--gold); }
 .cell.ghost .s { background: transparent; border-style: dashed; border-color: var(--gold); box-shadow: none; }
 .cell.sel { box-shadow: inset 0 0 0 3px var(--gold), inset 0 calc(-1 * var(--lift)) 0 rgba(58, 26, 18, .28); }
-.previewing .cell.wet .w, .previewing .cell.wet .b { opacity: .55; }
+.previewing .cell.wet .w, .previewing .cell.wet .b { background: color-mix(in srgb, var(--water) 55%, #FFF4E6); }
+.previewing .cell.src .w { background: color-mix(in srgb, var(--water-deep) 60%, #FFF4E6); }
 .previewing .cell.wet { background: var(--c); }
 .perfect .cell.wet .w, .perfect .cell.wet .b { background: var(--gold); }
 .perfect .cell.wet { background: color-mix(in srgb, var(--c) 80%, var(--gold)); }
@@ -151,7 +152,7 @@ dialog[open] { display: flex; flex-direction: column; animation: rise .22s ease-
   padding: 12px 12px 10px 20px; border-bottom: 2px solid var(--tray); background: var(--card);
 }
 .dlg-head h2 { margin: 0; }
-.dlg-body { overflow-y: auto; padding: 14px 20px 22px; overscroll-behavior: contain; }
+.dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 20px 22px; overscroll-behavior: contain; }
 .close {
   flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 2px solid var(--line);
   border-radius: 50%; background: var(--card); color: var(--ink); font-size: 26px; font-weight: 600; line-height: 1; padding: 0;
@@ -206,7 +207,7 @@ dialog p { margin: 6px 0; }
 .devbar .row { margin-top: 8px; }
 .devbar[hidden] { display: none; }
 footer { text-align: center; font-size: 13px; color: var(--muted); }
-@media (max-width: 360px) { .mark { font-size: 22px; } .logo { display: none; } }
+@media (max-width: 360px) { .mark { font-size: 22px; } .logo { width: 28px; height: 28px; } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
   .seg.nudge { box-shadow: 0 4px 0 var(--line), 0 0 0 4px var(--gold); }
@@ -459,7 +460,7 @@ body { overscroll-behavior-y: none; }
 .helpbtn { display: inline-flex; gap: 5px; align-items: center; }
 .helpbtn span { font-size: 14px; font-weight: 700; }
 @media (max-width: 420px) { .mark { font-size: 22px; } .icon { min-width: 40px; height: 40px; padding: 0 8px; } header { gap: 6px; } .num { display: none; } }
-@media (max-width: 375px) { #btnTheme { display: none; } }
+@media (max-width: 345px) { #btnTheme { display: none; } }
 .status .par { white-space: nowrap; }
 .howlink { display: block; margin: -6px auto 0; font-size: 15px; color: var(--water); font-weight: 600; }
 .howlink[hidden] { display: none; }
@@ -525,3 +526,60 @@ body { overscroll-behavior-y: none; }
 #nameInput { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border: 2.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
 .helpbtn b { font-size: 18px; }
 .lg.rkl { background: #5E5A56; } .lg.skl { background: #1E3A55; border-radius: 50%; }
+
+/* ===== Polish pass ===== */
+/* Logo follows the theme: maroon tile on light pages, cream tile on dark ones */
+.logo .lg-frame { fill: #6B1E2E; stroke: #3A1A12; stroke-width: 2.5; }
+:root[data-theme="dark"] .logo .lg-frame { fill: #FFF4E6; stroke: #FFF4E6; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .logo .lg-frame { fill: #FFF4E6; stroke: #FFF4E6; } }
+.logo .lg-frame { transition: fill .3s; }
+/* Water channels in small maps match the water dot exactly (no beads at the joins) */
+.mini .cell .bu, .mini .cell .bd { left: 22%; right: 22%; }
+.mini .cell .bl, .mini .cell .br { top: 22%; bottom: 22%; }
+/* Legend items never split across lines */
+#legend .li { white-space: nowrap; display: inline-flex; align-items: center; gap: 4px; margin: 0 5px; }
+/* Toasts: wide enough for one tidy line */
+.toast { width: max-content; max-width: min(92vw, 380px); text-align: center; }
+/* Pour bar floats over the bottom, so nothing on the page jumps */
+#pourDock { position: fixed; left: 50%; transform: translateX(-50%); bottom: max(12px, env(safe-area-inset-bottom)); z-index: 30;
+  width: min(94vw, 460px); margin: 0; padding: 10px; background: var(--card); border: 2.5px solid var(--line); border-radius: 18px;
+  box-shadow: 0 5px 0 var(--line); animation: dockin .22s ease-out; }
+@keyframes dockin { from { transform: translate(-50%, 30px); opacity: 0; } }
+/* Bigger tap targets */
+#lvlPill { min-height: 36px; display: inline-flex; align-items: center; }
+.way { min-height: 42px; }
+/* Rocks: jagged slate boulders, clearly not the player's round stones */
+.cell.rock { background: #77716B !important; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+.cell.rock .rk { inset: 12%; border: 0; border-radius: 0; background: linear-gradient(150deg, #A29C95 0 34%, #6C6660 35% 70%, #4E4945 71%);
+  clip-path: polygon(18% 10%, 52% 0, 86% 14%, 100% 52%, 84% 92%, 44% 100%, 8% 84%, 0 40%); box-shadow: none; }
+.mini .cell.rock .rk { inset: 14%; }
+/* Sinkholes: a dark swirl you can't miss */
+.cell.sink .sk { inset: 16%; border: 0;
+  background: radial-gradient(circle, #0B1722 0 30%, transparent 31%), conic-gradient(from 0deg, #0B1722, #2B5D8A, #0B1722, #2B5D8A, #0B1722);
+  -webkit-mask: radial-gradient(circle, #000 66%, transparent 68%); mask: radial-gradient(circle, #000 66%, transparent 68%);
+  animation: swirl 6s linear infinite; }
+.cell.sink.wet .sk { background: radial-gradient(circle, #0B1722 0 30%, transparent 31%), conic-gradient(from 0deg, #0B1722, var(--water), #0B1722, var(--water), #0B1722); }
+@keyframes swirl { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cell.sink .sk { animation: none; } #pourDock { animation: none; } }
+/* Tutorial: squares count up as the river grows */
+.cell .kc { position: absolute; right: 3px; bottom: 2px; z-index: 6; font-size: 11px; font-weight: 700; color: #fff;
+  background: var(--water-deep); border-radius: 8px; padding: 0 4px; line-height: 15px; animation: pop .25s ease-out; }
+.cardscore { text-align: center; font-weight: 700; font-size: 18px; color: var(--water); min-height: 24px; margin: 6px 0 0; }
+.cardscore.on { animation: bump .5s ease-out; }
+.cardscore[hidden] { display: none; }
+/* Very small phones: the status row always fits */
+.status .par { min-width: 0; }
+#poursBox { flex: none; }
+@media (max-width: 360px) {
+  .status { gap: 6px; } .status .par { font-size: 15px; }
+  .dots { gap: 3px; } .dots i { width: 11px; height: 11px; }
+  .levelchip { padding-left: 10px; padding-right: 10px; }
+}
+@media (max-width: 340px) { .status .par { font-size: 14px; } }
+/* Height numbers stay readable on sinkholes */
+.cell.sink .n { z-index: 5; color: #FFF4E6 !important; text-shadow: 0 0 3px #0B1722, 0 0 2px #0B1722; }
+@media (max-width: 340px) { .steps li { font-size: 12px; white-space: nowrap; padding: 6px 2px; } .steps li::before { width: 17px; height: 17px; margin-right: 3px; font-size: 11px; } }
+/* Pop-up uses the top layer (above dialogs); reset the browser's popover box */
+.topop[popover] { margin: 0; inset: auto; left: 50%; top: max(10px, env(safe-area-inset-top)); overflow: visible; }
+.topop[popover]:not(:popover-open) { display: none; }
+.topop[popover]:popover-open { display: flex; }

@@ -111,14 +111,16 @@ async function getBoard(env, url) {
   if (uid) {
     const mine = await db.prepare('SELECT count, ts FROM scores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, uid).first();
     if (mine) {
-      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ? AND (count > ? OR (count = ? AND ts < ?))')
-        .bind(date, diff, mine.count, mine.count, mine.ts).first()).n;
-      me = { rank: ahead + 1, count: mine.count };
+      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ? AND count > ?')
+        .bind(date, diff, mine.count).first()).n;
+      const below = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ? AND count < ?')
+        .bind(date, diff, mine.count).first()).n;
+      me = { rank: ahead + 1, count: mine.count, below };
     }
   }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: i + 1, name: r.name || null, me: r.uid === uid, count: r.count, pour: r.pour, stones: JSON.parse(r.stones) }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count) + 1, name: r.name || null, me: r.uid === uid, count: r.count, pour: r.pour, stones: JSON.parse(r.stones) }))
   });
 }
 

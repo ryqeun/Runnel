@@ -3,7 +3,7 @@
   var R = window.Runnel;
   var $ = function (id) { return document.getElementById(id); };
   var SHARE_URL = 'runnel.pages.dev', SHARE_LINK = 'https://runnel.pages.dev/';
-  var DAILY_POURS = 3, STEP_MS = 90;
+  var DAILY_POURS = 3, STEP_MS = 120, curDirs = null, holdPar = false;
 
   /* ---------- storage (this device only; failures are harmless) ---------- */
   var store = {
@@ -208,7 +208,7 @@
     var parTxt = practice ? (day.pours.length ? 'Best <b>' + best + '</b> of ' + P.par : 'Perfect: <b>' + P.par + '</b>')
       : day.pours.length ? (best >= need ? '\u2713 Won \u00B7 best <b>' + best + '</b>' : 'Best <b>' + best + '</b> \u00B7 win at ' + need)
       : 'Win: wet <b>' + need + '</b>+ squares';
-    if ($('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
+    if (!anim && !holdPar && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
     $('diffName').textContent = practice ? 'Practice' : DIFF[diff].name;
     if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited</span>';
     else {
@@ -240,10 +240,10 @@
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
     $('tray').classList.toggle('cue', armed);
     var f = P.heights.feat || {};
-    var lg = '<span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low';
-    if (step && training()) lg += ' <span class="lg ar">&#9662;</span> arrow = where water goes';
-    if (f.rock && f.rock.length) lg += ' <span class="lg rkl"></span> rock = blocked';
-    if (f.sink && f.sink.length) lg += ' <span class="lg skl"></span> sinkhole = water stops';
+    var lg = '<span class="li"><span class="lg hi"></span>sandy = high</span><span class="li"><span class="lg lo"></span>dark green = low</span>';
+    if (step && training()) lg += '<span class="li"><span class="lg ar">&#9662;</span>arrow = where water goes</span>';
+    if (f.rock && f.rock.length) lg += '<span class="li"><span class="lg rkl"></span>rock = blocked</span>';
+    if (f.sink && f.sink.length) lg += '<span class="li"><span class="lg skl"></span>sinkhole = water stops</span>';
     $('legend').innerHTML = lg;
     $('legend').hidden = (!newbie && !(f.rock && f.rock.length && store.get('seenRocks:' + diff, 0) < 3)) || isDone();
     $('howLink').hidden = isDone() || perfect;
@@ -258,6 +258,7 @@
     var showStones = view ? view.stones : day.stones;
     var arrowsOn = training();
     var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview ? day.stones : showStones) : null;
+    curDirs = dirs;
     var ps = perfectSol || { pour: P.pour, stones: P.stones };
     if (perfect) paint(cells, W, runPour(ps.pour, ps.stones), ps.stones, null, true);
     else if (preview) paint(cells, W, preview, day.stones, preview.peek, false, dirs);
@@ -339,7 +340,7 @@
       if (step >= river.steps.length) { finishAnim(); return; }
       var cur = river.steps[step++];
       cur.forEach(function (i) { shown[i] = 1; cells[i].classList.add('pop'); count++; });
-      paint(cells, W, river, river.stones, shown, false);
+      paint(cells, W, river, river.stones, shown, false, curDirs);
       hintEl.classList.add('count'); hintEl.textContent = count + (count === 1 ? ' square' : ' squares');
       if (!reduce) { buzz(4); drip(step, river.steps.length); }
       anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : STEP_MS);
@@ -350,7 +351,7 @@
   function finishAnim() {
     if (!anim) return;
     var cb = anim.done, river = anim.river;
-    stopAnim(); $('hint').classList.remove('count'); render();
+    stopAnim(); holdPar = false; $('hint').classList.remove('count'); render();
     var last = river.steps[river.steps.length - 1] || [];
     last.forEach(function (i) { cells[i].classList.add('end'); });
     if (cb && river.count >= P.par && !practice) {
@@ -400,7 +401,7 @@
     day.pours.push({ p: i, s: day.stones.slice(), c: r.count });
     save();
     view = r;
-    render();
+    holdPar = true; render();
     hintCells = []; stoneHist = [];
     if (!practice && !day.bonusDone && R.bonusMet(bonusFor(), r, day.stones, W)) { day.bonusDone = true; save(); setTimeout(function () { topPop('Bonus goal done!', bonusFor().text, '\u2606'); }, 1400); }
     if (diff === 'b' && !practice && trainingLeft() > 0) {
@@ -432,7 +433,7 @@
       toast(msg);
       if (r.count >= P.par) buzz([40, 60, 40]);
       if (!practice) submitScore(r);
-      if (isDone()) setTimeout(openDone, 1400);
+      if (isDone()) setTimeout(function () { afterPops(openDone); }, 1400);
       else hint(tipFor(r));
     });
   }
@@ -452,7 +453,7 @@
     var t = settings.theme, root = document.documentElement;
     if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-    var meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', dark ? '#1E0F0C' : '#6B1E2E');
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); m.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#1E0F0C' : '#FFF4E6')); });
     var lbl = { auto: 'automatic', light: 'light', dark: 'dark' }[t];
     $('btnTheme').setAttribute('aria-label', 'Theme: ' + lbl + '. Tap to change.');
     $('btnTheme').dataset.mode = t;
@@ -635,7 +636,15 @@
   }
 
   /* ---------- dialogs ---------- */
-  function openDlg(id) { var d = $(id); if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } } }
+  function openDlg(id) {
+    var d = $(id);
+    if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+    d.scrollTop = 0;
+    var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
+    var x = d.querySelector('.close'); if (x) try { x.focus({ preventScroll: true }); } catch (e) {}
+    var tp = $('topop');
+    if (tp.hidePopover && popBusy) try { if (tp.matches(':popover-open')) { tp.hidePopover(); tp.showPopover(); } } catch (e) {}
+  }
   function closeDlg(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
 
   var cdTimer = 0;
@@ -670,7 +679,7 @@
     var g = bonusFor();
     $('doneBonus').hidden = !g;
     if (g) $('doneBonus').textContent = (day.bonusDone ? '\u2605 Bonus goal done: ' : '\u2606 Bonus goal missed: ') + g.text + '. A new one comes tomorrow.';
-    $('doneRank').textContent = 'Grade ' + R.grade(b.c, P.par) + ' \u00B7 ' + R.rank(b.c, P.par) + (b.c >= P.par ? ' — perfect!' : '');
+    $('doneRank').textContent = b.c >= P.par ? 'Perfect! Grade S' : 'Grade ' + R.grade(b.c, P.par) + ' \u00B7 ' + R.rank(b.c, P.par);
     $('doneScore').innerHTML = b.c + ' <small>/ ' + P.par + ' squares</small>';
     var dna = R.riverShape(runPour(b.p, b.s), W, W);
     $('doneDna').innerHTML = emblem(dna.key) + '<span><b>' + dna.name + '</b>' + (dna.trait ? ' \u00B7 ' + dna.trait : '') + '<br>' + dna.line + '</span>';
@@ -883,18 +892,28 @@
     var rr = function (x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
     g.fillStyle = '#6B1E2E'; g.fillRect(0, 0, 1080, 1350);
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
-    g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 100, 170);
-    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; g.fillText('#' + P.number + ' · ' + key, 100, 228);
-    var bx = 170, by = 280, bs = 740, gap = 10, cs = (bs - gap * (W + 1)) / W;
+    drawLogo(g, 100, 92, 96, '#6B1E2E');
+    g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 214, 172);
+    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; g.fillText('#' + P.number + ' \u00B7 ' + key + ' \u00B7 ' + DIFF[diff].name, 100, 240);
+    var gr = R.grade(b.c, P.par);
+    g.beginPath(); g.arc(930, 150, 62, 0, 7); g.fillStyle = gr === 'S' ? '#F5A623' : b.c >= R.winAt(P.par) ? '#2F80D1' : '#E9D7BD'; g.fill();
+    g.lineWidth = 8; g.strokeStyle = '#3A1A12'; g.stroke();
+    g.fillStyle = gr === 'S' || b.c < R.winAt(P.par) ? '#3A1A12' : '#FFF4E6'; g.font = '700 76px ' + F; g.textAlign = 'center'; g.fillText(gr, 930, 177);
+    g.font = '600 26px ' + F; g.fillStyle = '#7A5A4E'; g.fillText('GRADE', 930, 245); g.textAlign = 'left';
+    var bx = 170, by = 290, bs = 730, gap = 10, cs = (bs - gap * (W + 1)) / W;
     rr(bx - 14, by - 14, bs + 28, bs + 28, 34); g.fillStyle = '#E9D7BD'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#3A1A12'; g.stroke();
     if (!full) {
       // Spoiler-free: the river's DNA emblem and its real shape stats, never its position on the map.
-      g.save(); g.translate(bx + 70, by + 70); g.scale(15, 15);
-      g.strokeStyle = '#2F80D1'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
-      g.stroke(new Path2D(EMBLEM[dna.key])); g.restore();
+      // a quiet tile pattern (no heights, so nothing is given away) under the river's shape
+      for (var t = 0; t < 36; t++) { rr(bx + 22 + (t % 6) * 116, by + 22 + ((t / 6) | 0) * 116, 104, 104, 16); g.fillStyle = t % 2 ? '#DCC7A6' : '#E2CFB1'; g.fill(); }
+      g.save(); g.translate(bx + 70, by + 60); g.scale(15, 15);
+      g.lineCap = 'round'; g.lineJoin = 'round';
+      g.strokeStyle = '#FFF4E6'; g.lineWidth = 7.5; g.stroke(new Path2D(EMBLEM[dna.key]));
+      g.strokeStyle = '#2F80D1'; g.lineWidth = 5; g.stroke(new Path2D(EMBLEM[dna.key])); g.restore();
+      rr(bx + 120, by + bs - 96, bs - 240, 70, 35); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#3A1A12'; g.stroke();
       g.fillStyle = '#3A1A12'; g.font = '600 40px ' + F; g.textAlign = 'center';
       var bits = [dna.forks + (dna.forks === 1 ? ' split' : ' splits'), dna.merges + (dna.merges === 1 ? ' join' : ' joins'), 'reach ' + dna.reach];
-      g.fillText(bits.join(' \u00B7 '), bx + bs / 2, by + bs - 40); g.textAlign = 'left';
+      g.fillText(bits.join(' \u00B7 '), bx + bs / 2, by + bs - 48); g.textAlign = 'left';
     }
     var cx = function (i) { return bx + gap + (i % W) * (cs + gap) + cs / 2; }, cy = function (i) { return by + gap + ((i / W) | 0) * (cs + gap) + cs / 2; };
     for (var i = 0; full && i < W * W; i++) {
@@ -903,6 +922,17 @@
       g.fillStyle = col('--h' + P.heights[i]); g.fill();
       g.lineWidth = 4; g.strokeStyle = 'rgba(58,26,18,.5)'; g.stroke();
       if (full) { g.fillStyle = 'rgba(58,26,18,.28)'; g.fillRect(x + 4, y + cs - (P.heights[i] * 1.6 + 4), cs - 8, P.heights[i] * 1.6); }
+      var ft = P.heights.feat;
+      if (ft && ft.rock && ft.rock.indexOf(i) >= 0) {
+        rr(x, y, cs, cs, 14); g.fillStyle = '#77716B'; g.fill();
+        g.beginPath(); [[.18, .1], [.52, 0], [.86, .14], [1, .52], [.84, .92], [.44, 1], [.08, .84], [0, .4]].forEach(function (q, k) {
+          var px = x + cs * .12 + q[0] * cs * .76, py = y + cs * .12 + q[1] * cs * .76; if (k) g.lineTo(px, py); else g.moveTo(px, py); });
+        g.closePath(); g.fillStyle = '#5E5A56'; g.fill();
+      }
+      if (ft && ft.sink && ft.sink.indexOf(i) >= 0) {
+        g.beginPath(); g.arc(x + cs / 2, y + cs / 2, cs * .32, 0, 7); g.fillStyle = '#2B5D8A'; g.fill();
+        g.beginPath(); g.arc(x + cs / 2, y + cs / 2, cs * .17, 0, 7); g.fillStyle = '#0B1722'; g.fill();
+      }
     }
     g.strokeStyle = '#2F80D1'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = cs * 0.42;
     for (i = 0; full && i < W * W; i++) {
@@ -924,6 +954,16 @@
     g.fillStyle = '#7A5A4E'; g.font = '500 36px ' + F; g.fillText(full ? 'Full river · spoiler' : 'Spoiler-free', 100, 1275);
     g.textAlign = 'right'; g.fillText(SHARE_URL, 980, 1275); g.textAlign = 'left';
     return cv;
+  }
+  /* The Runnel logo, drawn for pictures: tile frame, 3x3 map, river */
+  function drawLogo(g, x, y, s, frame) {
+    var u = s / 48, rr = function (a, b, w, h, rad) { g.beginPath(); g.moveTo(a + rad, b); g.arcTo(a + w, b, a + w, b + h, rad); g.arcTo(a + w, b + h, a, b + h, rad); g.arcTo(a, b + h, a, b, rad); g.arcTo(a, b, a + w, b, rad); g.closePath(); };
+    rr(x + 1.5 * u, y + 1.5 * u, 45 * u, 45 * u, 11 * u); g.fillStyle = frame; g.fill(); g.lineWidth = 2.5 * u; g.strokeStyle = '#3A1A12'; g.stroke();
+    var tc = ['#F2DDB0', '#B5C46E', '#9DB862', '#E6CB94', '#A9BF67', '#4F8A3C', '#A3BA63', '#7FA552', '#2F6B3A'];
+    for (var k = 0; k < 9; k++) { rr(x + (6 + (k % 3) * 13.5) * u, y + (6 + ((k / 3) | 0) * 13.5) * u, 11 * u, 11 * u, 2.5 * u); g.fillStyle = tc[k]; g.fill(); }
+    g.beginPath(); g.moveTo(x + 11.5 * u, y + 11.5 * u); g.lineTo(x + 25 * u, y + 11.5 * u); g.lineTo(x + 25 * u, y + 25 * u); g.lineTo(x + 38.5 * u, y + 25 * u); g.lineTo(x + 38.5 * u, y + 38.5 * u);
+    g.lineWidth = 5.5 * u; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#2E7CD6'; g.stroke();
+    g.beginPath(); g.arc(x + 11.5 * u, y + 11.5 * u, 4.6 * u, 0, 7); g.fillStyle = '#1D5FAE'; g.fill(); g.lineWidth = 1.6 * u; g.strokeStyle = '#FFF4E6'; g.stroke();
   }
   /* Picture shapes: Post (4:5), Square (1:1) and Story (9:16), all built from the same card. */
   function shaped(cv, fmt) {
@@ -1118,9 +1158,9 @@
     box.hidden = true;
     api('board?diff=' + diff + '&date=' + key + (a ? '&uid=' + a.uid : '')).then(function (j) {
       if (!j || !j.ok || !j.top.length) return;
-      var t = j.top[0], me = j.me, pct = me && j.total > 1 ? Math.round((j.total - me.rank) / (j.total - 1) * 100) : null;
+      var t = j.top[0], me = j.me, pct = me && j.total > 1 && me.below ? Math.floor(me.below / (j.total - 1) * 100) : 0;
       $('doneLbText').textContent = 'Today\u2019s top river: ' + t.count + ' by ' + (t.name || 'Anonymous') + '.' +
-        (me ? ' You\u2019re #' + me.rank + ' of ' + j.total + (pct !== null ? ' (better than ' + pct + '%)' : '') + '.' : '');
+        (me ? ' You\u2019re #' + me.rank + ' of ' + j.total + (pct ? ' (better than ' + pct + '% of players)' : '') + '.' : '');
       box.hidden = false;
       if (me && me.rank <= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
       if (me && me.rank === 1 && j.total >= 3) { var hb = store.get('badges', {}); if (!hb.champion) { hb.champion = key; store.set('badges', hb); badgeToast('champion'); } }
@@ -1286,6 +1326,7 @@
   function badgeName(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return { name: id, d: '' }; }
   function badgeToast(id) { var bd = badgeName(id); topPop('Badge: ' + bd.name, bd.d, '\u2605'); }
   var popQ = [], popBusy = false;
+  function afterPops(cb) { var t = 0; (function wait() { if (popBusy && t < 18) { t++; setTimeout(wait, 200); } else cb(); })(); }
   function topPop(title, text, icon) {
     popQ.push([title, text || '', icon || '\u2605']);
     if (!popBusy) nextPop();
@@ -1295,8 +1336,9 @@
     if (!it) { popBusy = false; return; }
     popBusy = true;
     $('topopTitle').textContent = it[0]; $('topopText').textContent = it[1]; $('topopIc').textContent = it[2];
-    el.classList.add('on'); chime(true); buzz(20);
-    setTimeout(function () { el.classList.remove('on'); setTimeout(nextPop, 350); }, settings.calm ? 2200 : 3000);
+    if (el.showPopover) { try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch (e) {} }
+    void el.offsetWidth; el.classList.add('on'); chime(true); buzz(20);
+    setTimeout(function () { el.classList.remove('on'); setTimeout(function () { if (el.hidePopover) try { el.hidePopover(); } catch (e) {} nextPop(); }, 350); }, settings.calm ? 2200 : 3000);
   }
   function awardDay() {
     if (practice || day.reward) return;
@@ -1411,42 +1453,67 @@
   /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
   var CARDS = [
     { t: 'Water rolls downhill', say: 'The numbers are heights: 9 is a hill, 1 is a valley. Watch the water start at 7 and always roll to the lowest square next to it.', stones: [], river: true, arrows: false },
-    { t: 'Arrows show where it goes', say: 'Each little arrow points where water would roll from that square. Just follow the arrows.', stones: [], river: false, arrows: true },
+    { t: 'Arrows show where it goes', say: 'On your first few Beginner tries, little arrows point where water would roll. Follow them, then try without!', stones: [], river: false, arrows: true },
     { t: 'A stone blocks the way', say: 'Watch: a stone lands on the 5. The water can\u2019t go there, so it rolls the next lowest way instead.', stones: [2], river: true, arrows: false },
-    { t: 'Make it long', say: 'You pick the start and up to 2 stones. Every wet square is 1 point. The longest river wins the day!', stones: [2], river: true, arrows: false, big: true }
+    { t: 'Make it long', say: 'You pick the start and up to 2 stones. Every wet square is 1 point. Wet enough squares to win; the longest river tops the day!', stones: [2], river: true, arrows: false, big: true, count: true },
+    { t: 'Rocks and sinkholes', say: 'Harder levels add rocks (grey, can\u2019t move, water can\u2019t go there) and sinkholes (water falls in and stops).', stones: [], river: true, arrows: false, feat: { rock: [2], sink: [10] } }
   ];
   var cardN = 0;
   function learnPanel(id) {
     ['learnWelcome', 'learnCards', 'learnTry', 'learnEnd'].forEach(function (p) { $(p).hidden = p !== id; });
+    if (id === 'learnEnd') {
+      var back = !!store.get('learned', 0);
+      $('learnBack').hidden = !back;
+      $('learnEndLead').textContent = back ? 'All set! Head back, or pick another level:' : 'Pick how you want to start:';
+      document.querySelectorAll('#learnEnd [data-learn]').forEach(function (b, k) { b.className = 'cta' + (back || k ? ' alt' : ''); });
+    }
+    if (id !== 'learnCards') clearInterval(miniTimer);
   }
   var miniTimer = 0;
   /* Draws a tiny map; with animate, the stone drops in first, then the water rolls square by square, then it loops. */
-  function miniBoard(el, stones, river, arrows, animate) {
+  function miniBoard(el, stones, river, arrows, animate, opt) {
     clearInterval(miniTimer);
+    opt = opt || {};
     var list = [], hts = Int8Array.from(LEARN.h);
+    if (opt.feat) hts.feat = opt.feat;
+    var score = opt.score || null; if (score) { score.textContent = ''; score.classList.remove('on'); }
     el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + LEARN.w + ', 1fr)';
     el.classList.remove('arrowsin'); void el.offsetWidth; if (arrows) el.classList.add('arrowsin');
-    LEARN.h.forEach(function (v, i) { var c = makeCell(v, i, LEARN.w); c.tabIndex = -1; el.appendChild(c); list.push(c); });
+    LEARN.h.forEach(function (v, i) { var c = makeCell(v, i, LEARN.w, hts.feat); c.tabIndex = -1; el.appendChild(c); list.push(c); });
     var r = river ? R.simulate(hts, LEARN.w, 3, 0, stones) : null;
     if (r) r.pour = 0;
     var dirs = arrows ? R.flowDirs(hts, LEARN.w, 3, stones) : null;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!animate || !r || reduce) { paint(list, LEARN.w, r, stones, null, false, dirs); return r; }
-    var k = -2, shown = new Uint8Array(12);
+    var k = -2, n = 0, shown = new Uint8Array(12);
     paint(list, LEARN.w, r, [], shown, false, dirs);
     miniTimer = setInterval(function () {
       if (!document.body.contains(el)) { clearInterval(miniTimer); return; }
       k++;
       if (k === -1) { paint(list, LEARN.w, r, stones, shown, false, dirs); stones.forEach(function (x) { list[x].classList.add('settle'); }); return; }
-      if (k >= 0 && k < r.steps.length) { r.steps[k].forEach(function (x) { shown[x] = 1; list[x].classList.add('pop'); }); paint(list, LEARN.w, r, stones, shown, false, dirs); return; }
-      if (k > r.steps.length + 4) { k = -2; shown = new Uint8Array(12); list.forEach(function (c) { c.classList.remove('pop', 'settle'); }); paint(list, LEARN.w, r, [], shown, false, dirs); }
+      if (k >= 0 && k < r.steps.length) {
+        r.steps[k].forEach(function (x) {
+          shown[x] = 1; list[x].classList.add('pop'); n++;
+          if (opt.count) { var kc = document.createElement('span'); kc.className = 'kc'; kc.textContent = n; list[x].appendChild(kc); }
+        });
+        paint(list, LEARN.w, r, stones, shown, false, dirs);
+        if (score && k === r.steps.length - 1) { score.textContent = r.count + ' wet squares = ' + r.count + ' points!'; score.classList.add('on'); }
+        return;
+      }
+      if (k > r.steps.length + 4) {
+        k = -2; n = 0; shown = new Uint8Array(12);
+        list.forEach(function (c) { c.classList.remove('pop', 'settle'); var q = c.querySelector('.kc'); while (q) { q.remove(); q = c.querySelector('.kc'); } });
+        if (score) { score.textContent = ''; score.classList.remove('on'); }
+        paint(list, LEARN.w, r, [], shown, false, dirs);
+      }
     }, 420);
     return r;
   }
   function showCard() {
-    var c = CARDS[cardN], r = miniBoard($('cardBoard'), c.stones, c.river, c.arrows, true);
+    var c = CARDS[cardN], r = miniBoard($('cardBoard'), c.stones, c.river, c.arrows, true, { count: c.count, feat: c.feat, score: c.count ? $('cardScore') : null });
     var cb = $('learnCards'); cb.classList.remove('cardin'); void cb.offsetWidth; cb.classList.add('cardin');
-    $('cardTitle').textContent = (cardN + 1) + '. ' + c.t + (c.big && r ? ' (' + r.count + ' squares here)' : '');
+    $('cardTitle').textContent = (cardN + 1) + '. ' + c.t;
+    $('cardScore').hidden = !c.count;
     $('cardSay').textContent = c.say;
     Array.prototype.forEach.call($('cardDots').children, function (d, k) { d.className = k === cardN ? 'on' : ''; });
     $('cardBack').disabled = cardN === 0;
@@ -1508,6 +1575,8 @@
   $('lwTry').addEventListener('click', startTry);
   $('cardTry').addEventListener('click', startTry);
   $('lwSkip').addEventListener('click', function () { learnPanel('learnEnd'); });
+  $('learnBack').addEventListener('click', function () { closeDlg($('dlgLearn')); });
+  $('dlgLearn').addEventListener('close', function () { clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length || store.get('hist:b', null) || store.get('hist:p', null)) store.set('learned', 1); });
   $('cardBack').addEventListener('click', function () { if (cardN) { cardN--; showCard(); } });
   $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else learnPanel('learnEnd'); });
 
@@ -1626,7 +1695,7 @@
     openDlg('dlgDiff');
   });
   document.querySelectorAll('[data-learn]').forEach(function (b) {
-    b.addEventListener('click', function () { closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
+    b.addEventListener('click', function () { store.set('learned', 1); closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
   });
   $('lvlPill').addEventListener('click', openCollection);
   $('menuCollection').addEventListener('click', function () { closeDlg($('dlgMenu')); openCollection(); });

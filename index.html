@@ -6,9 +6,11 @@
 <title>Runnel</title>
 <meta name="claude:search" content="Runnel is a daily river puzzle game. Players place two stones on a terrain map and pour water, which always runs to the lowest neighbouring cell, to carve the longest river in three tries. Includes a relaxed mode with river previews, practice maps and an animated tutorial. Flat maroon, cream and green map style with blue water, similar to Wordle-style daily puzzle games.">
 <meta name="description" content="A daily river puzzle. Place two stones, pour, carve the longest river.">
-<meta name="theme-color" content="#6B1E2E">
+<meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1412" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+<link rel="alternate icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://runnel.pages.dev/">
@@ -24,7 +26,7 @@
 <body>
 <main class="app">
   <header>
-    <img class="logo" src="icons/icon-192.png" alt="">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><rect x="1.5" y="1.5" width="45" height="45" rx="11" class="lg-frame"/><g stroke="#3A1A12" stroke-opacity=".35" stroke-width="1"><rect x="6" y="6" width="11" height="11" rx="2.5" fill="#F2DDB0"/><rect x="19.5" y="6" width="11" height="11" rx="2.5" fill="#B5C46E"/><rect x="33" y="6" width="11" height="11" rx="2.5" fill="#9DB862"/><rect x="6" y="19.5" width="11" height="11" rx="2.5" fill="#E6CB94"/><rect x="19.5" y="19.5" width="11" height="11" rx="2.5" fill="#A9BF67"/><rect x="33" y="19.5" width="11" height="11" rx="2.5" fill="#4F8A3C"/><rect x="6" y="33" width="11" height="11" rx="2.5" fill="#A3BA63"/><rect x="19.5" y="33" width="11" height="11" rx="2.5" fill="#7FA552"/><rect x="33" y="33" width="11" height="11" rx="2.5" fill="#2F6B3A"/></g><path class="lg-river" d="M11.5 11.5H25V25H38.5V38.5" fill="none" stroke="#2E7CD6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="11.5" cy="11.5" r="4.6" fill="#1D5FAE" stroke="#FFF4E6" stroke-width="1.6"/></svg>
     <h1 class="mark">RUNNEL</h1>
     <span class="num" id="num"></span>
     <button class="icon" id="btnTheme" aria-label="Theme: automatic"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
@@ -114,7 +116,7 @@
   <div id="learnWelcome">
     <p class="lead" id="welcomeLead">Pour water on a little map and make the longest river you can. One new map every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
-    <button class="cta" id="lwShow">Show me how (4 quick pictures)</button>
+    <button class="cta" id="lwShow">Show me how (5 quick pictures)</button>
     <button class="cta alt" id="lwTry">Let me try it myself</button>
     <button class="cta alt" id="lwRules">Read all the rules</button>
     <button class="linkbtn" id="lwSkip">Skip, I'll figure it out</button>
@@ -122,8 +124,9 @@
   <div id="learnCards" hidden>
     <div class="mini learn" id="cardBoard" aria-hidden="true"></div>
     <p class="cardtitle" id="cardTitle"></p>
+    <p class="cardscore" id="cardScore" aria-live="polite"></p>
     <p class="learn-say" id="cardSay"></p>
-    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="tools two"><button class="cta alt" id="cardBack">Back</button><button class="cta" id="cardNext">Next</button></div>
     <button class="linkbtn" id="cardTry">Try it on a tiny map instead</button>
   </div>
@@ -133,7 +136,8 @@
     <button class="linkbtn" id="learnSkip">Skip the intro</button>
   </div>
   <div id="learnEnd" hidden>
-    <p class="lead">Pick how you want to start:</p>
+    <p class="lead" id="learnEndLead">Pick how you want to start:</p>
+    <button class="cta" id="learnBack" hidden>Back to my map</button>
     <button class="cta" data-learn="b">Start as a Beginner (recommended)</button>
     <button class="cta alt" data-learn="i">I like puzzles: Intermediate</button>
     <button class="cta alt" data-learn="p">I want it hard: Pro</button>
@@ -307,7 +311,7 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
-<div class="topop" id="topop" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
+<div class="topop" id="topop" popover="manual" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
 <script src="core.js"></script>
 <script src="app.js"></script>
 </body>
