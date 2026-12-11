@@ -18,6 +18,9 @@ A daily river puzzle by Spry. Place two stones, pour water, carve the longest ri
 | `app.js` | The game screen: board, stones, pours, tutorial, practice maps, stats. |
 | `index.html`, `style.css` | Page and Spry-palette styles (light and dark). |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Installable app and offline play. |
+| `fonts/` | Fredoka (SIL Open Font License, see `fonts/OFL-LICENSE.txt`). |
+| `og.png` | Link-preview image for chats and social posts. |
+| `_headers`, `404.html` | Cloudflare Pages caching/security headers and the not-found page. |
 | `tests/core.test.js` | Rule and solver tests, including a full brute-force check of the solver. |
 
 ## Develop
