@@ -36,6 +36,21 @@
     <button class="icon" id="btnMenu" aria-label="Stats and settings"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></button>
   </header>
 
+  <aside class="side" id="side" aria-label="Today">
+    <section class="sd-sec">
+      <h3>Today</h3>
+      <p class="sd-count">New maps in <b id="sdCount">--:--:--</b></p>
+      <div class="sd-week" id="sdWeek" aria-label="Your last 7 days"></div>
+      <div class="sd-stats"><span><b id="sdStreak">0</b> day streak</span><span><b id="sdDays">0</b> days played</span></div>
+    </section>
+    <section class="sd-sec sd-grow">
+      <h3 id="sdTopTitle">Top rivers today</h3>
+      <ol class="sd-top" id="sdTop"></ol>
+      <button class="linkbtn" id="sdAll">See full leaderboard</button>
+    </section>
+  </aside>
+
+  <div class="ctl ctl-top">
   <div class="status">
     <button class="levelchip" id="btnDiff" aria-haspopup="dialog"><span id="diffName"></span> <span aria-hidden="true">&#9662;</span></button>
     <span class="par" id="par"></span>
@@ -44,7 +59,10 @@
 
   <div class="greet" id="greet" hidden><span id="greetText"></span><button class="vsx" id="greetClose" aria-label="Hide message">&times;</button></div>
   <div class="vsbar" id="vsBar" hidden><span id="vsText"></span><button class="vsx" id="vsClose" aria-label="Hide challenge">&times;</button></div>
+  <div class="rushbar" id="rushBar" hidden><i id="rushFill"></i></div>
+  </div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
+  <div class="ctl ctl-bot">
   <p class="legend" id="legend" hidden><span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low <span class="lg ar">&#9662;</span> arrow = where water goes</p>
   <ol class="steps" id="steps" aria-label="Steps">
     <li data-step="1">Stones <small>if you want</small></li>
@@ -75,6 +93,22 @@
     </div>
   </div>
   <footer id="foot"></footer>
+  </div>
+  <aside class="side side2" id="side2" aria-label="More to play">
+    <section class="sd-sec sd-rush">
+      <h3>River Rush</h3>
+      <p class="small">90 seconds, one pour per map. Better rivers score more and add time.</p>
+      <p class="sd-best">Your best: <b id="sdRushBest">none yet</b></p>
+      <button class="cta" id="sdRush">Play Rush</button>
+    </section>
+    <section class="sd-sec">
+      <h3>Collection</h3>
+      <p class="sd-lv"><b id="sdLv">Lv 1</b> <span id="sdLvName"></span></p>
+      <div class="lvbar"><i id="sdLvFill"></i></div>
+      <p class="small"><b id="sdBadges">0</b> badges earned</p>
+      <button class="linkbtn" id="sdCol">Open collection</button>
+    </section>
+  </aside>
 </main>
 
 <dialog id="dlgHelp">
@@ -115,7 +149,7 @@
   <button class="close" data-close aria-label="Skip intro">&times;</button>
   <h2>Welcome to Runnel</h2>
   <div id="learnWelcome">
-    <p class="lead" id="welcomeLead">Pour water on a little map and make the longest river you can. One new map every day.</p>
+    <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Help Drip roll downhill and make the longest river you can. One new map every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
     <button class="cta" id="lwShow">Show me how (5 quick pictures)</button>
     <button class="cta alt" id="lwTry">Let me try it myself</button>
@@ -175,7 +209,8 @@
     <div class="meterlbl" aria-hidden="true"><span>Trickle</span><span>Brook</span><span>Stream</span><span>River</span><span>Delta</span></div>
     <p id="donePours"></p>
     <p class="small" id="doneNext"></p>
-    <button class="cta alt" id="btnMorePractice">Keep playing: practice maps</button>
+    <button class="cta" id="btnRush">Keep playing: River Rush</button>
+    <button class="cta alt" id="btnMorePractice">Practice maps</button>
   </details>
   <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
   <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> perfect <i class="w-none"></i> missed</p>
@@ -212,6 +247,7 @@
   <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
   <button class="cta" id="menuAtlas">Your river atlas</button>
   <button class="cta alt" id="menuYesterday">Yesterday's perfect river</button>
+  <button class="cta" id="menuRush">Play River Rush (90 seconds)</button>
   <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
   <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them, so back them up.</p>
   <div class="tools"><button class="cta alt" id="menuExport">Back up</button><button class="cta alt" id="menuRestore">Restore</button></div>
@@ -253,6 +289,20 @@
   <p class="small warn" id="nameErr"></p>
   <button class="cta" id="nameSave">Save name</button>
   <button class="cta alt" id="nameAnon">Stay anonymous</button>
+</dialog>
+
+<dialog id="dlgRush">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2 id="rushTitle">Time's up!</h2>
+  <p class="big"><span id="rushScore">0</span> <small>points</small></p>
+  <p id="rushLine"></p>
+  <div class="rush-stats">
+    <span><b id="rushMaps">0</b> rivers</span><span><b id="rushPerf">0</b> perfect</span><span><b id="rushCombo">0</b> best combo</span>
+  </div>
+  <p class="small" id="rushBestLine"></p>
+  <button class="cta" id="rushAgain">Play again</button>
+  <button class="cta alt" id="rushShare">Share my score</button>
+  <button class="cta alt" id="rushBack">Back to today's map</button>
 </dialog>
 
 <dialog id="dlgYday">
