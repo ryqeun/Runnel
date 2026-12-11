@@ -173,6 +173,7 @@
     var board = $('board');
     board.innerHTML = '';
     board.classList.remove('enter'); void board.offsetWidth; board.classList.add('enter');
+    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter'); }, 400);
     board.style.gridTemplateColumns = 'repeat(' + W + ', 1fr)';
     cells = [];
     for (var i = 0; i < W * W; i++) {
@@ -643,11 +644,14 @@
     if (!d.open) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
     d.scrollTop = 0;
     var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
-    var x = d.querySelector('.close'); if (x) try { x.focus({ preventScroll: true }); } catch (e) {}
+    d.tabIndex = -1; try { d.focus({ preventScroll: true }); } catch (e) {}
+    syncDlg();
     var tp = $('topop');
     if (tp.hidePopover && popBusy) try { if (tp.matches(':popover-open')) { tp.hidePopover(); tp.showPopover(); } } catch (e) {}
   }
   function closeDlg(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+  function syncDlg() { document.body.classList.toggle('dlgopen', !!document.querySelector('dialog[open]')); }
+  document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(syncDlg, 0); }); });
 
   var cdTimer = 0;
   function openDone() {
@@ -894,7 +898,7 @@
     var rr = function (x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
     g.fillStyle = '#6B1E2E'; g.fillRect(0, 0, 1080, 1350);
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
-    drawLogo(g, 100, 92, 96, '#6B1E2E');
+    if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#6B1E2E');
     g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 214, 172);
     g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; g.fillText('#' + P.number + ' \u00B7 ' + key + ' \u00B7 ' + DIFF[diff].name, 100, 240);
     var gr = R.grade(b.c, P.par);
@@ -957,6 +961,7 @@
     g.textAlign = 'right'; g.fillText(SHARE_URL, 980, 1275); g.textAlign = 'left';
     return cv;
   }
+  var LOGO_IMG = new Image(); LOGO_IMG.src = 'icons/logo-light.png';
   /* The Runnel logo, drawn for pictures: tile frame, 3x3 map, river */
   function drawLogo(g, x, y, s, frame) {
     var u = s / 48, rr = function (a, b, w, h, rad) { g.beginPath(); g.moveTo(a + rad, b); g.arcTo(a + w, b, a + w, b + h, rad); g.arcTo(a + w, b + h, a, b + h, rad); g.arcTo(a, b + h, a, b, rad); g.arcTo(a, b, a + w, b, rad); g.closePath(); };
