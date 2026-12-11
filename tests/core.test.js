@@ -131,4 +131,22 @@ t('a full year of daily maps pass the filters with valid solutions', () => {
     assert.strictEqual(R.simulate(p.heights, 7, 7, p.pour, p.stones).count, p.par, k);
   }
 });
+t('River DNA comes from the real flow graph', () => {
+  const shape = (h, w, ht, p, s) => R.riverShape(R.simulate(H(h), w, ht, p, s || []), w, ht);
+  // straight: a single descending row
+  assert.strictEqual(shape([9,8,7,6,5], 5, 1, 0).key, 'straight');
+  // fork: [9,6,9 / 4,5,4 / 3,9,2] from the top middle splits once
+  assert.strictEqual(shape([9,6,9, 4,5,4, 3,9,2], 3, 3, 1).key, 'fork');
+  // confluence: [5,6,5 / 4,9,4 / 3,3,3] splits and the branches meet at the bottom
+  const c = shape([5,6,5, 4,9,4, 3,3,3], 3, 3, 1);
+  assert.strictEqual(c.key, 'confluence');
+  // meander: an S-shaped channel (two bends)
+  assert.strictEqual(shape([9,8,7, 9,9,6, 3,4,5], 3, 3, 0).key, 'meander');
+  // same score, different shape, different label
+  const a = shape([9,8,7,6,5], 5, 1, 0), b = shape([9,6,9, 4,5,4, 3,9,2], 3, 3, 1);
+  assert.ok(a.key !== b.key);
+});
+t('field note names where the high ground is', () => {
+  assert.strictEqual(R.fieldNote(H([9,9,5, 9,5,1, 5,1,1]), 3, 3), 'High ground lies to the north-west; lowlands to the south-east.');
+});
 console.log(pass, 'tests passed');

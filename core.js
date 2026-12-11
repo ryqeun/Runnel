@@ -182,7 +182,68 @@
       '\n' + bar + '\n' + url;
   }
 
-  var api = { N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makePractice: makePractice, nextRank: nextRank,
+  /*
+   * River DNA: names a river's real shape from its flow graph (never at random).
+   * forks = squares feeding 2+ squares, merges = squares fed by 2+, turns = bends on single
+   * channels, ends = squares where water stops, reach = widest span in rows or columns.
+   */
+  var DNA = {
+    braided: { name: 'Braided', line: 'It split and met again, weaving channels together.' },
+    fan: { name: 'Fan', line: 'It spread into several mouths, like a delta.' },
+    confluence: { name: 'Confluence', line: 'Separate channels joined into one.' },
+    fork: { name: 'Fork', line: 'The water split into two channels.' },
+    meander: { name: 'Meander', line: 'A single channel that bends and winds.' },
+    straight: { name: 'Straight Run', line: 'A single channel with at most one bend.' }
+  };
+  function riverShape(r, w, ht) {
+    var size = w * ht, out = new Uint8Array(size), forks = 0, merges = 0, turns = 0, ends = 0, wet = [];
+    var rmin = ht, rmax = -1, cmin = w, cmax = -1;
+    var dirOf = function (m) { return m === 1 ? 'u' : m === 2 ? 'd' : m === 4 ? 'l' : m === 8 ? 'r' : ''; };
+    var src = function (i, m) { return m === 1 ? i - w : m === 2 ? i + w : m === 4 ? i - 1 : i + 1; };
+    for (var i = 0; i < size; i++) {
+      if (!r.wet[i]) continue;
+      wet.push(i);
+      var row = (i / w) | 0, col = i % w;
+      rmin = Math.min(rmin, row); rmax = Math.max(rmax, row); cmin = Math.min(cmin, col); cmax = Math.max(cmax, col);
+      var m = r.inc[i], n = 0;
+      [1, 2, 4, 8].forEach(function (b) { if (m & b) { n++; out[src(i, b)]++; } });
+      if (n >= 2) merges++;
+    }
+    wet.forEach(function (i) {
+      if (out[i] >= 2) forks++;
+      if (!out[i]) ends++;
+      var d = dirOf(r.inc[i]);
+      if (d) { var p = src(i, r.inc[i]), pd = dirOf(r.inc[p]); if (pd && pd !== d) turns++; }
+    });
+    var reach = Math.max(rmax - rmin, cmax - cmin) + 1;
+    var key = merges >= 2 ? 'braided' : merges === 1 ? 'confluence' : ends >= 3 ? 'fan'
+      : forks >= 1 ? 'fork' : turns >= 2 ? 'meander' : 'straight';
+    var traits = [];
+    if (reach >= Math.max(w, ht) - 1) traits.push('Long reach');
+    if (turns >= 6) traits.push('Twisty');
+    if (forks + merges === 0 && r.count >= 12) traits.push('Single channel');
+    return { key: key, name: DNA[key].name, line: DNA[key].line, trait: traits[0] || '',
+      forks: forks, merges: merges, turns: turns, ends: ends, reach: reach };
+  }
+
+  /* Field note: a true, non-spoiler fact about today's terrain (where the high ground is). */
+  function fieldNote(h, w, ht) {
+    var sx = 0, sy = 0, n = 0, lx = 0, ly = 0, ln = 0;
+    for (var i = 0; i < w * ht; i++) {
+      var x = i % w - (w - 1) / 2, y = ((i / w) | 0) - (ht - 1) / 2;
+      if (h[i] >= 8) { sx += x; sy += y; n++; }
+      if (h[i] <= 2) { lx += x; ly += y; ln++; }
+    }
+    var where = function (x, y) {
+      var t = 0.15 * w, ns = y < -t ? 'north' : y > t ? 'south' : '', ew = x < -t ? 'west' : x > t ? 'east' : '';
+      return ns && ew ? ns + '-' + ew : ns || ew || 'middle';
+    };
+    var hi = where(sx / n, sy / n), lo = where(lx / ln, ly / ln);
+    var at = function (p) { return p === 'middle' ? 'in the middle' : 'to the ' + p; };
+    return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
+  }
+
+  var api = { riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;

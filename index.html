@@ -80,12 +80,15 @@
 <dialog id="dlgDone">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2 id="doneRank"></h2>
+  <div class="replay" id="doneReplay"></div>
+  <p class="dna" id="doneDna"></p>
   <div class="big" id="doneScore"></div>
   <div class="meter" id="doneMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
   <div class="meterlbl" aria-hidden="true"><span>Trickle</span><span>Brook</span><span>Stream</span><span>River</span><span>Delta</span></div>
   <p id="donePours"></p>
   <p class="small" id="doneNext"></p>
   <button class="cta" id="btnShare" autofocus>Share result</button>
+  <button class="cta alt" id="btnPostcard">Make a river postcard</button>
   <button class="cta alt" id="btnPerfect">See the perfect river</button>
   <button class="cta alt" id="btnMorePractice">Keep playing: practice maps</button>
   <p class="small" id="countdown"></p>
@@ -105,9 +108,12 @@
   <div class="toggle">Sound <button data-set="sound" aria-pressed="false">Off</button></div>
   <div class="toggle">Vibration <button data-set="haptics" aria-pressed="true">On</button></div>
   <div class="toggle">Height numbers <button data-set="nums" aria-pressed="true">On</button></div>
+  <div class="toggle">High contrast <button data-set="contrast" aria-pressed="false">Off</button></div>
+  <button class="cta" id="menuAtlas">Your river atlas</button>
   <button class="cta alt" id="menuYesterday">Yesterday's perfect river</button>
   <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
-  <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them.</p>
+  <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them, so back them up.</p>
+  <div class="tools"><button class="cta alt" id="menuExport">Back up</button><button class="cta alt" id="menuRestore">Restore</button></div>
   <p class="small">Runnel is made by Spry. No accounts, no ads, no tracking cookies.</p>
 </dialog>
 
@@ -117,6 +123,43 @@
   <p id="ydayInfo"></p>
   <div class="mini yday" id="ydayBoard"></div>
   <p class="small">Gold is the longest possible river; dashed rings mark its stones.</p>
+</dialog>
+
+<dialog id="dlgPostcard">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2>River postcard</h2>
+  <div class="tools">
+    <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>River type and stats, no map</span></button>
+    <button class="seg small-seg" data-pc="full" aria-pressed="false">Full river<span>Shows the map: spoils today's puzzle</span></button>
+  </div>
+  <p class="small warn" id="pcWarn" hidden>This version shows where you poured and placed stones. Consider sharing it after midnight UTC.</p>
+  <img class="pc" id="pcImg" alt="">
+  <button class="cta" id="pcShare">Share picture</button>
+</dialog>
+
+<dialog id="dlgAtlas">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2>River atlas</h2>
+  <div class="atlas-nav"><button class="chip" id="atlasPrev" aria-label="Previous month">&larr;</button><b id="atlasTitle"></b><button class="chip" id="atlasNext" aria-label="Next month">&rarr;</button></div>
+  <div class="atlas-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+  <div class="atlas" id="atlasGrid"></div>
+  <p class="small" id="atlasInfo"></p>
+</dialog>
+
+<dialog id="dlgDay">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2 id="dayTitle"></h2>
+  <div class="replay" id="dayReplay"></div>
+  <p id="dayInfo"></p>
+</dialog>
+
+<dialog id="dlgIO">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2 id="ioTitle"></h2>
+  <p class="small" id="ioHelp"></p>
+  <textarea id="ioText" rows="5" spellcheck="false" aria-label="Backup code"></textarea>
+  <label class="small" id="ioConfirm"><input type="checkbox" id="ioAgree"> Replace this phone's progress</label>
+  <button class="cta" id="ioGo"></button>
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>

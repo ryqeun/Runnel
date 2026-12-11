@@ -157,7 +157,7 @@
       c.classList.toggle('src', !!(river && wet && river.pour === i));
       c.classList.toggle('stone', stones.indexOf(i) >= 0);
       c.classList.toggle('ghost', !!ghostStones && stones.indexOf(i) >= 0);
-      c.classList.toggle('sel', i === sel);
+      c.classList.toggle('sel', list === cells && i === sel);
       var m = wet ? river.inc[i] : 0;
       c.classList.toggle('iu', !!(m & 1)); c.classList.toggle('id', !!(m & 2));
       c.classList.toggle('il', !!(m & 4)); c.classList.toggle('ir', !!(m & 8));
@@ -326,7 +326,7 @@
     render();
   }
 
-  var settings = { sound: store.get('sound', false), haptics: store.get('haptics', true), nums: store.get('nums', true) };
+  var settings = { sound: store.get('sound', false), haptics: store.get('haptics', true), nums: store.get('nums', true), contrast: store.get('contrast', false) };
   function buzz(ms) { if (settings.haptics && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
 
   /* Soft water drips made in the browser (no sound files). Off by default. */
@@ -344,7 +344,8 @@
   function chime() { if (settings.sound) [660, 880, 1320].forEach(function (f, k) { tone(f, k * 0.11, 0.35, 0.06); }); buzz(30); }
 
   function applySettings() {
-    document.body.classList.toggle('nums', settings.nums);
+    document.body.classList.toggle('nums', settings.nums || settings.contrast);
+    document.body.classList.toggle('hc', settings.contrast);
     $('btnNums').setAttribute('aria-pressed', settings.nums);
     document.querySelectorAll('[data-set]').forEach(function (b) {
       var on = !!settings[b.dataset.set];
@@ -381,12 +382,13 @@
   function renderFoot() {
     clearInterval(footTimer);
     var f = $('foot');
-    if (practice) { f.textContent = 'Practice map \u00B7 not scored'; return; }
-    if (!isDone()) { f.textContent = 'A new map every day at midnight UTC'; return; }
+    var off = navigator.onLine === false ? 'Offline \u00B7 ' : '';
+    if (practice) { f.textContent = off + 'Practice map \u00B7 not scored'; return; }
+    if (!isDone()) { f.textContent = off + 'Field note: ' + R.fieldNote(P.heights, W, W); return; }
     var tick = function () {
       var s = Math.max(0, (Date.parse(R.dateKeyUTC()) + 864e5 - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
-      f.textContent = 'Next map in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
+      f.textContent = off + 'Next map in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
     };
     tick(); footTimer = setInterval(tick, 1000);
   }
@@ -459,6 +461,9 @@
     var b = bestPour(), next = R.nextRank(b.c, P.par);
     $('doneRank').textContent = R.rank(b.c, P.par) + (b.c >= P.par ? ' — perfect!' : '');
     $('doneScore').innerHTML = b.c + ' <small>/ ' + P.par + ' squares</small>';
+    var dna = R.riverShape(runPour(b.p, b.s), W, W);
+    $('doneDna').innerHTML = emblem(dna.key) + '<span><b>' + dna.name + '</b>' + (dna.trait ? ' \u00B7 ' + dna.trait : '') + '<br>' + dna.line + '</span>';
+    mountReplay($('doneReplay'), P, b);
     $('donePours').textContent = 'Your pours: ' + day.pours.map(function (x) { return x.c; }).join(', ');
     $('doneNext').textContent = next ? next.cells + ' more square' + (next.cells > 1 ? 's' : '') + ' would have made ' + next.name + '.' : 'You found the longest river possible today.';
     var ri = R.RANKS.length - 1 - R.RANKS.map(function (x) { return x.name; }).indexOf(R.rank(b.c, P.par));
@@ -528,6 +533,211 @@
     }, 300);
   }
 
+  /* ---------- River DNA emblems (drawn from the shape names, same in app and postcard) ---------- */
+  var EMBLEM = {
+    straight: 'M6 20H34', meander: 'M6 10C20 10 20 30 34 30', fork: 'M6 20H18M18 20L34 8M18 20L34 32',
+    confluence: 'M6 8L22 20M6 32L22 20M22 20H34', fan: 'M6 20H16M16 20L34 6M16 20H34M16 20L34 34',
+    braided: 'M6 12C16 12 24 28 34 28M6 28C16 28 24 12 34 12'
+  };
+  function emblem(key) {
+    return '<svg class="emblem" viewBox="0 0 40 40" aria-hidden="true"><path d="' + EMBLEM[key] + '" fill="none" stroke="var(--water)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  /* ---------- Flow Replay: play, pause and step through any river ---------- */
+  function mountReplay(el, puz, pour) {
+    var w = puz.w, list = [], r = R.simulate(puz.heights, w, w, pour.p, pour.s);
+    r.pour = pour.p;
+    var n = r.steps.length, k = n, timer = 0;
+    var dna = R.riverShape(r, w, w);
+    el.innerHTML = '<div class="mini rp-board" style="grid-template-columns:repeat(' + w + ',1fr)"></div>' +
+      '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
+      '<button data-rp="play" class="rp-play" aria-label="Play">&#9654;</button><button data-rp="fwd" aria-label="Step forward">&rsaquo;</button>' +
+      '<span class="rp-step" aria-live="polite"></span></div>' +
+      '<p class="sr">' + r.count + ' squares. ' + dna.name + ': ' + dna.forks + ' splits, ' + dna.merges + ' joins, ' + dna.ends + ' ends.</p>';
+    var board = el.firstChild;
+    Array.prototype.forEach.call(puz.heights, function (v, i) { var c = makeCell(v, i, w); c.tabIndex = -1; c.disabled = true; board.appendChild(c); list.push(c); });
+    function show() {
+      var shown = new Uint8Array(w * w), cnt = 0;
+      for (var j = 0; j < k; j++) r.steps[j].forEach(function (i) { shown[i] = 1; cnt++; });
+      paint(list, w, r, pour.s, shown, false);
+      el.querySelector('.rp-step').textContent = 'Step ' + k + '/' + n + ' · ' + cnt + ' squares';
+    }
+    function stop() { clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); }
+    function play() {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { k = n; show(); return; }
+      if (k >= n) k = 0;
+      var b = el.querySelector('.rp-play'); b.innerHTML = '&#10074;&#10074;'; b.setAttribute('aria-label', 'Pause');
+      timer = setInterval(function () { k++; show(); if (settings.sound) drip(k, n); if (k >= n) stop(); }, 170);
+    }
+    el.onclick = function (e) {
+      var b = e.target.closest('[data-rp]'); if (!b) return;
+      var a = b.dataset.rp;
+      if (a === 'play') { if (timer) stop(); else play(); return; }
+      stop();
+      if (a === 'start') k = 0; else if (a === 'back') k = Math.max(0, k - 1); else if (a === 'fwd') k = Math.min(n, k + 1);
+      show();
+    };
+    show();
+    return { dna: dna, river: r };
+  }
+
+  /* ---------- River Postcard: a shareable picture of your day ---------- */
+  var postcardFull = false;
+  function drawPostcard(full) {
+    var b = bestPour(), r = runPour(b.p, b.s), dna = R.riverShape(r, W, W), rk = R.rank(b.c, P.par);
+    var cv = document.createElement('canvas'); cv.width = 1080; cv.height = 1350;
+    var g = cv.getContext('2d'), css = getComputedStyle(document.documentElement);
+    var col = function (v) { return css.getPropertyValue(v).trim() || '#000'; };
+    var F = '"Fredoka", system-ui, sans-serif';
+    var rr = function (x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
+    g.fillStyle = '#6B1E2E'; g.fillRect(0, 0, 1080, 1350);
+    rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
+    g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 100, 170);
+    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; g.fillText('#' + P.number + ' · ' + key, 100, 228);
+    var bx = 170, by = 280, bs = 740, gap = 10, cs = (bs - gap * (W + 1)) / W;
+    rr(bx - 14, by - 14, bs + 28, bs + 28, 34); g.fillStyle = '#E9D7BD'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#3A1A12'; g.stroke();
+    if (!full) {
+      // Spoiler-free: the river's DNA emblem and its real shape stats, never its position on the map.
+      g.save(); g.translate(bx + 70, by + 70); g.scale(15, 15);
+      g.strokeStyle = '#2F80D1'; g.lineWidth = 5; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.stroke(new Path2D(EMBLEM[dna.key])); g.restore();
+      g.fillStyle = '#3A1A12'; g.font = '600 40px ' + F; g.textAlign = 'center';
+      var bits = [dna.forks + (dna.forks === 1 ? ' split' : ' splits'), dna.merges + (dna.merges === 1 ? ' join' : ' joins'), 'reach ' + dna.reach];
+      g.fillText(bits.join(' \u00B7 '), bx + bs / 2, by + bs - 40); g.textAlign = 'left';
+    }
+    var cx = function (i) { return bx + gap + (i % W) * (cs + gap) + cs / 2; }, cy = function (i) { return by + gap + ((i / W) | 0) * (cs + gap) + cs / 2; };
+    for (var i = 0; full && i < W * W; i++) {
+      var x = cx(i) - cs / 2, y = cy(i) - cs / 2;
+      rr(x, y, cs, cs, 14);
+      g.fillStyle = col('--h' + P.heights[i]); g.fill();
+      g.lineWidth = 4; g.strokeStyle = 'rgba(58,26,18,.5)'; g.stroke();
+      if (full) { g.fillStyle = 'rgba(58,26,18,.28)'; g.fillRect(x + 4, y + cs - (P.heights[i] * 1.6 + 4), cs - 8, P.heights[i] * 1.6); }
+    }
+    g.strokeStyle = '#2F80D1'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = cs * 0.42;
+    for (i = 0; full && i < W * W; i++) {
+      if (!r.wet[i]) continue;
+      [[1, -W], [2, W], [4, -1], [8, 1]].forEach(function (d) {
+        if (r.inc[i] & d[0]) { g.beginPath(); g.moveTo(cx(i), cy(i)); g.lineTo(cx(i + d[1]), cy(i + d[1])); g.stroke(); }
+      });
+      g.beginPath(); g.arc(cx(i), cy(i), cs * 0.21, 0, 7); g.fillStyle = '#2F80D1'; g.fill();
+    }
+    if (full) { g.beginPath(); g.arc(cx(b.p), cy(b.p), cs * 0.34, 0, 7); g.fillStyle = '#1B5E9E'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#FFF4E6'; g.stroke(); }
+    if (full) b.s.forEach(function (sx) { g.beginPath(); g.arc(cx(sx), cy(sx), cs * 0.36, 0, 7); g.fillStyle = '#8E8178'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#3A1A12'; g.stroke(); });
+    g.fillStyle = '#3A1A12'; g.font = '700 120px ' + F; g.fillText(b.c + '', 100, 1160);
+    var sw = g.measureText(b.c + '').width;
+    g.fillStyle = '#7A5A4E'; g.font = '500 54px ' + F; g.fillText('/ ' + P.par, 110 + sw, 1160);
+    g.fillStyle = '#6B1E2E'; g.font = '700 60px ' + F; g.textAlign = 'right'; g.fillText(rk, 980, 1110);
+    g.fillStyle = '#2F80D1'; g.font = '600 44px ' + F; g.fillText(dna.name, 980, 1165); g.textAlign = 'left';
+    var ri = 4 - R.RANKS.map(function (x) { return x.name; }).indexOf(rk);
+    for (var m = 0; m < 5; m++) { rr(100 + m * 178, 1200, 166, 22, 11); g.fillStyle = m <= ri ? (ri === 4 ? '#F5A623' : '#2F80D1') : '#E9D7BD'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#3A1A12'; g.stroke(); }
+    g.fillStyle = '#7A5A4E'; g.font = '500 36px ' + F; g.fillText(full ? 'Full river · spoiler' : 'Spoiler-free', 100, 1275);
+    g.textAlign = 'right'; g.fillText(SHARE_URL, 980, 1275); g.textAlign = 'left';
+    return cv;
+  }
+  function openPostcard() {
+    var go = function () {
+      var cv = drawPostcard(postcardFull);
+      $('pcImg').src = cv.toDataURL('image/png');
+      $('pcImg').alt = 'Runnel #' + P.number + ' postcard';
+      document.querySelectorAll('[data-pc]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.pc === 'full') === postcardFull); });
+      $('pcWarn').hidden = !postcardFull;
+      openDlg('dlgPostcard');
+    };
+    if (document.fonts && document.fonts.load) document.fonts.load('700 40px Fredoka').then(go, go); else go();
+  }
+  function sharePostcard() {
+    var cv = drawPostcard(postcardFull);
+    cv.toBlob(function (blob) {
+      var file = blob && window.File ? new File([blob], 'runnel-' + P.number + '.png', { type: 'image/png' }) : null;
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: 'Runnel #' + P.number + ' · ' + SHARE_URL }).catch(function () {});
+      } else {
+        toast('Long-press the picture to save or share it.');
+      }
+    }, 'image/png');
+  }
+
+  /* ---------- River Atlas: your month of rivers, kept on this phone ---------- */
+  var atlasMonth = null, puzCache = {};
+  function puzzleFor(k) { return puzCache[k] || (puzCache[k] = R.makePuzzle(k)); }
+  function fingerprint(k, rec) {
+    var b = null; rec.pours.forEach(function (x) { if (!b || x.c > b.c) b = x; });
+    var pz = puzzleFor(k), r = R.simulate(pz.heights, pz.w, pz.w, b.p, b.s), w = pz.w, d = '';
+    var c = function (i) { return ((i % w) * 10 + 5) + ' ' + (((i / w) | 0) * 10 + 5); };
+    for (var i = 0; i < w * w; i++) if (r.wet[i]) {
+      [[1, -w], [2, w], [4, -1], [8, 1]].forEach(function (q) { if (r.inc[i] & q[0]) d += 'M' + c(i) + 'L' + c(i + q[1]); });
+      d += 'M' + c(i) + 'h0';
+    }
+    return '<svg viewBox="0 0 70 70" aria-hidden="true"><path d="' + d + '" stroke="var(--water)" stroke-width="5" stroke-linecap="round" fill="none"/></svg>';
+  }
+  function openAtlas(shift) {
+    var now = new Date(Date.parse(todayKey()));
+    if (!atlasMonth || !shift) atlasMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    else atlasMonth = new Date(Date.UTC(atlasMonth.getUTCFullYear(), atlasMonth.getUTCMonth() + shift, 1));
+    var y = atlasMonth.getUTCFullYear(), m = atlasMonth.getUTCMonth();
+    var names = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    $('atlasTitle').textContent = names[m] + ' ' + y;
+    var days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), lead = (new Date(Date.UTC(y, m, 1)).getUTCDay() + 6) % 7;
+    var html = '', played = 0;
+    for (var i = 0; i < lead; i++) html += '<span></span>';
+    for (var d = 1; d <= days; d++) {
+      var k = y + '-' + (m < 9 ? '0' : '') + (m + 1) + '-' + (d < 10 ? '0' : '') + d;
+      var rec = store.get('day:' + k, null), has = rec && rec.pours && rec.pours.length && R.puzzleNumber(k) >= 1;
+      if (has) played++;
+      html += has ? '<button class="aday" data-day="' + k + '" aria-label="' + k + ', played">' + fingerprint(k, rec) + '<i>' + d + '</i></button>'
+        : '<span class="aday empty' + (k === todayKey() ? ' today' : '') + '"><i>' + d + '</i></span>';
+    }
+    $('atlasGrid').innerHTML = html;
+    $('atlasInfo').textContent = played ? played + ' river' + (played > 1 ? 's' : '') + ' this month. Tap one to replay it.' : 'No rivers this month yet. Each day you play adds one.';
+    closeDlg($('dlgMenu')); openDlg('dlgAtlas');
+  }
+  function openDay(k) {
+    var rec = store.get('day:' + k, null); if (!rec) return;
+    var b = null; rec.pours.forEach(function (x) { if (!b || x.c > b.c) b = x; });
+    var pz = puzzleFor(k);
+    $('dayTitle').textContent = '#' + pz.number + ' · ' + k;
+    var rp = mountReplay($('dayReplay'), pz, b);
+    $('dayInfo').innerHTML = 'Best <b>' + b.c + '</b>/' + pz.par + ' · ' + R.rank(b.c, pz.par) + ' · ' + rp.dna.name + (rec.relaxed ? ' (relaxed)' : '');
+    openDlg('dlgDay');
+  }
+
+  /* ---------- Export / restore progress (a copyable code) ---------- */
+  function exportCode() {
+    var data = {};
+    try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && k !== 'runnel:v1:dev') data[k] = localStorage.getItem(k); }); } catch (e) {}
+    return 'RUNNEL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+  }
+  function doExport() {
+    var code = exportCode();
+    $('ioText').value = code; $('ioText').readOnly = true;
+    $('ioTitle').textContent = 'Back up your progress'; $('ioHelp').textContent = 'Copy this code and keep it somewhere safe (notes, email). Paste it into Restore on any phone.';
+    $('ioGo').textContent = 'Copy code'; $('ioGo').dataset.act = 'copy'; $('ioConfirm').hidden = true;
+    closeDlg($('dlgMenu')); openDlg('dlgIO');
+  }
+  function doRestorePrompt() {
+    $('ioText').value = ''; $('ioText').readOnly = false;
+    $('ioTitle').textContent = 'Restore progress'; $('ioHelp').textContent = 'Paste a backup code. This replaces the progress on this phone.';
+    $('ioGo').textContent = 'Restore'; $('ioGo').dataset.act = 'restore'; $('ioConfirm').hidden = false; $('ioAgree').checked = false;
+    closeDlg($('dlgMenu')); openDlg('dlgIO');
+  }
+  function ioGo() {
+    if ($('ioGo').dataset.act === 'copy') {
+      var t = $('ioText'); t.select();
+      if (navigator.clipboard) navigator.clipboard.writeText(t.value).then(function () { toast('Backup code copied.'); }, function () { toast('Select the code and copy it.'); });
+      return;
+    }
+    if (!$('ioAgree').checked) { toast('Tick the box to confirm replacing this phone’s progress.'); return; }
+    try {
+      var raw = $('ioText').value.trim();
+      if (raw.indexOf('RUNNEL1:') !== 0) throw 0;
+      var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && k !== 'runnel:v1:dev') localStorage.removeItem(k); });
+      Object.keys(data).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && typeof data[k] === 'string') localStorage.setItem(k, data[k]); });
+      closeDlg($('dlgIO')); settings.sound = store.get('sound', false); settings.haptics = store.get('haptics', true); settings.nums = store.get('nums', true); settings.contrast = store.get('contrast', false);
+      applySettings(); loadDaily(); toast('Progress restored.');
+    } catch (e) { toast('That code didn’t work. Check it was copied whole.'); }
+  }
+
   /* ---------- wiring ---------- */
   $('board').addEventListener('click', function (e) {
     if (suppressClick) return;
@@ -554,6 +764,20 @@
     });
   });
   $('menuYesterday').addEventListener('click', openYesterday);
+  $('menuAtlas').addEventListener('click', function () { openAtlas(0); });
+  $('atlasPrev').addEventListener('click', function () { openAtlas(-1); });
+  $('atlasNext').addEventListener('click', function () { openAtlas(1); });
+  $('atlasGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });
+  $('btnPostcard').addEventListener('click', openPostcard);
+  $('pcShare').addEventListener('click', sharePostcard);
+  document.querySelectorAll('[data-pc]').forEach(function (b) {
+    b.addEventListener('click', function () { postcardFull = b.dataset.pc === 'full'; closeDlg($('dlgPostcard')); openPostcard(); });
+  });
+  $('menuExport').addEventListener('click', doExport);
+  $('menuRestore').addEventListener('click', doRestorePrompt);
+  $('ioGo').addEventListener('click', ioGo);
+  window.addEventListener('online', renderFoot);
+  window.addEventListener('offline', renderFoot);
   $('btnHelp').addEventListener('click', openHelp);
   $('btnMenu').addEventListener('click', openMenu);
   $('btnShare').addEventListener('click', share);
@@ -611,6 +835,17 @@
   window.addEventListener('hashchange', unlockDev);
   loadDaily();
   renderDev();
+  (function welcomeBack() {
+    var keys = Object.keys(store.get('hist', {})).sort(), last = keys[keys.length - 1];
+    if (last && !day.pours.length && Date.parse(key) - Date.parse(last) > 864e5) toast('Welcome back! A fresh river is waiting.');
+  })();
+  if (navigator.serviceWorker) {
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (hadController) toast('Runnel updated. New touches appear next time you open it.');
+      hadController = true;
+    });
+  }
   unlockDev();
   if (!store.get('seenHelp', false)) { openHelp(); if ($('dlgHelp').open) store.set('seenHelp', true); }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
