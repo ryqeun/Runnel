@@ -29,7 +29,7 @@
     <span class="num" id="num"></span>
     <button class="icon" id="btnTheme" aria-label="Theme: automatic"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
     <button class="icon" id="btnNums" aria-pressed="true" aria-label="Height numbers on or off">123</button>
-    <button class="icon helpbtn" id="btnHelp" aria-label="How to play"><b>?</b><span>Help</span></button>
+    <button class="icon helpbtn" id="btnHelp" aria-label="How to play: watch or try the tutorial again"><b>?</b></button>
     <button class="icon" id="btnMenu" aria-label="Stats and settings"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></button>
   </header>
 
@@ -87,7 +87,9 @@
     <li><b>Pour:</b> press the blue <b>Pour here</b> button.</li>
     <li><b>Score:</b> every wet square is 1 point. You have a few tries; your best one counts.</li>
   </ol>
-  <p class="small">Tip: the little arrows show where water goes from each square. Start high (light sandy squares) for long rivers.</p>
+  <p class="small"><b>Win:</b> make at least the number of wet squares shown at the top. <b>Grades:</b> S = perfect, A, B = win, C, D.</p>
+  <p class="small"><b>Rocks</b> (Intermediate and Pro) are fixed blocks: water can't go in and you can't move them. <b>Sinkholes</b> (Pro) swallow the water: it stops there.</p>
+  <p class="small">Tip: start high (light sandy squares) for long rivers. Training arrows show the way for your first few Beginner tries, then you're on your own.</p>
   <details class="guide"><summary>River field guide: the 6 river shapes</summary><div class="dnagrid" id="fieldGuide"></div></details>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
   <button class="cta alt" id="helpLearn">Watch the 4-picture intro again</button>
@@ -99,9 +101,9 @@
   <h2>Choose your level</h2>
   <p class="small">Each level has its own daily map, streak and records.</p>
   <div class="diffopts">
-    <button class="diffopt" data-diff="b"><b>Beginner</b><span>Small 5&times;5 map. See the whole river before you pour. 2 hints. 4 pours.</span></button>
-    <button class="diffopt" data-diff="i"><b>Intermediate</b><span>7&times;7 map. Peek at where the water starts. 3 pours. Double drops.</span></button>
-    <button class="diffopt" data-diff="p"><b>Pro</b><span>8&times;8 map. No arrows, no preview. 3 pours. Triple drops.</span></button>
+    <button class="diffopt" data-diff="b"><b>Beginner</b><span>Small 5&times;5 map. Peek before you pour, 2 hints a day, 4 tries.</span></button>
+    <button class="diffopt" data-diff="i"><b>Intermediate</b><span>7&times;7 map with <b>rocks</b> (fixed blocks). 3 tries. Double drops.</span></button>
+    <button class="diffopt" data-diff="p"><b>Pro</b><span>8&times;8 map with rocks and <b>sinkholes</b> (water falls in and stops). 3 tries. Triple drops.</span></button>
   </div>
   <p class="small" id="diffBlurb"></p>
 </dialog>
@@ -114,6 +116,7 @@
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
     <button class="cta" id="lwShow">Show me how (4 quick pictures)</button>
     <button class="cta alt" id="lwTry">Let me try it myself</button>
+    <button class="cta alt" id="lwRules">Read all the rules</button>
     <button class="linkbtn" id="lwSkip">Skip, I'll figure it out</button>
   </div>
   <div id="learnCards" hidden>
@@ -146,6 +149,7 @@
   <div class="replay" id="doneReplay"></div>
   <div class="reward" id="doneReward"></div>
   <p class="vsres" id="doneVs" hidden></p>
+  <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See who won today</button></div>
   <p class="bonusres" id="doneBonus" hidden></p>
   <div class="shareblock" id="shareBlock">
     <p class="sharelead" id="shareLead"></p>
@@ -185,6 +189,8 @@
     <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> perfect <i class="w-none"></i> missed <i class="w-today"></i> today</p>
   </div>
   <button class="cta alt" id="menuInstall" hidden>Add Runnel to your home screen</button>
+  <button class="cta" id="menuBoard">Today's leaderboards</button>
+  <div class="toggle"><span>Your name on leaderboards<small id="nameNote">You appear as Anonymous</small></span><button id="btnName">Choose</button></div>
   <button class="cta" id="menuCollection">Collection: badges, stones, water</button>
   <h3 id="statsTitle">Stats</h3>
   <div class="grid4" id="statsGrid"></div>
@@ -197,7 +203,7 @@
   <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and each step of the river</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
   <div class="toggle"><span>Height numbers<small>1 is low, 9 is high; saved per level (on by default in Pro)</small></span><button data-set="nums" aria-pressed="true">On</button></div>
   <div class="toggle"><span>River animation<small>Normal, fast or off: tap the map to skip any time</small></span><button data-set="anim" aria-pressed="true">Normal</button></div>
-  <div class="toggle"><span>Flow arrows<small>Beginner and Intermediate only</small></span><button data-set="arrows" aria-pressed="true">On</button></div>
+  
   <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
   <button class="cta" id="menuAtlas">Your river atlas</button>
   <button class="cta alt" id="menuYesterday">Yesterday's perfect river</button>
@@ -219,6 +225,29 @@
   <div class="skins" id="colWater"></div>
   <h3>Badges</h3>
   <div class="badges" id="colBadges"></div>
+</dialog>
+
+<dialog id="dlgBoard">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2>Leaderboard</h2>
+  <div class="fmts" role="group" aria-label="Level">
+    <button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
+  </div>
+  <div class="fmts" role="group" aria-label="Day"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button></div>
+  <p class="small" id="boardInfo"></p>
+  <ol class="board-list" id="boardList"></ol>
+  <div class="replay" id="boardReplay"></div>
+  <p class="small" id="boardHow"></p>
+</dialog>
+
+<dialog id="dlgName">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2>Your name</h2>
+  <p class="small">This is how you appear on leaderboards. No email or password: your account lives on this phone. Use Back up in the menu to move it to another phone.</p>
+  <input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. River Fox" aria-label="Your name">
+  <p class="small warn" id="nameErr"></p>
+  <button class="cta" id="nameSave">Save name</button>
+  <button class="cta alt" id="nameAnon">Stay anonymous</button>
 </dialog>
 
 <dialog id="dlgYday">
@@ -278,6 +307,7 @@
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
+<div class="topop" id="topop" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
 <script src="core.js"></script>
 <script src="app.js"></script>
 </body>

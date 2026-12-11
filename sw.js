@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so players get the new files.
-const VERSION = 'runnel-v13';
+const VERSION = 'runnel-v14';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
 const OPTIONAL = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
@@ -20,7 +20,8 @@ self.addEventListener('activate', e => {
 // Only successful same-origin responses are cached.
 self.addEventListener('fetch', e => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const u = new URL(req.url);
+  if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
   e.respondWith((async () => {
     try {
       const res = await Promise.race([

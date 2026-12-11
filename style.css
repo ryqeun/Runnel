@@ -493,3 +493,35 @@ body { overscroll-behavior-y: none; }
 @keyframes arrowin { from { opacity: 0; transform: scale(.3); } }
 .mini .cell.pop .w { animation: pop .3s ease-out; }
 @media (prefers-reduced-motion: reduce) { .arrowsin .fa, .greet, #learnCards.cardin .cardtitle, #learnCards.cardin .learn-say { animation: none; } }
+
+/* Rocks (fixed blocks) and sinkholes */
+.cell.rock { background: #8A8580 !important; }
+.cell.rock .rk { position: absolute; inset: 14%; border-radius: 30% 40% 35% 45%; background: #5E5A56; border: 3px solid #2A2522;
+  box-shadow: inset -5px -6px 0 rgba(0,0,0,.25), inset 4px 4px 0 rgba(255,255,255,.12); z-index: 3; }
+.cell.rock .n { display: none !important; }
+.cell.sink .sk { position: absolute; inset: 24%; border-radius: 50%; z-index: 3; pointer-events: none;
+  background: radial-gradient(circle, #10202F 0 38%, #1E3A55 39% 60%, transparent 61%); border: 2.5px dashed rgba(16,32,47,.7); }
+.cell.sink.wet .sk { border-color: var(--water); }
+/* Top pop-up for wins, badges and goals */
+.topop { position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top)); transform: translate(-50%, -130%); z-index: 40;
+  display: flex; align-items: center; gap: 10px; min-width: min(90vw, 300px); max-width: 92vw; padding: 10px 16px;
+  background: var(--card); color: var(--ink); border: 2.5px solid var(--line); border-radius: 16px; box-shadow: 0 5px 0 var(--line);
+  transition: transform .35s cubic-bezier(.2,.9,.3,1.3); pointer-events: none; }
+.topop.on { transform: translate(-50%, 0); }
+.topop-ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: #3A1A12; font-size: 18px; font-weight: 700; }
+.topop b { display: block; font-size: 16px; }
+.topop small { display: block; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .topop { transition: none; } }
+/* Leaderboard */
+.board-list { list-style: none; padding: 0; margin: 8px 0; display: flex; flex-direction: column; gap: 5px; }
+.lbrow { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; text-align: left;
+  border: 2px solid var(--tray); border-radius: 10px; background: var(--card); padding: 8px 10px; font-size: 15px; }
+.lbrow.me { border-color: var(--water); background: color-mix(in srgb, var(--water) 12%, var(--card)); }
+.lbn { font-weight: 700; color: var(--muted); } .lbrow b { color: var(--water); font-size: 17px; }
+.lbname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donelb { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; font-weight: 600; }
+.donelb[hidden] { display: none; }
+#dlgBoard .fmts { margin-top: 6px; }
+#nameInput { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border: 2.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
+.helpbtn b { font-size: 18px; }
+.lg.rkl { background: #5E5A56; } .lg.skl { background: #1E3A55; border-radius: 50%; }

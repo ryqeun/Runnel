@@ -1,0 +1,156 @@
+// Runnel leaderboard API (Cloudflare Pages Function + D1 database bound as DB).
+// Every score is re-checked here by replaying the player's pour on the published map,
+// so a fake number can't be submitted. Accounts are a name plus a secret key kept on the
+// player's phone: no email, no password, nothing personal stored.
+import R from '../../core.js';
+
+const SCHEMA = [
+  'CREATE TABLE IF NOT EXISTS players (uid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, name TEXT, name_lc TEXT UNIQUE, created INTEGER)',
+  'CREATE TABLE IF NOT EXISTS scores (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, count INTEGER NOT NULL, pour INTEGER NOT NULL, stones TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
+  'CREATE INDEX IF NOT EXISTS scores_board ON scores (date, diff, count DESC, ts)'
+];
+const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+});
+const bad = (msg, status = 400) => json({ ok: false, error: msg }, status);
+
+async function sha(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+const randomHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+function cleanName(raw) {
+  if (raw === null || raw === undefined || raw === '') return { name: null };
+  const name = String(raw).trim().replace(/\s+/g, ' ');
+  if (!/^[A-Za-z0-9_ .-]{3,16}$/.test(name)) return { error: 'Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores.' };
+  const lc = name.toLowerCase();
+  if (BLOCK.some(w => lc.replace(/[^a-z]/g, '').includes(w))) return { error: 'Please choose a different name.' };
+  return { name, lc };
+}
+
+let ready = false;
+async function init(db) {
+  if (ready) return;
+  for (const q of SCHEMA) await db.prepare(q).run();
+  ready = true;
+}
+
+async function auth(db, uid, token) {
+  if (!uid || !token) return null;
+  const row = await db.prepare('SELECT uid, token_hash, name FROM players WHERE uid = ?').bind(String(uid)).first();
+  if (!row || row.token_hash !== await sha(String(token))) return null;
+  return row;
+}
+async function createPlayer(db, name) {
+  const uid = randomHex(8), token = randomHex(16);
+  const n = cleanName(name);
+  if (n.error) throw new Error(n.error);
+  try {
+    await db.prepare('INSERT INTO players (uid, token_hash, name, name_lc, created) VALUES (?, ?, ?, ?, ?)')
+      .bind(uid, await sha(token), n.name, n.lc || null, Date.now()).run();
+  } catch (e) { throw new Error('That name is taken. Try another.'); }
+  return { uid, token, name: n.name };
+}
+
+const mapCache = {};
+async function loadMap(env, request, date, diff) {
+  const month = date.slice(0, 7);
+  if (!mapCache[month]) {
+    const res = await env.ASSETS.fetch(new URL('/maps/' + month + '.json', request.url));
+    if (!res.ok) return null;
+    mapCache[month] = await res.json();
+  }
+  const day = mapCache[month][date];
+  return day && day[diff] ? R.unpackMap(day[diff]) : null;
+}
+function dateOk(date) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(date)) return false;
+  const t = Date.parse(date + 'T00:00:00Z'), now = Date.now();
+  // Local dates around the world run up to 14 hours ahead or 12 behind UTC; allow late submissions too.
+  return t >= now - 3 * 864e5 && t <= now + 864e5;
+}
+
+async function postScore(env, request, body) {
+  const db = env.DB, diff = body.diff, date = String(body.date || '');
+  if (!['b', 'i', 'p'].includes(diff)) return bad('Unknown level.');
+  if (!dateOk(date)) return bad('That map is not open for scores.');
+  const map = await loadMap(env, request, date, diff);
+  if (!map) return bad('Map not found.', 404);
+  const n = map.w * map.w, pour = Number(body.pour);
+  const stones = Array.isArray(body.stones) ? body.stones.map(Number) : [];
+  const rocks = (map.heights.feat && map.heights.feat.rock) || [];
+  if (!Number.isInteger(pour) || pour < 0 || pour >= n || rocks.includes(pour)) return bad('Bad pour.');
+  if (stones.length > 2 || new Set(stones).size !== stones.length ||
+      stones.some(s => !Number.isInteger(s) || s < 0 || s >= n || s === pour || rocks.includes(s))) return bad('Bad stones.');
+  const count = R.simulate(map.heights, map.w, map.w, pour, stones).count;
+
+  let player = await auth(db, body.uid, body.token), fresh = null;
+  if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
+  await db.prepare(
+    'INSERT INTO scores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
+    'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +
+    'WHERE excluded.count > scores.count'
+  ).bind(date, diff, player.uid, count, pour, JSON.stringify(stones), Date.now()).run();
+  const out = { ok: true, count, par: map.par };
+  if (fresh) { out.uid = fresh.uid; out.token = fresh.token; }
+  return json(out);
+}
+
+async function getBoard(env, url) {
+  const db = env.DB, diff = url.searchParams.get('diff'), date = url.searchParams.get('date') || '';
+  if (!['b', 'i', 'p'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
+  const rows = (await db.prepare(
+    'SELECT s.uid, p.name, s.count, s.pour, s.stones FROM scores s JOIN players p ON p.uid = s.uid ' +
+    'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, s.ts ASC LIMIT 50'
+  ).bind(date, diff).all()).results || [];
+  const total = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ?').bind(date, diff).first()).n;
+  let me = null;
+  const uid = url.searchParams.get('uid');
+  if (uid) {
+    const mine = await db.prepare('SELECT count, ts FROM scores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, uid).first();
+    if (mine) {
+      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ? AND (count > ? OR (count = ? AND ts < ?))')
+        .bind(date, diff, mine.count, mine.count, mine.ts).first()).n;
+      me = { rank: ahead + 1, count: mine.count };
+    }
+  }
+  return json({
+    ok: true, date, diff, total, me,
+    top: rows.map((r, i) => ({ rank: i + 1, name: r.name || null, me: r.uid === uid, count: r.count, pour: r.pour, stones: JSON.parse(r.stones) }))
+  });
+}
+
+async function postName(env, body) {
+  const db = env.DB, n = cleanName(body.name);
+  if (n.error) return bad(n.error);
+  const player = await auth(db, body.uid, body.token);
+  if (!player) {
+    try { const p = await createPlayer(db, body.name); return json({ ok: true, uid: p.uid, token: p.token, name: p.name }); }
+    catch (e) { return bad(e.message); }
+  }
+  try { await db.prepare('UPDATE players SET name = ?, name_lc = ? WHERE uid = ?').bind(n.name, n.lc || null, player.uid).run(); }
+  catch (e) { return bad('That name is taken. Try another.'); }
+  return json({ ok: true, uid: player.uid, name: n.name });
+}
+
+export async function onRequest(context) {
+  const { request, env } = context, url = new URL(request.url);
+  if (!env.DB) return bad('Leaderboard is not set up yet.', 503);
+  try {
+    await init(env.DB);
+    const route = url.pathname.replace(/^\/api\/?/, '');
+    if (request.method === 'GET' && route === 'board') return await getBoard(env, url);
+    if (request.method === 'POST') {
+      const text = await request.text();
+      if (text.length > 2000) return bad('Too large.', 413);
+      const body = JSON.parse(text || '{}');
+      if (route === 'score') return await postScore(env, request, body);
+      if (route === 'name') return await postName(env, body);
+    }
+    return bad('Not found.', 404);
+  } catch (e) {
+    return bad('Something went wrong.', 500);
+  }
+}

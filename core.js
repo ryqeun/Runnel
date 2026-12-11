@@ -37,6 +37,8 @@
     var inc = new Uint8Array(size);              // directions water arrived from: 1 up, 2 down, 4 left, 8 right
     var born = new Int16Array(size).fill(-1);    // step in which each cell got wet
     for (var k = 0; k < stones.length; k++) st[stones[k]] = 1;
+    var feat = h.feat, sink = feat && feat.sink;
+    if (feat && feat.rock) for (k = 0; k < feat.rock.length; k++) st[feat.rock[k]] = 1;
     if (st[pour]) return { wet: wet, inc: inc, steps: [], count: 0 };
     wet[pour] = 1; born[pour] = 0;
     var frontier = [pour], steps = [[pour]], count = 1;
@@ -45,6 +47,7 @@
       var targets = [], from = [];
       for (var f = 0; f < frontier.length; f++) {
         var c = frontier[f], r = (c / w) | 0, col = c % w, n = 0;
+        if (sink && sink.indexOf(c) >= 0) continue;          // water drops into the sinkhole here
         if (r > 0) nb[n++] = c - w;
         if (r < ht - 1) nb[n++] = c + w;
         if (col > 0) nb[n++] = c - 1;
@@ -203,11 +206,25 @@
   /* Tries up to 2,000 seeded attempts. The test suite sweeps two years of dates and requires every
      map to pass on the main filter; the documented fallback (par in range, stoneless ratio
      ignored, flagged fallback:true) exists only so the game can never fail to load. */
-  function build(seed, n, min, max, ratio) {
+  /* Map elements: rocks (fixed, like stones you can't move) and sinkholes (water falls in and stops). */
+  function addFeatures(rng, h, n, rocks, sinks) {
+    if (!rocks && !sinks) return;
+    var used = {}, pick = function (ok) {
+      for (var t = 0; t < 200; t++) { var c = (rng() * n * n) | 0; if (!used[c] && ok(c)) { used[c] = 1; return c; } }
+      return -1;
+    };
+    var f = { rock: [], sink: [] };
+    for (var i = 0; i < rocks; i++) { var r = pick(function () { return true; }); if (r >= 0) f.rock.push(r); }
+    for (i = 0; i < sinks; i++) { var k = pick(function (c) { return h[c] >= 3 && h[c] <= 6; }); if (k >= 0) f.sink.push(k); }
+    h.feat = f;
+  }
+  function build(seed, n, min, max, ratio, rocks, sinks) {
     var backup = null;
     for (var attempt = 0; attempt < 2000; attempt++) {
       var rng = mulberry32(hashStr(seed + ':' + attempt));
-      var h = genHeights(rng, n, n), s = solve(h, n, n);
+      var h = genHeights(rng, n, n);
+      addFeatures(rng, h, n, rocks || 0, sinks || 0);
+      var s = solve(h, n, n);
       var map = { attempt: attempt, w: n, h: n, heights: h, fallback: false,
                   par: s.par, pour: s.pour, stones: s.stones, bestNoStone: s.bestNoStone };
       if (s.par >= min && s.par <= max) {
@@ -227,10 +244,12 @@
   }
   /* Daily map per difficulty. Intermediate keeps the original seeds so past days never change.
      Beginner: small 5x5. Pro: 8x8 where stones matter more (best stoneless pour <= 60% of par). */
-  var DIFFS = { b: { n: 5, min: 8, max: 15, ratio: 0.8 }, i: null, p: { n: 8, min: 24, max: 40, ratio: 0.6 } };
+  var DIFFS = { b: { n: 5, min: 8, max: 15, ratio: 0.8, rocks: 0, sinks: 0 },
+                i: { n: 7, min: 16, max: 32, ratio: 0.7, rocks: 2, sinks: 0 },
+                p: { n: 8, min: 22, max: 40, ratio: 0.6, rocks: 3, sinks: 2 } };
   function makeDaily(key, diff) {
-    if (!diff || diff === 'i') { var m = makePuzzle(key); m.diff = 'i'; return m; }
-    var d = DIFFS[diff], p = build('runnel-' + diff + ':' + key, d.n, d.min, d.max, d.ratio);
+    diff = diff || 'i';
+    var d = DIFFS[diff], p = build('runnel-' + diff + ':' + key, d.n, d.min, d.max, d.ratio, d.rocks, d.sinks);
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
   }
@@ -239,6 +258,19 @@
     return n === 5 ? build('practice5:' + seed, 5, 8, 15, 0.8) : build('practice7:' + seed, 7, PAR_MIN, PAR_MAX, STONELESS_MAX);
   }
 
+  /* You win the day at 65% of the perfect river (the Stream rank). Grades: S perfect, A, B (win), C, D. */
+  function winAt(par) { return Math.ceil(0.65 * par); }
+  function grade(score, par) {
+    var f = par > 0 ? score / par : 0;
+    return f >= 1 ? 'S' : f >= 0.85 ? 'A' : f >= 0.65 ? 'B' : f >= 0.4 ? 'C' : 'D';
+  }
+  /* Compact map form for the published daily-map files (used by the leaderboard server to check scores). */
+  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par }; }
+  function unpackMap(m) {
+    var h = Int8Array.from(m.h.split('').map(Number));
+    if ((m.rock && m.rock.length) || (m.sink && m.sink.length)) h.feat = { rock: m.rock || [], sink: m.sink || [] };
+    return { w: m.w, heights: h, par: m.par };
+  }
   var RANKS = [
     { name: 'Delta', min: 1 }, { name: 'River', min: 0.85 }, { name: 'Stream', min: 0.65 },
     { name: 'Brook', min: 0.40 }, { name: 'Trickle', min: 0 }
@@ -277,8 +309,11 @@
   function flowDirs(h, w, ht, stones) {
     var size = w * ht, st = new Uint8Array(size), out = new Uint8Array(size);
     for (var k = 0; k < stones.length; k++) st[stones[k]] = 1;
+    var feat = h.feat;
+    if (feat && feat.rock) feat.rock.forEach(function (x) { st[x] = 1; });
     for (var c = 0; c < size; c++) {
       if (st[c]) continue;
+      if (feat && feat.sink && feat.sink.indexOf(c) >= 0) { out[c] = 16; continue; }
       var r = (c / w) | 0, col = c % w, nb = [], best = 99, m = 0;
       if (r > 0) nb.push([c - w, 1]);
       if (r < ht - 1) nb.push([c + w, 2]);
@@ -352,7 +387,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, makePractice: makePractice, nextRank: nextRank,
+  var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };

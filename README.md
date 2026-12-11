@@ -36,3 +36,15 @@ Before launch, set `EPOCH` in `core.js` to launch day so it becomes puzzle #1. O
 ## Deploy
 
 Cloudflare Pages, connected to this repo: framework preset "None", build command empty, output directory `/`.
+
+## Leaderboards and names (free, no card)
+
+The game works fully without this; leaderboards switch on once it is set up.
+
+1. Cloudflare dashboard → **Workers & Pages** → **D1** → **Create database**, name it `runnel`.
+2. Open the Runnel Pages project → **Settings** → **Bindings** → **Add** → **D1 database**: variable name `DB`, database `runnel`.
+3. Redeploy (push any commit, or **Deployments → Retry deployment**). Tables are created automatically on first use.
+
+How it works: `functions/api/[[path]].js` replays every submitted pour on the published map in `maps/`
+(built by `node tools/build-maps.js`; regenerate before 2029), so scores can't be faked. Accounts are a
+name plus a secret key stored on the phone; no email or password. Test locally with `node tests/api.test.mjs`.

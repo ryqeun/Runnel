@@ -125,8 +125,8 @@ t('a stone off the river never changes it', () => {
 t('a full year of daily maps pass the filters with valid solutions', () => {
   for (let i = 0; i < 365; i++) {
     const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
-    const p = R.makePuzzle(k);
-    assert.ok(!p.fallback && p.par >= 18 && p.par <= 35 && p.bestNoStone <= 0.7 * p.par, k);
+    const p = R.makeDaily(k, 'i');
+    assert.ok(!p.fallback && p.par >= 16 && p.par <= 32 && p.bestNoStone <= 0.7 * p.par, k);
     assert.ok(p.stones.indexOf(p.pour) < 0 && new Set(p.stones).size === p.stones.length, k);
     assert.strictEqual(R.simulate(p.heights, 7, 7, p.pour, p.stones).count, p.par, k);
   }
@@ -167,8 +167,8 @@ t('every difficulty makes valid, distinct daily maps', () => {
     const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
     const b = R.makeDaily(k, 'b'), m = R.makeDaily(k, 'i'), p = R.makeDaily(k, 'p');
     assert.ok(b.w === 5 && b.par >= 8 && b.par <= 15 && !b.fallback, 'b ' + k);
-    assert.ok(m.w === 7 && m.par === R.makePuzzle(k).par, 'i ' + k);
-    assert.ok(p.w === 8 && p.par >= 24 && p.par <= 40 && p.bestNoStone <= 0.6 * p.par && !p.fallback, 'p ' + k);
+    assert.ok(m.w === 7 && m.par >= 16 && m.par <= 32 && m.heights.feat.rock.length === 2 && !m.fallback, 'i ' + k);
+    assert.ok(p.w === 8 && p.par >= 22 && p.par <= 40 && p.bestNoStone <= 0.6 * p.par && !p.fallback && p.heights.feat.sink.length === 2, 'p ' + k);
     assert.strictEqual(R.simulate(p.heights, 8, 8, p.pour, p.stones).count, p.par);
   }
 });
@@ -211,5 +211,22 @@ t('daily bonus goals are achievable and checkable', () => {
       assert.ok(ok, 'achievable ' + d + k + ' ' + g.text);
     });
   }
+});
+t('rocks block like fixed stones, sinkholes swallow the water', () => {
+  const h = H([9,8,7,6,5]);
+  h.feat = { rock: [2], sink: [] };
+  assert.strictEqual(R.simulate(h, 5, 1, 0, []).count, 2);           // stopped by the rock
+  assert.strictEqual(R.simulate(h, 5, 1, 2, []).count, 0);           // can't pour on a rock
+  h.feat = { rock: [], sink: [2] };
+  assert.strictEqual(R.simulate(h, 5, 1, 0, []).count, 3);           // falls into the sinkhole at index 2
+  assert.strictEqual(R.flowDirs(h, 5, 1, [])[2], 16);
+  const solveH = H([9,8,7,6,5,4,3]); solveH.feat = { rock: [], sink: [3] };
+  assert.strictEqual(R.solve(solveH, 7, 1).par, 4);                  // from the top, water runs 4 squares and drops into the hole
+});
+t('maps pack and unpack identically; grades and the win line', () => {
+  const p = R.makeDaily('2027-03-03', 'p'), u = R.unpackMap(JSON.parse(JSON.stringify(R.packMap(p))));
+  assert.strictEqual(R.simulate(u.heights, 8, 8, p.pour, p.stones).count, p.par);
+  assert.strictEqual(R.winAt(20), 13);
+  assert.deepStrictEqual([20, 17, 13, 8, 2].map(x => R.grade(x, 20)), ['S', 'A', 'B', 'C', 'D']);
 });
 console.log(pass, 'tests passed');
