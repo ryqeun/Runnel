@@ -14,10 +14,10 @@
 <link rel="icon" href="icons/logo-light-48.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://runnel.pages.dev/">
+<meta property="og:url" content="https://runnel.ryqeun.workers.dev/">
 <meta property="og:title" content="Runnel — the daily river puzzle">
 <meta property="og:description" content="Two stones. Three pours. Carve the longest river. A new map every day.">
-<meta property="og:image" content="https://runnel.pages.dev/og.png">
+<meta property="og:image" content="https://runnel.ryqeun.workers.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -125,6 +125,7 @@
     <li><b>Score:</b> every wet square is 1 point. You have a few tries; your best one counts.</li>
   </ol>
   <p class="small"><b>Win:</b> make at least the number of wet squares shown at the top. <b>Grades:</b> S = perfect, A, B = win, C, D.</p>
+  <p class="small"><b>Fog:</b> most of each day's map starts hidden. Every pour clears the fog around your river, so pour 1 explores and later pours aim. Practice and River Rush have no fog.</p>
   <p class="small"><b>Rocks</b> (Intermediate and Pro) are fixed blocks: water can't go in and you can't move them. <b>Sinkholes</b> (Pro) swallow the water: it stops there.</p>
   <p class="small">Tip: start high (light sandy squares) for long rivers. Training arrows show the way for your first few Beginner tries, then you're on your own.</p>
   <details class="guide"><summary>River field guide: the 6 river shapes</summary><div class="dnagrid" id="fieldGuide"></div></details>
@@ -151,7 +152,7 @@
   <div id="learnWelcome">
     <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Help Drip roll downhill and make the longest river you can. One new map every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
-    <button class="cta" id="lwShow">Show me how (5 quick pictures)</button>
+    <button class="cta" id="lwShow">Show me how (6 quick pictures)</button>
     <button class="cta alt" id="lwTry">Let me try it myself</button>
     <button class="cta alt" id="lwRules">Read all the rules</button>
     <button class="linkbtn" id="lwSkip">Skip, I'll figure it out</button>
@@ -161,7 +162,7 @@
     <p class="cardtitle" id="cardTitle"></p>
     <p class="cardscore" id="cardScore" aria-live="polite"></p>
     <p class="learn-say" id="cardSay"></p>
-    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="tools two"><button class="cta alt" id="cardBack">Back</button><button class="cta" id="cardNext">Next</button></div>
     <button class="linkbtn" id="cardTry">Try it on a tiny map instead</button>
   </div>
@@ -183,39 +184,37 @@
 <dialog id="dlgDone">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2 id="doneRank"></h2>
+  <div class="result" id="doneResult">
+    <div class="gradebig" id="doneGrade" aria-label="Grade"></div>
+    <div class="rmain">
+      <div class="big" id="doneScore"></div>
+      <div class="rbar" aria-hidden="true"><i id="doneBar"></i><b class="mk" id="doneMk"><span>win</span></b></div>
+      <p class="rsub" id="doneSub"></p>
+    </div>
+  </div>
   <p class="verdict" id="doneVerdict"></p>
-  <div class="big" id="doneScore"></div>
-  <div class="replay" id="doneReplay"></div>
   <div class="reward" id="doneReward"></div>
   <p class="vsres" id="doneVs" hidden></p>
   <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See who won today</button></div>
+  <section class="rivers">
+    <div class="fmts" role="group" aria-label="Which river">
+      <button class="dbtn" data-rv="mine">Your river</button><button class="dbtn" data-rv="best">Perfect river</button>
+    </div>
+    <div class="replay" id="doneReplay"></div>
+    <p class="small rvtext" id="doneRvText"></p>
+    <details class="ways"><summary id="doneWaysSum"></summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
+  </section>
   <p class="bonusres" id="doneBonus" hidden></p>
   <div class="shareblock" id="shareBlock">
     <p class="sharelead" id="shareLead"></p>
-    <button class="cta" id="btnShare" autofocus>Share</button>
-    <div class="tools two"><button class="cta alt" id="btnChallenge">Challenge a friend</button><button class="cta alt" id="btnPerfect">Show on map</button></div>
+    <button class="cta" id="btnShare">Share</button>
+    <div class="tools two"><button class="cta alt" id="btnChallenge">Challenge a friend</button><button class="cta alt" id="btnPerfect">Show on the big map</button></div>
   </div>
-  <section class="bestway">
-    <h3 id="doneBestTitle"></h3>
-    <p id="doneBestText"></p>
-    <div class="replay" id="doneBestReplay"></div>
-    <p class="small" id="doneMine"></p>
-    <p class="small" id="doneOdds"></p>
-    <details class="ways"><summary id="doneWaysSum"></summary><ol id="doneWays"></ol></details>
-  </section>
-  <details class="explore"><summary>Explore this river</summary>
-    <p class="dna" id="doneDna"></p>
-    <div class="meter" id="doneMeter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="meterlbl" aria-hidden="true"><span>Trickle</span><span>Brook</span><span>Stream</span><span>River</span><span>Delta</span></div>
-    <p id="donePours"></p>
-    <p class="small" id="doneNext"></p>
-    <button class="cta" id="btnRush">Keep playing: River Rush</button>
-    <button class="cta alt" id="btnMorePractice">Practice maps</button>
-  </details>
   <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
   <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> perfect <i class="w-none"></i> missed</p>
   <p class="countdown" id="countdown"></p>
-  <button class="cta alt" data-close>Done for today</button>
+  <div class="tools two donebtns"><button class="cta" id="btnRush">Play River Rush</button><button class="cta alt" data-close>Done for today</button></div>
+  <button class="linkbtn" id="btnMorePractice">Or play practice maps</button>
 </dialog>
 
 <dialog id="dlgMenu">
