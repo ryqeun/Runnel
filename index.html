@@ -32,9 +32,17 @@
     <button class="icon" id="btnMenu" aria-label="Stats and settings"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></button>
   </header>
 
+  <div class="diffs" role="group" aria-label="Difficulty">
+    <button class="dbtn" data-diff="b" aria-pressed="false">Beginner</button>
+    <button class="dbtn" data-diff="i" aria-pressed="true">Intermediate</button>
+    <button class="dbtn" data-diff="p" aria-pressed="false">Pro</button>
+  </div>
+  <p class="diff-blurb" id="diffBlurb"></p>
+
   <div class="status">
     <span class="par" id="par"></span>
     <span class="pill" id="streak" hidden></span>
+    <button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button>
     <span id="poursBox"><span class="small">Pours</span> <span class="dots" id="dots"></span></span>
   </div>
 
@@ -66,7 +74,7 @@
   <div class="demo"><div class="mini" id="demo1"></div><p><b>1. Water runs downhill.</b> It moves to the lowest square next to it (up, down, left or right). It never goes uphill.</p></div>
   <div class="demo"><div class="mini" id="demo2"></div><p><b>2. Stones change its path.</b> Water can't enter a stone, so it takes the next-lowest way.</p></div>
   <div class="demo"><div class="mini" id="demo3"></div><p><b>3. Ties split it.</b> Two equal lowest squares make the river fork. Every wet square is 1 point.</p></div>
-  <p><b>Your turn:</b> drag up to 2 stones from the tray onto the map (optional). Tap a square to choose where to pour, then tap it again to pour. You get 3 pours; your best counts.</p>
+  <p><b>Your turn:</b> drag up to 2 stones from the tray onto the map (optional). Tap a square to choose where to pour, then tap it again to pour. Beginner gets 4 pours, Intermediate and Pro get 3; your best counts.</p>
   <p class="small">The little arrows show where water would flow from each square, and they change when you move a stone. Sandy squares are high, dark green is low. Tap <b>123</b> for exact heights (1 low, 9 high).</p>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
   <button class="cta alt" id="helpLearn">Replay the guided intro</button>
@@ -79,14 +87,17 @@
   <div class="mini learn" id="learnBoard"></div>
   <p class="learn-say" id="learnSay" aria-live="polite"></p>
   <div id="learnEnd" hidden>
-    <button class="cta" data-close id="learnPlay">Play today's map</button>
-    <button class="cta alt" id="learnPractice">Practice first</button>
+    <button class="cta" data-learn="b">Start as a Beginner (recommended)</button>
+    <button class="cta alt" data-learn="i">I like puzzles: Intermediate</button>
+    <button class="cta alt" data-learn="p">I want it hard: Pro</button>
+    <p class="small">You can switch any time with the buttons above the map. Each level has its own daily map, streak and records.</p>
   </div>
 </dialog>
 
 <dialog id="dlgDone">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2 id="doneRank"></h2>
+  <div class="reward" id="doneReward"></div>
   <div class="replay" id="doneReplay"></div>
   <p class="dna" id="doneDna"></p>
   <div class="big" id="doneScore"></div>
@@ -104,25 +115,37 @@
 <dialog id="dlgMenu">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Your river log</h2>
+  <div class="lvlbox" id="menuLevel"></div>
+  <button class="cta" id="menuCollection">Collection: badges, stones, water</button>
+  <h3 id="statsTitle">Stats</h3>
   <div class="grid4" id="statsGrid"></div>
-  <h3>Play style</h3>
-  <div class="tools">
-    <button class="seg small-seg" data-style="relaxed" aria-pressed="true">Relaxed<span>Peek at where the water starts</span></button>
-    <button class="seg small-seg" data-style="classic" aria-pressed="false">Classic<span>No previews, pure puzzle</span></button>
-  </div>
-  <p class="small">Relaxed shows the first few squares of a river before you pour; shared results say "relaxed". Practice maps always show the whole river.</p>
   <h3>Settings</h3>
-  <div class="toggle">Sound <button data-set="sound" aria-pressed="false">Off</button></div>
-  <div class="toggle">Vibration <button data-set="haptics" aria-pressed="true">On</button></div>
-  <div class="toggle">Height numbers <button data-set="nums" aria-pressed="true">On</button></div>
-  <div class="toggle">Flow arrows <button data-set="arrows" aria-pressed="true">On</button></div>
-  <div class="toggle">High contrast <button data-set="contrast" aria-pressed="false">Off</button></div>
+  <div class="toggle"><span>Sound effects<small>Drips, stones, chimes</small></span><button data-set="sound" aria-pressed="false">Off</button></div>
+  <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
+  <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and each step of the river</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
+  <div class="toggle"><span>Height numbers<small>1 is low, 9 is high</small></span><button data-set="nums" aria-pressed="true">On</button></div>
+  <div class="toggle"><span>Flow arrows<small>Beginner and Intermediate only</small></span><button data-set="arrows" aria-pressed="true">On</button></div>
+  <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
   <button class="cta" id="menuAtlas">Your river atlas</button>
   <button class="cta alt" id="menuYesterday">Yesterday's perfect river</button>
   <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
   <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them, so back them up.</p>
   <div class="tools"><button class="cta alt" id="menuExport">Back up</button><button class="cta alt" id="menuRestore">Restore</button></div>
   <p class="small">Runnel is made by Spry. No accounts, no ads, no tracking cookies.</p>
+</dialog>
+
+<dialog id="dlgCollection">
+  <button class="close" data-close aria-label="Close">&times;</button>
+  <h2>Collection</h2>
+  <div class="lvlbox" id="colLevel"></div>
+  <h3>River shapes found</h3>
+  <div class="dnagrid" id="colDna"></div>
+  <h3>Stones</h3>
+  <div class="skins" id="colStones"></div>
+  <h3>Water</h3>
+  <div class="skins" id="colWater"></div>
+  <h3>Badges</h3>
+  <div class="badges" id="colBadges"></div>
 </dialog>
 
 <dialog id="dlgYday">

@@ -147,6 +147,15 @@
     p.key = key; p.number = puzzleNumber(key);
     return p;
   }
+  /* Daily map per difficulty. Intermediate keeps the original seeds so past days never change.
+     Beginner: small 5x5. Pro: 8x8 where stones matter more (best stoneless pour <= 60% of par). */
+  var DIFFS = { b: { n: 5, min: 8, max: 15, ratio: 0.8 }, i: null, p: { n: 8, min: 24, max: 40, ratio: 0.6 } };
+  function makeDaily(key, diff) {
+    if (!diff || diff === 'i') { var m = makePuzzle(key); m.diff = 'i'; return m; }
+    var d = DIFFS[diff], p = build('runnel-' + diff + ':' + key, d.n, d.min, d.max, d.ratio);
+    p.key = key; p.number = puzzleNumber(key); p.diff = diff;
+    return p;
+  }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
   function makePractice(seed, n) {
     return n === 5 ? build('practice5:' + seed, 5, 8, 15, 0.8) : build('practice7:' + seed, 7, PAR_MIN, PAR_MAX, STONELESS_MAX);
@@ -172,13 +181,13 @@
     return null;
   }
 
-  function shareText(num, pours, par, url, relaxed) {
+  function shareText(num, pours, par, url, tag) {
     var best = Math.max.apply(null, pours), bi = pours.indexOf(best);
     var drops = pours.map(function (_, i) { return i === bi ? '🌊' : '💧'; }).join('');
     var filled = Math.max(0, Math.min(10, Math.round(best / par * 10)));
     if (best < par && filled === 10) filled = 9;
     var bar = new Array(filled + 1).join('▰') + new Array(10 - filled + 1).join('▱');
-    return 'Runnel #' + num + ' · ' + rank(best, par) + (relaxed ? ' (relaxed)' : '') + '\n' + best + '/' + par + ' · pours ' + drops +
+    return 'Runnel #' + num + (tag ? ' ' + tag : '') + ' · ' + rank(best, par) + '\n' + best + '/' + par + ' · pours ' + drops +
       '\n' + bar + '\n' + url;
   }
 
@@ -265,7 +274,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makePractice: makePractice, nextRank: nextRank,
+  var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;

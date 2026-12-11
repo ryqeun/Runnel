@@ -85,7 +85,7 @@ t('next rank and relaxed share', () => {
   assert.deepStrictEqual(R.nextRank(14, 20), { name: 'River', cells: 3 });
   assert.deepStrictEqual(R.nextRank(19, 20), { name: 'Delta', cells: 1 });
   assert.strictEqual(R.nextRank(20, 20), null);
-  assert.ok(R.shareText(3, [10], 20, 'x', true).startsWith('Runnel #3 · Brook (relaxed)'));
+  assert.ok(R.shareText(3, [10], 20, 'x', 'Pro').startsWith('Runnel #3 Pro \u00B7 Brook'));
 });
 t('practice maps are deterministic and gentle', () => {
   const a = R.makePractice(7, 5), b = R.makePractice(7, 5);
@@ -160,6 +160,16 @@ t('flow arrows match the first step of a real pour', () => {
       next.forEach(x => { m |= x === c - 7 ? 1 : x === c + 7 ? 2 : x === c - 1 ? 4 : 8; });
       assert.strictEqual(d[c], m || 16, 'map ' + i + ' cell ' + c);
     }
+  }
+});
+t('every difficulty makes valid, distinct daily maps', () => {
+  for (let i = 0; i < 60; i++) {
+    const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
+    const b = R.makeDaily(k, 'b'), m = R.makeDaily(k, 'i'), p = R.makeDaily(k, 'p');
+    assert.ok(b.w === 5 && b.par >= 8 && b.par <= 15 && !b.fallback, 'b ' + k);
+    assert.ok(m.w === 7 && m.par === R.makePuzzle(k).par, 'i ' + k);
+    assert.ok(p.w === 8 && p.par >= 24 && p.par <= 40 && p.bestNoStone <= 0.6 * p.par && !p.fallback, 'p ' + k);
+    assert.strictEqual(R.simulate(p.heights, 8, 8, p.pour, p.stones).count, p.par);
   }
 });
 console.log(pass, 'tests passed');
