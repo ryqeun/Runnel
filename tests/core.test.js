@@ -93,4 +93,42 @@ t('practice maps are deterministic and gentle', () => {
   assert.ok(a.w === 5 && a.par >= 8 && a.par <= 15);
   assert.strictEqual(R.simulate(a.heights, 5, 5, a.pour, a.stones).count, a.par);
 });
+t('share card exact output', () => {
+  assert.strictEqual(R.shareText(12, [20, 31, 28], 34, 'runnel.pages.dev'),
+    'Runnel #12 · River\n31/34 · pours 💧🌊💧\n▰▰▰▰▰▰▰▰▰▱\nrunnel.pages.dev');
+});
+t('merging branches record every incoming direction', () => {
+  // [5,6,5 / 4,9,4 / 3,3,3]: both branches reach the bottom-middle square (7) in the same step
+  const r = R.simulate(H([5,6,5, 4,9,4, 3,3,3]), 3, 3, 1, []);
+  assert.strictEqual(r.inc[7], 4 | 8);         // from left and from right
+  assert.strictEqual(r.inc[1], 0);             // the pour square has no incoming edge
+  assert.strictEqual(r.inc[0], 8);             // fed from the pour square on its right
+});
+t('adversarial flats and corridors match brute force', () => {
+  const maps = [
+    [5,5,5,5,5, 5,5,5,5,5, 5,5,5,5,5, 5,5,5,5,5, 5,5,5,5,5],      // one big flat
+    [9,1,9,1,9, 8,1,8,1,8, 7,1,7,1,7, 6,1,6,1,6, 5,5,5,5,5],      // corridors
+    [3,3,3,3,3, 3,1,1,1,3, 3,1,9,1,3, 3,1,1,1,3, 3,3,3,3,3],      // ring around a peak
+    [9,8,7,6,5, 8,7,6,5,4, 7,6,5,4,3, 6,5,4,3,2, 5,4,3,2,1],      // diagonal ties everywhere
+  ];
+  maps.forEach((m, k) => assert.strictEqual(R.solve(H(m), 5, 5).par, brute(H(m), 5, 5), 'fixture ' + k));
+});
+t('a stone off the river never changes it', () => {
+  for (let i = 0; i < 20; i++) {
+    const h = R.genHeights(R.mulberry32(500 + i), 7, 7), p = i * 2 % 49;
+    const base = R.simulate(h, 7, 7, p, []);
+    for (let a = 0; a < 49; a++) if (a !== p && !base.wet[a]) {
+      assert.strictEqual(R.simulate(h, 7, 7, p, [a]).count, base.count);
+    }
+  }
+});
+t('a full year of daily maps pass the filters with valid solutions', () => {
+  for (let i = 0; i < 365; i++) {
+    const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
+    const p = R.makePuzzle(k);
+    assert.ok(!p.fallback && p.par >= 18 && p.par <= 35 && p.bestNoStone <= 0.7 * p.par, k);
+    assert.ok(p.stones.indexOf(p.pour) < 0 && new Set(p.stones).size === p.stones.length, k);
+    assert.strictEqual(R.simulate(p.heights, 7, 7, p.pour, p.stones).count, p.par, k);
+  }
+});
 console.log(pass, 'tests passed');

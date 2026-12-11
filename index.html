@@ -29,7 +29,7 @@
     <span id="poursBox"><span class="small">Pours</span> <span class="dots" id="dots"></span></span>
   </div>
 
-  <div class="board" id="board" role="grid" aria-label="Terrain map"></div>
+  <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
   <p class="hint" id="hint" aria-live="polite"></p>
 
   <div class="tools">
@@ -50,7 +50,7 @@
   <p class="small">Numbers show height: 1 is low, 9 is high. Start high for a long river. Tap <b>123</b> to hide them.</p>
   <h3>Play style</h3>
   <div class="tools">
-    <button class="seg small-seg" data-style="relaxed" aria-pressed="true">Relaxed<span>See the river before you pour</span></button>
+    <button class="seg small-seg" data-style="relaxed" aria-pressed="true">Relaxed<span>Peek at where the water starts</span></button>
     <button class="seg small-seg" data-style="classic" aria-pressed="false">Classic<span>No previews, pure puzzle</span></button>
   </div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
@@ -75,10 +75,10 @@
   <div class="grid4" id="statsGrid"></div>
   <h3>Play style</h3>
   <div class="tools">
-    <button class="seg small-seg" data-style="relaxed" aria-pressed="true">Relaxed<span>See the river before you pour</span></button>
+    <button class="seg small-seg" data-style="relaxed" aria-pressed="true">Relaxed<span>Peek at where the water starts</span></button>
     <button class="seg small-seg" data-style="classic" aria-pressed="false">Classic<span>No previews, pure puzzle</span></button>
   </div>
-  <p class="small">Results played with previews are marked "relaxed" when shared.</p>
+  <p class="small">Relaxed shows the first few squares of a river before you pour; shared results say "relaxed". Practice maps always show the whole river.</p>
   <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
   <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them.</p>
 </dialog>

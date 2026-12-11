@@ -34,10 +34,11 @@
   function simulate(h, w, ht, pour, stones) {
     var size = w * ht;
     var wet = new Uint8Array(size), st = new Uint8Array(size);
-    var parent = new Int16Array(size).fill(-1);
+    var inc = new Uint8Array(size);              // directions water arrived from: 1 up, 2 down, 4 left, 8 right
+    var born = new Int16Array(size).fill(-1);    // step in which each cell got wet
     for (var k = 0; k < stones.length; k++) st[stones[k]] = 1;
-    if (st[pour]) return { wet: wet, parent: parent, steps: [], count: 0 };
-    wet[pour] = 1;
+    if (st[pour]) return { wet: wet, inc: inc, steps: [], count: 0 };
+    wet[pour] = 1; born[pour] = 0;
     var frontier = [pour], steps = [[pour]], count = 1;
     var nb = [0, 0, 0, 0];
     while (frontier.length) {
@@ -60,13 +61,16 @@
         }
       }
       frontier = [];
+      var step = steps.length;
       for (var t = 0; t < targets.length; t++) {
-        var y = targets[t];
-        if (!wet[y]) { wet[y] = 1; parent[y] = from[t]; frontier.push(y); count++; }
+        var y = targets[t], c2 = from[t];
+        var bit = c2 === y - w ? 1 : c2 === y + w ? 2 : c2 === y - 1 ? 4 : 8;
+        if (!wet[y]) { wet[y] = 1; born[y] = step; frontier.push(y); count++; inc[y] |= bit; }
+        else if (born[y] === step) inc[y] |= bit;    // a second branch merging in this same step
       }
       if (frontier.length) steps.push(frontier);
     }
-    return { wet: wet, parent: parent, steps: steps, count: count };
+    return { wet: wet, inc: inc, steps: steps, count: count };
   }
 
   /*
@@ -118,16 +122,24 @@
   function dateKeyUTC(d) { return (d || new Date()).toISOString().slice(0, 10); }
   function puzzleNumber(key) { return Math.round((Date.parse(key) - Date.parse(EPOCH)) / 864e5) + 1; }
 
+  /* Tries up to 2,000 seeded attempts. The test suite sweeps two years of dates and requires every
+     map to pass on the main filter; the documented fallback (par in range, stoneless ratio
+     ignored, flagged fallback:true) exists only so the game can never fail to load. */
   function build(seed, n, min, max, ratio) {
-    var last = null;
-    for (var attempt = 0; attempt < 500; attempt++) {
+    var backup = null;
+    for (var attempt = 0; attempt < 2000; attempt++) {
       var rng = mulberry32(hashStr(seed + ':' + attempt));
       var h = genHeights(rng, n, n), s = solve(h, n, n);
-      last = { attempt: attempt, w: n, h: n, heights: h,
-               par: s.par, pour: s.pour, stones: s.stones, bestNoStone: s.bestNoStone };
-      if (s.par >= min && s.par <= max && s.bestNoStone <= ratio * s.par) return last;
+      var map = { attempt: attempt, w: n, h: n, heights: h, fallback: false,
+                  par: s.par, pour: s.pour, stones: s.stones, bestNoStone: s.bestNoStone };
+      if (s.par >= min && s.par <= max) {
+        if (s.bestNoStone <= ratio * s.par) return map;
+        if (!backup) backup = map;
+      }
     }
-    return last;
+    if (!backup) throw new Error('Runnel: no playable map for ' + seed);
+    backup.fallback = true;
+    return backup;
   }
   /* The daily map. The seed format must never change, or past days change. */
   function makePuzzle(key) {

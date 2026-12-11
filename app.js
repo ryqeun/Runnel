@@ -24,12 +24,27 @@
     day.pours.forEach(function (x) { if (!b || x.c > b.c) b = x; });
     return b;
   }
+  function sameStones(a, b) { return a.length === b.length && a.every(function (x) { return b.indexOf(x) >= 0; }); }
   function runPour(p, s) {
     var r = R.simulate(P.heights, W, W, p, s);
     r.pour = p; r.stones = s.slice();
     return r;
   }
   function clearSel() { sel = -1; preview = null; }
+  /* Practice: the whole river. Relaxed daily play: only the first few squares, so a preview
+     guides beginners without letting anyone test every pour for free. Classic: none. */
+  var PEEK_SQUARES = 4;
+  function makePreview(i) {
+    if (!practice && !relaxed) return null;
+    var r = runPour(i, day.stones);
+    if (practice) return r;
+    var peek = new Uint8Array(W * W), n = 0;
+    for (var k = 0; k < r.steps.length && n < PEEK_SQUARES; k++) {
+      r.steps[k].forEach(function (x) { if (n < PEEK_SQUARES) { peek[x] = 1; n++; } });
+    }
+    r.peek = peek;
+    return r;
+  }
 
   function loadDaily() {
     practice = null;
@@ -57,8 +72,7 @@
     view = null; perfect = false; clearSel();
     if (day.pours.length) {
       var b = bestPour();
-      day.stones = b.s.slice();
-      view = runPour(b.p, b.s);
+      if (isDone() || sameStones(day.stones, b.s)) view = runPour(b.p, b.s);
     }
     buildBoard();
     render();
@@ -80,9 +94,9 @@
     b.className = 'cell' + (h <= 3 ? ' darkh' : '');
     b.style.setProperty('--c', 'var(--h' + h + ')');
     b.dataset.i = i;
-    b.setAttribute('role', 'gridcell');
-    b.innerHTML = '<span class="n">' + h + '</span><span class="b"></span><span class="w"></span><span class="s"></span>';
-    b.setAttribute('aria-label', 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + ', height ' + h);
+    b.innerHTML = '<span class="n">' + h + '</span><span class="b bu"></span><span class="b bd"></span><span class="b bl"></span><span class="b br"></span><span class="w"></span><span class="s"></span>';
+    b.dataset.label = 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + ', height ' + h;
+    b.setAttribute('aria-label', b.dataset.label);
     return b;
   }
   function buildBoard() {
@@ -90,12 +104,11 @@
     board.innerHTML = '';
     board.style.gridTemplateColumns = 'repeat(' + W + ', 1fr)';
     cells = [];
-    for (var i = 0; i < W * W; i++) { var c = makeCell(P.heights[i], i, W); board.appendChild(c); cells.push(c); }
-  }
-  function fromDir(i, parent, w) {
-    var p = parent[i];
-    if (p < 0) return '';
-    if (p === i - w) return 'u'; if (p === i + w) return 'd'; if (p === i - 1) return 'l'; return 'r';
+    for (var i = 0; i < W * W; i++) {
+      var c = makeCell(P.heights[i], i, W);
+      c.tabIndex = i === 0 ? 0 : -1;      // one tab stop; arrow keys move inside the map
+      board.appendChild(c); cells.push(c);
+    }
   }
   function paint(list, w, river, stones, shown, ghostStones) {
     for (var i = 0; i < list.length; i++) {
@@ -105,7 +118,14 @@
       c.classList.toggle('stone', stones.indexOf(i) >= 0);
       c.classList.toggle('ghost', !!ghostStones && stones.indexOf(i) >= 0);
       c.classList.toggle('sel', i === sel);
-      if (wet) c.dataset.from = fromDir(i, river.parent, w); else delete c.dataset.from;
+      var m = wet ? river.inc[i] : 0;
+      c.classList.toggle('iu', !!(m & 1)); c.classList.toggle('id', !!(m & 2));
+      c.classList.toggle('il', !!(m & 4)); c.classList.toggle('ir', !!(m & 8));
+      if (c.dataset.label) {
+        var st = c.classList.contains('stone') ? ', stone' : '';
+        var label = c.dataset.label + st + (wet ? ', water' : '') + (i === sel ? ', selected' : '');
+        if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
+      }
     }
   }
 
@@ -128,7 +148,7 @@
     board.classList.toggle('perfect', perfect);
     board.classList.toggle('previewing', !!preview && !perfect);
     if (perfect) paint(cells, W, runPour(P.pour, P.stones), P.stones, null, true);
-    else if (preview) paint(cells, W, preview, day.stones, null, false);
+    else if (preview) paint(cells, W, preview, day.stones, preview.peek, false);
     else if (!anim) paint(cells, W, view, view ? view.stones : day.stones, null, false);
 
     var chips = '', b = bestPour();
@@ -148,6 +168,7 @@
     if (!t) {
       if (perfect) t = 'The perfect river: ' + P.par + ' squares. Gold rings mark its stones.';
       else if (isDone()) t = 'Done for today. A new map arrives at midnight UTC.';
+      else if (preview && preview.peek) t = 'The water will start this way. Tap the square again to pour, or try another.';
       else if (preview) t = 'This river would be ' + preview.count + ' squares. Tap it again to pour, or try another square.';
       else if (sel >= 0) t = 'Tap the same square again to pour.';
       else if (mode === 'stone') t = day.stones.length < 2 ? 'Tap squares to place stones (optional). Tap a stone to pick it up.' : 'Stones are set. Now tap Pour.';
@@ -159,8 +180,10 @@
   /* Friendly, spoiler-free coaching after each pour. */
   function tipFor(r) {
     if (r.count >= P.par) return 'Perfect river!';
-    var noStones = R.simulate(P.heights, W, W, r.pour, []).count;
-    if (r.stones.length && noStones === r.count) return 'Tip: your stones weren’t in the water’s way. Put one on a square the river crosses.';
+    var plain = R.simulate(P.heights, W, W, r.pour, []);
+    var same = plain.count === r.count && plain.wet.every(function (v, k) { return v === r.wet[k]; });
+    if (r.stones.length && same) return 'Tip: your stones weren’t in the water’s way. Put one on a square the river crosses.';
+    if (r.stones.length && plain.count === r.count) return 'Tip: your stones moved the river but didn’t make it longer. Try blocking a different turn.';
     if (!r.stones.length) return 'Tip: try a stone on the river’s path. It bends the water somewhere new.';
     if (P.heights[r.pour] <= 5) return 'Tip: start higher. Water only runs downhill, so light, sandy squares give it room.';
     var next = R.nextRank(r.count, P.par);
@@ -207,7 +230,7 @@
     if (day.stones.indexOf(i) >= 0) { toast('That square has a stone. Pick another one.'); return; }
     if (sel === i) { pour(i); return; }
     sel = i;
-    preview = relaxed || practice ? runPour(i, day.stones) : null;
+    preview = makePreview(i);
     view = null; buzz(6); render();
   }
   function pour(i) {
@@ -246,7 +269,7 @@
     relaxed = s === 'relaxed';
     store.set('relaxed', relaxed);
     document.querySelectorAll('[data-style]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.style === s); });
-    if (sel >= 0) { preview = relaxed || practice ? runPour(sel, day.stones) : null; }
+    if (sel >= 0) preview = makePreview(sel);
     render();
   }
 
@@ -390,15 +413,42 @@
   document.querySelectorAll('dialog').forEach(function (d) {
     d.addEventListener('click', function (e) { if (e.target === d) closeDlg(d); });
   });
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && !practice && R.dateKeyUTC() !== key) loadDaily();
+  function checkNewDay() {
+    if (!practice && R.dateKeyUTC() !== key) {
+      ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
+      loadDaily();
+      toast('A new map is here.');
+    }
+  }
+  var midnightTimer = 0;
+  function armMidnight() {
+    clearTimeout(midnightTimer);
+    var ms = Date.parse(R.dateKeyUTC()) + 864e5 - Date.now() + 1500;
+    midnightTimer = setTimeout(function () { checkNewDay(); armMidnight(); }, Math.min(ms, 36e5));
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { checkNewDay(); armMidnight(); } });
+  window.addEventListener('focus', checkNewDay);
+  armMidnight();
+
+  /* Arrow keys move between squares (one tab stop for the whole map). */
+  $('board').addEventListener('keydown', function (e) {
+    var c = e.target.closest('.cell');
+    if (!c) return;
+    var i = +c.dataset.i, r = i / W | 0, col = i % W, j = i;
+    if (e.key === 'ArrowUp' && r > 0) j = i - W;
+    else if (e.key === 'ArrowDown' && r < W - 1) j = i + W;
+    else if (e.key === 'ArrowLeft' && col > 0) j = i - 1;
+    else if (e.key === 'ArrowRight' && col < W - 1) j = i + 1;
+    else return;
+    e.preventDefault();
+    c.tabIndex = -1; cells[j].tabIndex = 0; cells[j].focus();
   });
 
   // Heights are shown by default: the clearest way to read the map, and colour-blind friendly.
   if (store.get('nums', true)) { document.body.classList.add('nums'); $('btnNums').setAttribute('aria-pressed', 'true'); }
   loadDaily();
-  if (!store.get('seenHelp', false)) { store.set('seenHelp', true); openHelp(); }
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  if (!store.get('seenHelp', false)) { openHelp(); if ($('dlgHelp').open) store.set('seenHelp', true); }
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 })();

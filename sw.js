@@ -1,20 +1,40 @@
 // Offline cache. Bump VERSION on every release so players get the new files.
-const VERSION = 'runnel-v2';
-const FILES = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+const VERSION = 'runnel-v3';
+const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest'];
+const OPTIONAL = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then(async c => {
+    await c.addAll(SHELL);                                       // the game must be complete to install
+    await Promise.all(OPTIONAL.map(f => c.add(f).catch(() => {}))); // a missing icon never blocks install
+  }).then(() => self.skipWaiting()));
 });
+
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys()
+    .then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Network first (fresh code when online), cache as fallback (works offline).
+
+// Network first with a 4-second limit (fresh code when online), cache as fallback (works offline).
+// Only successful same-origin responses are cached.
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
-  e.respondWith(fetch(e.request).then(r => {
-    const copy = r.clone();
-    caches.open(VERSION).then(c => c.put(e.request, copy));
-    return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  e.respondWith((async () => {
+    try {
+      const res = await Promise.race([
+        fetch(req),
+        new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 4000))
+      ]);
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(VERSION).then(c => c.put(req, copy));
+      }
+      return res;
+    } catch (err) {
+      const hit = await caches.match(req, { ignoreSearch: true });
+      return hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error());
+    }
+  })());
 });

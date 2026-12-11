@@ -60,12 +60,12 @@ header { display: flex; align-items: center; gap: 8px; }
 .cell .w, .cell .b, .cell .s { position: absolute; display: none; pointer-events: none; }
 .cell .w { inset: 24%; border-radius: 42%; background: var(--water); z-index: 2; }
 .cell .b { background: var(--water); z-index: 1; }
-.cell.wet .w, .cell.wet .b { display: block; }
+.cell.wet .w, .cell.wet.iu .bu, .cell.wet.id .bd, .cell.wet.il .bl, .cell.wet.ir .br { display: block; }
 .cell.src .w { inset: 16%; border-radius: 50%; background: var(--water-deep); box-shadow: 0 0 0 3px var(--water); }
-.cell[data-from="u"] .b { left: 30%; right: 30%; top: calc(-1 * var(--gap) - 2px); height: calc(50% + var(--gap)); }
-.cell[data-from="d"] .b { left: 30%; right: 30%; bottom: calc(-1 * var(--gap) - 2px); height: calc(50% + var(--gap)); }
-.cell[data-from="l"] .b { top: 30%; bottom: 30%; left: calc(-1 * var(--gap) - 2px); width: calc(50% + var(--gap)); }
-.cell[data-from="r"] .b { top: 30%; bottom: 30%; right: calc(-1 * var(--gap) - 2px); width: calc(50% + var(--gap)); }
+.cell .bu { left: 30%; right: 30%; top: calc(-1 * var(--gap) - 2px); height: calc(50% + var(--gap)); }
+.cell .bd { left: 30%; right: 30%; bottom: calc(-1 * var(--gap) - 2px); height: calc(50% + var(--gap)); }
+.cell .bl { top: 30%; bottom: 30%; left: calc(-1 * var(--gap) - 2px); width: calc(50% + var(--gap)); }
+.cell .br { top: 30%; bottom: 30%; right: calc(-1 * var(--gap) - 2px); width: calc(50% + var(--gap)); }
 .cell.pop .w { animation: pop .22s ease-out; }
 @keyframes pop { from { transform: scale(.3); } to { transform: scale(1); } }
 .cell.stone .s {
