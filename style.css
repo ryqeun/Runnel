@@ -879,7 +879,6 @@ body.splashing { overflow: hidden; }
 #statsSpread h4 { margin: 14px 0 2px; font-size: 15px; }
 
 /* Calmer header: theme and numbers live in settings */
-#btnNums { display: none !important; }
 /* Results: the result and Share first, everything else folded */
 #dlgDone .shareblock { margin: 14px 0 6px; text-align: center; }
 #dlgDone .shareblock .countdown { margin-top: 10px; }
@@ -935,7 +934,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: max(min(100%, calc(100dvh - 330px)), min(100%, 290px)); } }   /* never so small that Pro squares get fiddly */
+@media (orientation: portrait) { .board { width: max(min(100%, calc(100dvh - 330px)), min(100%, 320px)); } }   /* never so small that Pro squares get fiddly */
 @media (orientation: portrait) and (min-width: 700px) { .board { width: min(100%, calc(100dvh - 430px)); } }
 /* Landscape phones: board on the left, controls on the right */
 @media (orientation: landscape) and (max-height: 540px) {
@@ -944,6 +943,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
   .app > .ctl-top { grid-column: 2; grid-row: 2; }
   .board { width: min(calc(100dvh - 32px), 58vw); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
   .ctl-bot { grid-column: 2; grid-row: 3; }
+  .ctl { display: flex; flex-direction: column; gap: 10px; min-width: 0; }   /* phones use display:contents; the landscape grid needs real boxes */
   .app > footer { grid-column: 2; }
 }
 .cell.spring .drip { inset: 26% 30% 22% !important; }
@@ -1090,3 +1090,6 @@ html.large .srow-t small, html.large .mrow-t small, html.large .small, html.larg
 .lbrow { min-height: 44px; }
 html.large .hint { font-size: 19px; } html.large .status, html.large .chip, html.large .legend { font-size: 18px; }
 .steps li.done { color: var(--water-deep); }
+:root[data-theme="dark"] .steps li.done { color: #8EC3F5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steps li.done { color: #8EC3F5; } }
+html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5px; } html.large .cta { font-size: 21px; }

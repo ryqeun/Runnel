@@ -41,7 +41,6 @@
     <img class="logo logo-l" src="icons/logo-light.png" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png" alt="" width="34" height="34">
     <h1 class="mark">RUNNEL</h1>
     <span class="num" id="num"></span>
-    <button class="icon" id="btnNums" aria-pressed="true" aria-label="Height numbers" title="Height numbers">123</button>
     <button class="icon" id="btnHelp" aria-label="How to play: watch or try the tutorial again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.9 6.6a4.2 4.2 0 0 1 8.3.9c0 2.7-4.2 3-4.2 5.7" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="17.3" r="1.95" fill="currentColor"/></svg></button>
     <button class="icon" id="btnMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </header>
@@ -130,7 +129,7 @@
     <li><b>Pour:</b> press the big blue <b>Pour</b> button.</li>
     <li><b>Win:</b> get water to every fire. You have 4 tries (3 on Pro).</li>
   </ol>
-  <p class="small"><b>Each day:</b> 3 levels. Beginner has 1 stone, Intermediate 2, Pro 3. Finish a level to open the next. Fewer tries puts you higher on the board.</p>
+  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels, each with more stones than the last. Finish a level to open the next. Fewer tries means a better score.</p>
   <p class="small"><b>Rocks</b> (Intermediate and Pro) are grey blocks: water can't go in and you can't move them. <b>Holes</b> (Pro) swallow the water: it stops there.</p>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
@@ -262,21 +261,21 @@
   <section class="mpanel" data-panel="settings" hidden>
     <h3 class="sgh">Sound and touch</h3>
     <div class="sgroup">
-      <div class="srow"><span class="srow-t"><span id="lbl-sound">Sound effects</span></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-sound" data-set="sound"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-music">Music</span><small id="desc-music">Soft water tones</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-music" aria-describedby="desc-music" data-set="music"><i></i></button></div>
-      <div class="srow" id="rowHaptics"><span class="srow-t"><span id="lbl-haptics">Vibration</span></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-haptics" data-set="haptics"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-sound">Sound effects</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-sound" data-set="sound"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-music">Music</span><small id="desc-music">Soft water tones</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-music" aria-describedby="desc-music" data-set="music"><i></i></button></div>
+      <div class="srow" id="rowHaptics"><span class="srow-t"><span id="lbl-haptics">Vibration</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-haptics" data-set="haptics"><i></i></button></div>
     </div>
     <h3 class="sgh">Display</h3>
     <div class="sgroup">
       <div class="srow col"><span class="srow-t" id="lbl-theme">Theme</span><div class="segs" role="group" aria-labelledby="lbl-theme"><button data-set="theme" data-val="auto" aria-pressed="false">Auto</button><button data-set="theme" data-val="light" aria-pressed="false">Light</button><button data-set="theme" data-val="dark" aria-pressed="false">Dark</button></div></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-nums">Height numbers</span><small id="numsNote">1 is low, 9 is high</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-nums" aria-describedby="numsNote" data-set="nums"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-nums">Height numbers</span><small id="numsNote">1 is low, 9 is high</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-nums" aria-describedby="numsNote" data-set="nums"><i></i></button></div>
       <div class="srow col"><span class="srow-t" id="lbl-anim">Water speed</span><div class="segs" role="group" aria-labelledby="lbl-anim"><button data-set="anim" data-val="normal" aria-pressed="false">Normal</button><button data-set="anim" data-val="fast" aria-pressed="false">Fast</button><button data-set="anim" data-val="off" aria-pressed="false">Instant</button></div></div>
     </div>
     <h3 class="sgh">Comfort</h3>
     <div class="sgroup">
-      <div class="srow"><span class="srow-t"><span id="lbl-large">Larger text</span></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-large" data-set="large"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-contrast">High contrast</span><small id="desc-contrast">Bold outlines, striped water</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-contrast" aria-describedby="desc-contrast" data-set="contrast"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, badge pop-ups or win chimes</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-large">Larger text</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-large" data-set="large"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-contrast">High contrast</span><small id="desc-contrast">Bold outlines, striped water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-contrast" aria-describedby="desc-contrast" data-set="contrast"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, badge pop-ups or win chimes</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
     </div>
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">

@@ -840,7 +840,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   function applySettings() {
     document.body.classList.toggle('nums', settings.nums || settings.contrast);
-    var numsOn = !!(settings.nums || settings.contrast); $('btnNums').setAttribute('aria-pressed', numsOn); $('btnNums').classList.toggle('off', !numsOn); $('btnNums').disabled = !!settings.contrast;
+    
     document.body.classList.toggle('hc', settings.contrast);
     document.documentElement.classList.toggle('large', !!settings.large);
     document.querySelectorAll('[data-set]').forEach(function (b) {
@@ -971,10 +971,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     closeDlg($('dlgMenu')); openDlg('dlgYday');
   }
   var toastTimer = 0;
+  /* Outside an open modal sheet, live text is silent to screen readers, so pop-ups live in the sheet on top. */
+  function topDialog() { var top = null; document.querySelectorAll('dialog[open]').forEach(function (d) { if (!top || (+d.dataset.openedAt || 0) >= (+top.dataset.openedAt || 0)) top = d; }); return top; }
+  function liveHost(el) { var host = topDialog() || document.body; if (el.parentNode !== host) { if (el.hidePopover) try { el.hidePopover(); } catch (e) {} host.appendChild(el); } }
   function toast(msg) {
     var t = $('toast');                      // a popover: it shows above open sheets, not behind them
-    var top = [].slice.call(document.querySelectorAll('dialog[open]')).pop();
-    if ((top || document.body) !== t.parentNode) { if (t.hidePopover) try { t.hidePopover(); } catch (e) {} (top || document.body).appendChild(t); }   // outside an open modal it would be silent
+    liveHost(t);
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
     t.textContent = '';
     setTimeout(function () { t.textContent = msg; }, 30);   // set after it is shown, so screen readers announce it
@@ -988,7 +990,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* ---------- dialogs ---------- */
   function openDlg(id) {
     var d = $(id), fresh = !d.open;
-    if (fresh) { try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
+    if (fresh) { d.dataset.openedAt = Date.now(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } }
     if (fresh) {                                   // re-rendering an open dialog keeps your place
       d.scrollTop = 0;
       var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
@@ -1004,7 +1006,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (!h.id) h.id = 'dlgh' + i; d.setAttribute('aria-labelledby', h.id);
   });
   function syncDlg() { document.body.classList.toggle('dlgopen', !!document.querySelector('dialog[open]')); }
-  document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(syncDlg, 0); }); });
+  document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () {
+    ['toast', 'topop'].forEach(function (id) { var el = $(id); if (el && d.contains(el)) { var on = el.matches && el.matches(':popover-open'); liveHost(el); if (on && el.showPopover) try { el.showPopover(); } catch (e) {} } });   // a closing sheet doesn't take the message with it
+    setTimeout(syncDlg, 0);
+  }); });
 
   var cdTimer = 0;
   function openDone() {
@@ -1107,7 +1112,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var gift = 2 * DIFF[diff].mult; store.set('xp', store.get('xp', 0) + gift);
     var have = store.get('badges', {});
     if (n >= 3 && !have.spreader) { have.spreader = key; store.set('badges', have); setTimeout(function () { badgeToast('spreader'); }, 1800); }
-    setTimeout(function () { toast('+' + gift + ' drops for sharing. Thanks for spreading Runnel!'); }, 900);
+    setTimeout(function () { toast('+' + gift + ' drops for sharing. Thanks for spreading Runnel!'); }, 2200);   // after "Copied" has been read
     render();
   }
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
@@ -1131,6 +1136,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function clock(ms) { var s = Math.max(1, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function share() {
+    markShared();                                  // the main Share button counts for the sharing reward too
     // Wordle-style: one square per try (green = every fire, yellow = some, black = none)
     var tot = 0, all = 0, lines = ORDER.map(function (d) {
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
@@ -1226,6 +1232,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   ];
   var demoTimer = 0;
   function openHelp() {
+    var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
+    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '. Finish a level to open the next. Fewer tries means a better score.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -1552,7 +1560,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (raw.indexOf('RUNNEL1:') !== 0) throw 0;
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
-      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|acct|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|trailSeen:[\d-]+|bonusN|pz:v3:[bip]?[\d-]+)$/;
+      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|acct|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|trailSeen:[\d-]+|bonusN|pz:v3:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
@@ -1828,6 +1836,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var it = popQ.shift(), el = $('topop');
     if (!it) { popBusy = false; return; }
     popBusy = true;
+    liveHost(el);
     $('topopTitle').textContent = it[0]; $('topopText').textContent = it[1]; $('topopIc').textContent = it[2];
     if (el.showPopover) { try { if (el.matches(':popover-open')) el.hidePopover(); el.showPopover(); } catch (e) {} }
     void el.offsetWidth; el.classList.add('on'); chime(true); buzz(20);
@@ -1877,9 +1886,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
     nbEl.hidden = !badgesHtml;
     nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
-    el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>\u00B7 Level ' + (z.lv + 1) + ', ' + z.name + '</small></div>' +   // one line: drops fill your level
+    var stk = lifeStats().streak;
+    el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>\u00B7 Level ' + (z.lv + 1) + ', ' + z.name + ' (' + z.into + '/' + z.need + ' to the next)' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : '') + '</small></div>' +   // one line: drops fill your level
       (up && first ? '<p class="levelup">Level up!' + (un.length ? ' New in your Collection: ' + un.join(', ') + '.' : '') + '</p>' : '');
-    setTimeout(function () { var f = $('lvlFill'); if (f) f.style.width = Math.round(z.into / z.need * 100) + '%'; }, 120);
     if (first) {
       markRewardsSeen(key);
       var ts = trailState(key);
@@ -2218,7 +2227,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters.'; return; } saveName(v); });
   $('nameAnon').addEventListener('click', function () { saveName(''); });
   $('lwRules').addEventListener('click', function () { closeDlg($('dlgLearn')); openHelp(); });
-  $('btnNums').addEventListener('click', function () { setSetting('nums', !settings.nums); toast(settings.nums ? 'Height numbers on' : 'Height numbers off'); });
   $('howLink').addEventListener('click', openLearn);
   $('greetClose').addEventListener('click', function () { $('greet').hidden = true; });
   var installEvt = null;
