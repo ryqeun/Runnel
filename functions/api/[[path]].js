@@ -7,8 +7,11 @@ import R from '../../core.js';
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS players (uid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, name TEXT, name_lc TEXT UNIQUE, created INTEGER)',
   'CREATE TABLE IF NOT EXISTS scores (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, count INTEGER NOT NULL, pour INTEGER NOT NULL, stones TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
-  'CREATE INDEX IF NOT EXISTS scores_board ON scores (date, diff, count DESC, ts)'
+  'CREATE INDEX IF NOT EXISTS scores_board ON scores (date, diff, count DESC, ts)',
+  'CREATE TABLE IF NOT EXISTS tries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))'
 ];
+// The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
+const TRIES = { b: 4, i: 3, p: 3 }, PREV = { i: 'b', p: 'i' };
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
@@ -87,7 +90,17 @@ async function postScore(env, request, body) {
   const count = R.simulate(map.heights, map.w, map.w, pour, stones).count;
 
   let player = await auth(db, body.uid, body.token), fresh = null;
+  if (!player && PREV[diff]) return bad('Win the earlier map first.', 409);
   if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
+  const used = await db.prepare('SELECT n FROM tries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+  if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
+  if (PREV[diff]) {
+    const prevMap = await loadMap(env, request, date, PREV[diff]);
+    const prev = await db.prepare('SELECT count FROM scores WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
+    if (!prevMap || !prev || prev.count < R.winAt(prevMap.par)) return bad('Win the earlier map first.', 409);
+  }
+  await db.prepare('INSERT INTO tries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1')
+    .bind(date, diff, player.uid).run();
   await db.prepare(
     'INSERT INTO scores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +

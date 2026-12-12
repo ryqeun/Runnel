@@ -567,7 +567,7 @@
     var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0), pad = function (v) { return (v < 10 ? '0' : '') + v; };
     var c = $('sdCount'); if (c) c.textContent = pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
   }
-  setInterval(tickSide, 1000);
+  setInterval(tickSide, 1000); setTimeout(tickSide, 0);
   window.addEventListener('resize', function () { renderSide(); sizeBoard(); });
   /* Bigger maps (desktop) get bigger numbers and arrows */
   function sizeBoard() {
@@ -1790,7 +1790,7 @@
   var learn = null;
   /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
   var CARDS = [
-    { t: 'Water rolls downhill', say: 'The numbers are heights: 9 is a hill, 1 is a valley. Watch the water start at 7 and always roll to the lowest square next to it.', stones: [], river: true, arrows: false },
+    { t: 'Water rolls downhill', say: 'The numbers are heights: 9 is a hill, 1 is a valley. Watch the water start at 7 and roll to the lowest square next to it. It can cross flat ground, but never goes uphill.', stones: [], river: true, arrows: false },
     { t: 'Arrows show where it goes', say: 'On your first few tries, little arrows point where water would roll. Follow them, then try without!', stones: [], river: false, arrows: true },
     { t: 'A stone blocks the way', say: 'Watch: a stone lands on the 3. The water can\u2019t go there, so it snakes the long way round: 4 squares become 9!', stones: [1], river: true, arrows: false },
     { t: 'Make it long', say: 'You pick the start and up to 2 stones. Every wet square is 1 point. Wet enough squares to win; the longest river tops the day!', stones: [1], river: true, arrows: false, big: true, count: true },
