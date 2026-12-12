@@ -152,7 +152,7 @@
     if (rush) stopRush();
     practice = null;
     key = todayKey();
-    if (!keep) { diff = trailState(key).at; settings.nums = store.get('nums:' + diff, true); applySettings(); }
+    if (!keep) { diff = trailState(key).at; settings.nums = numsPref(); applySettings(); }
     if (!mapOpen(diff, key)) diff = trailState(key).at;
     P = puzzleFor(key);
     W = P.w;
@@ -276,7 +276,6 @@
   function render() {
     if (IOS) setTimeout(iosHapticsOn, 0);
     // Map 1 is the learning map: a faint preview shows where the water will go as you move stones
-    if (false) { preview = runPour(P.spring, day.stones); preview.peek = null; preview.live = 1; }
     else if (preview && preview.live) preview = null;
     $('num').textContent = (practice ? (practice.rush ? 'Rush' : 'Practice') : '#' + P.number) + (dev ? ' \u00B7 test' : '');
     $('sdRush').textContent = rush ? 'Restart Rush' : 'Play Rush';
@@ -389,7 +388,7 @@
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (preview && preview.live) t = 'Your first day: the pale water shows where it will go. From tomorrow you plan it yourself.';
-      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest square next to it. Plan your stones, then Pour.' : 'A stone sends the water to the next lowest square. Plan it, then Pour.');
+      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest square next to it. Plan your stones, then Pour.' : 'Tap a square to put a stone there, then press Pour. A stone sends the water to the next lowest square.');
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'Press Pour! Tap a stone to pick it up.';
     }
@@ -725,7 +724,7 @@
       if (practice && practice.rush) { rushScored(r); return; }
       if (!practice) {
         var nb = checkBadges({ pour: r, first: day.pours.length === 1 });
-        if (nb.length === 1) setTimeout(function () { badgeToast(nb[0]); }, 1300);
+        if (nb.length) day.newBadges = (day.newBadges || []).concat(nb);   // shown with the map's results, not lost
       }
       if (isDone() && !practice) awardDay();
       var newBest = prevBest >= 0 && r.count > prevBest, need = winNeed(P.par), g = R.grade(r.count, P.par);
@@ -759,7 +758,9 @@
     animate(view);
   }
 
-  var settings = { sound: store.get('sound', true), haptics: store.get('haptics', true), nums: store.get('nums:' + diff, true), anim: store.get('anim', 'normal'), contrast: store.get('contrast', false), arrows: store.get('arrows', true), music: store.get('music', false) };
+  var settings = { sound: store.get('sound', true), haptics: store.get('haptics', true), nums: numsPref(), anim: store.get('anim', 'normal'), contrast: store.get('contrast', false), arrows: store.get('arrows', true), music: store.get('music', false) };
+  /* Height numbers: one choice for every level (it used to be saved per level). */
+  function numsPref() { var v = store.get('nums', null); return v === null ? store.get('nums:' + (typeof diff === 'string' ? diff : 'i'), true) : v; }
   var IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var canVibrate = typeof navigator.vibrate === 'function' || IOS;
   /* iPhone haptics: Safari has no vibrate(), but its native switch control taps the Taptic Engine.
@@ -778,26 +779,31 @@
     el.appendChild(lb);
   }
   function iosHapticsOn(root) { if (IOS) (root || document).querySelectorAll('.board .cell, #pourGo, .cta, #nextBox button').forEach(iosHaptic); }
-  settings.theme = store.get('theme', 'auto'); settings.calm = store.get('calm', false); settings.large = store.get('large', false);
+  function loadSettings() {
+    settings.sound = store.get('sound', true); settings.haptics = store.get('haptics', true); settings.nums = numsPref();
+    settings.anim = store.get('anim', 'normal'); settings.contrast = store.get('contrast', false); settings.arrows = store.get('arrows', true);
+    settings.music = store.get('music', false); settings.theme = store.get('theme', 'auto'); settings.calm = store.get('calm', false); settings.large = store.get('large', false);
+  }
+  loadSettings();
   function applyTheme() {
     var t = settings.theme, root = document.documentElement;
     if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); m.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#1E0F0C' : '#FFF4E6')); });
     var lbl = { auto: 'automatic', light: 'light', dark: 'dark' }[t];
-    $('btnTheme').setAttribute('aria-label', 'Theme: ' + lbl + '. Tap to change.');
-    $('btnTheme').dataset.mode = t;
+    var tb = $('btnTheme'); if (!tb) return;             // the header button is gone; Settings has the theme
+    tb.setAttribute('aria-label', 'Theme: ' + lbl + '. Tap to change.');
+    tb.dataset.mode = t;
     var icons = {
       auto: '<circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/>',
       light: '<circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2.1 2.1M14.3 14.3l2.1 2.1M3.6 16.4l2.1-2.1M14.3 5.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
       dark: '<path d="M15 12.5A7 7 0 0 1 7.5 3a7 7 0 1 0 7.5 9.5z" fill="currentColor"/>'
     };
-    $('btnTheme').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + icons[t] + '</svg>';
+    tb.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + icons[t] + '</svg>';
   }
   function setTheme(v) {
     settings.theme = v; store.set('theme', v); applyTheme(); applySettings();
   }
-  function cycleTheme() { setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[settings.theme]); }
   function buzz(ms) {   // phones can't feel pulses under ~20 ms, so taps get 25+ ms
     if (!settings.haptics || !navigator.vibrate) return;
     try { navigator.vibrate(typeof ms === 'number' ? Math.max(25, ms * 2) : ms); } catch (e) {}
@@ -838,7 +844,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     pour:  [.35, .05, 330, .04, .18, .3, 0, 1.4, 3, , , , , , , , .05, .6]        // the water setting off
   };
   function sfx(name) {
-    if (!settings.sound || settings.calm || document.hidden) return;
+    if (!settings.sound || document.hidden) return;
     try { zzfxCore.apply(null, SFX[name]); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
@@ -847,21 +853,21 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   function applySettings() {
     document.body.classList.toggle('nums', settings.nums || settings.contrast);
-    $('btnNums').setAttribute('aria-pressed', !!settings.nums); $('btnNums').classList.toggle('off', !settings.nums);
+    var numsOn = !!(settings.nums || settings.contrast); $('btnNums').setAttribute('aria-pressed', numsOn); $('btnNums').classList.toggle('off', !numsOn); $('btnNums').disabled = !!settings.contrast;
     document.body.classList.toggle('hc', settings.contrast);
     document.documentElement.classList.toggle('large', !!settings.large);
     document.querySelectorAll('[data-set]').forEach(function (b) {
       var k = b.dataset.set;
       if (b.dataset.val) { b.setAttribute('aria-pressed', String(settings[k] === b.dataset.val)); return; }
-      if (k === 'haptics' && !canVibrate) { b.disabled = true; b.setAttribute('aria-checked', 'false'); return; }
+      if (k === 'nums') { b.disabled = !!settings.contrast; b.setAttribute('aria-checked', String(!!(settings.nums || settings.contrast))); return; }
       b.setAttribute('aria-checked', String(!!settings[k]));
     });
-    var hn = $('hapticNote');
-    if (hn) { hn.hidden = canVibrate && !IOS; hn.textContent = !canVibrate ? 'Not available in this browser' : IOS ? 'iPhone: taps only (iOS 17.4 or newer)' : ''; }
+    var hr = $('rowHaptics'); if (hr) hr.hidden = !canVibrate;   // no vibration here: don't show a switch that can't work
+    var nn = $('numsNote'); if (nn) nn.textContent = settings.contrast ? 'Always on with High contrast' : '1 is low, 9 is high';
     if (settings.music && !musicTimer) startMusic();
     if (!settings.music) stopMusic();
   }
-  function setSetting(k, v) { settings[k] = v; store.set(k === 'nums' ? 'nums:' + diff : k, v); applySettings(); if (P) render(); }
+  function setSetting(k, v) { settings[k] = v; store.set(k, v); applySettings(); if (P) render(); }
 
   /* Days played across all levels: the friendly streak (any finished or attempted map counts). */
   function playedDays() {
@@ -980,8 +986,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var toastTimer = 0;
   function toast(msg) {
     var t = $('toast');                      // a popover: it shows above open sheets, not behind them
-    t.textContent = msg;
-    if (t.showPopover) try { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } catch (e) {}
+    if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
+    t.textContent = '';
+    setTimeout(function () { t.textContent = msg; }, 30);   // set after it is shown, so screen readers announce it
     requestAnimationFrame(function () { t.classList.add('on'); });
     clearTimeout(toastTimer); toastTimer = setTimeout(function () {
       t.classList.remove('on');
@@ -1064,7 +1071,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Look at another map of today's trail (behind the results, or from the trail sheet) */
   function viewMap(d) {
     pauseMapClock();
-    diff = d; settings.nums = store.get('nums:' + d, true); applySettings();
+    diff = d; settings.nums = numsPref(); applySettings();
     P = puzzleFor(key); W = P.w;
     day = store.get(dk(key), { pours: [], stones: [] });
     hintCells = []; perfectSol = null;
@@ -1175,7 +1182,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function renderDays() {
     var L = lifeStats(), today = todayKey(), cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    $('daysGrid').innerHTML = cell(L.total, L.total === 1 ? 'Day played' : 'Days played') + cell(L.streak, 'Current streak') + cell(L.best, 'Longest streak') + cell(store.get('rushBest', 0) || '\u2013', 'Best Rush score');
+    $('daysGrid').innerHTML = cell(L.total, L.total === 1 ? 'Day played' : 'Days played') + cell(L.streak, 'Current streak') + cell(L.best, 'Longest streak') + cell(Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length, 'Perfect days');
     // show only the weeks since you started (up to 4), so a new player doesn't see a big empty grid
     var since = L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) : 0, rows = Math.min(4, Math.max(1, Math.ceil((since + 1) / 7)));
     var html = '', start = dayStep(today, -(rows * 7 - 1));
@@ -1197,8 +1204,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     d.dataset.panel = name;
     var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
     if (name === 'stats') renderStats();
+    if (name === 'more') { var rb = store.get('rushBest', 0); $('rushNote').textContent = rb ? '90 seconds, one pour per map. Your best: ' + rb : '90 seconds, one pour per map'; }
     if (name === 'settings') { applySettings(); renderName(); }
-    if (name !== 'home') { try { $('menuBack').focus({ preventScroll: true }); } catch (e) {} }
+    if (name !== 'home') { try { $('menuTitle').focus({ preventScroll: true }); } catch (e) {} }
     else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
   var menuFrom = '';
@@ -1211,6 +1219,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     applySettings();
     var cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
     var sp = triesSpread(), won = sp.maps - sp.x;
+    var none = !sp.maps; $('statsEmpty').hidden = !none; $('statsTitle').hidden = none; $('statsGrid').hidden = none;   // nothing to show yet: one friendly line, not a wall of zeros
     $('statsGrid').innerHTML = cell(sp.maps, 'Maps finished') + cell(sp.maps ? Math.round(won / sp.maps * 100) + '%' : '\u2013', 'Every fire out') +
       cell(sp.maps ? Math.round(sp[1] / sp.maps * 100) + '%' : '\u2013', 'First-try wins') + cell(sp.x, 'Out of tries');
     $('statsSpread').innerHTML = spreadHtml() ? '<h4>Tries per map</h4>' + spreadHtml() : '';
@@ -1557,7 +1566,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       store.set('lastBackup', exportCode());               // recovery copy of what was here before
       Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && k !== 'runnel:v1:dev' && k !== 'runnel:v1:lastBackup') localStorage.removeItem(k); });
       keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
-      closeDlg($('dlgIO')); diff = store.get('diff', 'i'); settings.sound = store.get('sound', false); settings.haptics = store.get('haptics', true); settings.nums = store.get('nums:' + diff, true); settings.contrast = store.get('contrast', false); settings.music = store.get('music', false); settings.arrows = store.get('arrows', true); applyCosmetics();
+      closeDlg($('dlgIO')); diff = store.get('diff', 'i'); loadSettings(); applyTheme(); applyCosmetics();
       applySettings(); loadDaily(); toast('Progress restored.');
     } catch (e) { toast('That code didn’t work. Check it was copied whole.'); }
   }
@@ -1660,7 +1669,16 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     return '<b class="lbs">' + r.count + ' <small>' + (r.count === 1 ? 'fire' : 'fires') + (r.tries ? ' \u00B7 ' + r.tries + (r.tries === 1 ? ' try' : ' tries') : '') + '</small></b>';
   }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : 'Others see a nickname until you choose one'; $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
+  /* Same nickname the server gives a player with no name (functions/api aliasFor). */
+  var ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
+  var ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
+  function myAlias() {
+    var a = acct(); if (!a || !a.uid) return 'a nickname';
+    var h = 2166136261, u = String(a.uid);
+    for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0;
+    return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
+  }
+  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : 'You appear as ' + myAlias(); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name) {
     var a = acct() || {};
     $('nameErr').textContent = '';
@@ -1668,7 +1686,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (!j || !j.ok) { $('nameErr').textContent = (j && j.error) || 'Could not save. Try again.'; return; }
       store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name });
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }
-      closeDlg($('dlgName')); renderName(); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'You\u2019re anonymous on leaderboards.');
+      closeDlg($('dlgName')); renderName(); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Name removed. You\u2019re ' + myAlias() + ' on leaderboards.');
     }, function () { $('nameErr').textContent = 'Names work once the game is live on its website.'; });
   }
 
@@ -1677,7 +1695,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (!DIFF[d]) return;
     if (!mapOpen(d, todayKey())) { toast('Finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first.'); return; }
     diff = d; store.set('diff', d);
-    settings.nums = store.get('nums:' + d, true); applySettings();
+    settings.nums = numsPref(); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });
     loadDaily(true);
     if (announce) buzz(10);
@@ -1766,7 +1784,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function noteDna(k) { var d = store.get('dna', {}); if (!d[k]) { d[k] = key; store.set('dna', d); } }
   function checkBadges(ctx) {
     var have = store.get('badges', {}), got = [];
-    var give = function (id) { if (!have[id]) { have[id] = key; got.push(id); } };
+    var today = Object.keys(have).filter(function (id) { return have[id] === key; }).length;
+    var give = function (id) { if (!have[id] && today < 3) { have[id] = key; got.push(id); today++; } };   // at most 3 a day, so each one means something
     var dnaN = Object.keys(store.get('dna', {})).length;
     if (ctx.pour) give('first');
     if (ctx.pour && (ctx.pour.squares || 0) >= 30) give('long30');
@@ -1804,7 +1823,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function badgeName(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return { name: id, d: '' }; }
   function badgeToast() { return; }
-  function badgeToastOld(id) { var bd = badgeName(id); topPop('Badge: ' + bd.name, bd.d, '\u2605'); }
   var popQ = [], popBusy = false;
   function afterPops(cb) { var t = 0; (function wait() { if (popBusy && t < 8) { t++; setTimeout(wait, 200); } else cb(); })(); }
   function clearPops() { popQ.length = 0; var el = $('topop'); el.classList.remove('on'); if (el.hidePopover) try { el.hidePopover(); } catch (e) {} }
@@ -1837,7 +1855,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var xp0 = store.get('xp', 0), xp1 = xp0 + drops;
     store.set('xp', xp1);
     var nb = checkBadges({ done: true });
-    day.reward = { drops: drops, bonus: bonus, goal: goalDrops, hints: day.hints || 0, xp0: xp0, xp1: xp1, badges: nb, seen: false };
+    day.reward = { drops: drops, bonus: bonus, goal: goalDrops, hints: day.hints || 0, xp0: xp0, xp1: xp1, badges: (day.newBadges || []).concat(nb), seen: false };
     save();
   }
   function unlocksBetween(l0, l1) {
@@ -2177,6 +2195,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $(m[0]).addEventListener('click', function () { menuFrom = m[0]; menuPanel(m[1]); });
   });
   $('menuBack').addEventListener('click', function () { menuPanel('home'); });
+  document.querySelectorAll('.srow .srow-t').forEach(function (t) {
+    var sw = t.parentNode.querySelector('.switch');
+    if (sw) t.addEventListener('click', function () { if (!sw.disabled) sw.click(); });
+  });
+  $('dlgMenu').addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); e.stopPropagation(); menuPanel('home'); } });
   $('dlgMenu').addEventListener('cancel', function (e) { if ($('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); menuPanel('home'); } });
   $('menuHelp').addEventListener('click', function () { closeDlg($('dlgMenu')); if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnShare').addEventListener('click', function () { if (Date.now() - (window.__doneAt || 0) > 600) share(); });   // ignore a tap that only opened the results                 // one tap, like Wordle
@@ -2188,7 +2211,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
-  $('btnTheme').addEventListener('click', cycleTheme);
   ['menuRush', 'btnRush', 'sdRush', 'rushAgain'].forEach(function (id) { $(id).addEventListener('click', startRush); });
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
@@ -2334,7 +2356,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   applyCosmetics();
   applyTheme();
   var cameFromFriend = false; readChallenge = function () { return false; };
-  if (cameFromFriend) settings.nums = store.get('nums:' + diff, true);
+  if (cameFromFriend) settings.nums = numsPref();
   applySettings();
   $('devBar').addEventListener('click', function (e) {
     var b = e.target.closest('[data-dev]');
