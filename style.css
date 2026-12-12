@@ -136,7 +136,7 @@ header { display: flex; align-items: center; gap: 8px; }
   min-height: 42px; padding: 0 15px; border: 2px solid var(--line); border-radius: 21px; background: var(--card);
   font-weight: 600; font-size: 15px;
 }
-.chip.best { background: var(--water); color: #fff; }
+.chip.best { background: var(--water-deep); color: #fff; }
 .chip.ghostbtn[aria-pressed="true"] { background: var(--gold); color: #3A1A12; }
 
 /* Dialogs */
@@ -213,7 +213,7 @@ footer { text-align: center; font-size: 13px; color: var(--muted); }
 .rp-board { max-width: 250px; margin: 0 auto; }
 .rp-board .cell .n { display: none; }
 .rp-ctl { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 8px; }
-.rp-ctl button { width: 42px; height: 38px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 700; font-size: 17px; }
+.rp-ctl button { width: 44px; height: 44px; border: 2px solid var(--line); border-radius: 12px; background: var(--card); font-weight: 700; font-size: 17px; }
 .rp-ctl .rp-play { background: var(--water); color: #fff; }
 .rp-step { font-size: 13px; color: var(--muted); min-width: 120px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -399,7 +399,7 @@ footer:empty { display: none; }
 .vsres { color: var(--water); }
 /* Share sheet */
 .sharequick { display: flex; flex-direction: column; }
-.sharequick .cta { margin-top: 8px; font-size: 17px; }
+.sharequick .cta { margin-top: 8px; font-size: 19px; }
 .fmts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 10px; }
 .fmts .dbtn { min-height: 44px; }
 .fmts.lv { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four level tabs, two by two, so "Intermediate" fits on a phone */
@@ -894,7 +894,6 @@ body.splashing { overflow: hidden; }
 .lg.pit { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; opacity: .7; vertical-align: -1px; }
 /* Landscape phones: the map fits the screen height so Pour stays visible */
 @media (orientation: landscape) and (max-height: 540px) {
-  .board { width: min(100%, calc(100dvh - 205px)); margin-inline: auto; }
   header { padding-block: 4px; }
 }
 .splash { overflow-y: auto; }
@@ -941,16 +940,19 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 /* Landscape phones: board on the left, controls on the right */
 @media (orientation: landscape) and (max-height: 540px) {
   .app { display: grid; grid-template-columns: auto minmax(260px, 1fr); column-gap: 20px; align-items: start; max-width: 900px; }
-  .app > header, .app > .ctl:not(.ctl-bot) { grid-column: 1 / -1; }
-  .board { width: calc(100dvh - 145px); grid-column: 1; grid-row: span 2; }
-  .ctl-bot { grid-column: 2; }
+  .app > header { grid-column: 2; grid-row: 1; }
+  .app > .ctl-top { grid-column: 2; grid-row: 2; }
+  .board { width: min(calc(100dvh - 32px), 58vw); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
+  .ctl-bot { grid-column: 2; grid-row: 3; }
+  .app > footer { grid-column: 2; }
 }
 .cell.spring .drip { inset: 26% 30% 22% !important; }
 
 /* 200% text: the status row wraps instead of overlapping */
 .status { flex-wrap: wrap; row-gap: 6px; }
-.howlink { color: #1F65AE; }
-.dark .howlink { color: #8EC3F5; }
+.howlink { color: var(--water-deep); }
+:root[data-theme="dark"] .howlink { color: #8EC3F5; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .howlink { color: #8EC3F5; } }
 .cell .n { font-size: max(12px, min(3vw, 14px)); }
 .verdict { color: var(--ink); }
 /* A square next to your stone: its old arrow is gone, show a small "?" so you work out the new way */
@@ -1044,7 +1046,6 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
   border: 2px solid var(--line); box-sizing: border-box; transition: transform .18s cubic-bezier(.3,.8,.4,1.2); }
 .switch[aria-checked="true"] { background: var(--water); }
 .switch[aria-checked="true"] i { transform: translateX(22px); background: #fff; }
-.switch:disabled { opacity: .45; cursor: not-allowed; }
 .switch::after { content: ''; position: absolute; inset: -8px -4px; }   /* 48px tap area around a 32px switch */
 .hc .switch[aria-checked="true"] i::after { content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--line); }
 .segs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 2px solid var(--ctl, var(--line)); border-radius: 12px; overflow: hidden; }
@@ -1083,3 +1084,9 @@ html.large .srow-t small, html.large .mrow-t small, html.large .small, html.larg
 .toast[popover] { pointer-events: none; }
 :root[data-theme="dark"] { --bar: #6B4E44; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar: #6B4E44; } }
+/* Round 3: brighter dark-theme edges on the main screen too, bigger targets, larger text on the game screen */
+.icon, .levelchip, .diffopt, .seg, .tmap, #nameInput, .rp-ctl button { border-color: var(--ctl, var(--line)); }
+.switch i { border-color: var(--ctl, var(--line)); }
+.lbrow { min-height: 44px; }
+html.large .hint { font-size: 19px; } html.large .status, html.large .chip, html.large .legend { font-size: 18px; }
+.steps li.done { color: var(--water-deep); }
