@@ -200,6 +200,35 @@ t('from 2026-12-13 Maps 2 and 3 need a real reroute, and Map 1 resists guessing'
     });
   }
 });
+t('from PRO_FROM Pro is harder than Intermediate on every day, not just until 2027-01-31', () => {
+  ['2026-12-15', '2027-03-03', '2028-07-07'].forEach(k => {
+    const p = R.makeDaily(k, 'p'), i = R.makeDaily(k, 'i'), n = p.w, s = p.spring, fl = p.flowers;
+    assert.ok(p.stoneMax === 3 && fl.length === 4 && i.stoneMax === 2 && i.flowers.length === 3, 'more stones and fires ' + k);
+    const wins = R.riverSets(p.heights, n, s, 3).filter(st => R.wateredCount(R.simulate(p.heights, n, n, s, st), fl) === fl.length);
+    assert.ok(wins.length >= 1 && wins.length <= R.PRO.maxSol && wins.every(st => st.length === 3), 'one or two answers, all 3 stones ' + k);
+    assert.ok(!R.greedyWins(p.heights, n, s, fl, 3), 'blocking what you see must not win ' + k);
+    const bare = R.simulate(p.heights, n, n, s, []).wet;
+    assert.ok(!p.stones.every(c => bare[c]), 'needs a stone only the rerouted water reaches ' + k);
+  });
+  ['2027-03-03', '2028-07-07'].forEach(k => {
+    const i = R.makeDaily(k, 'i');
+    assert.ok(!R.greedyWins(i.heights, i.w, i.spring, i.flowers, 2), 'Intermediate stays anti-greedy after 2027-01-31 ' + k);
+  });
+  const before = R.makeDaily('2026-12-14', 'p');
+  assert.ok(before.stoneMax === 2 && before.flowers.length === 3, 'days before PRO_FROM keep their maps');
+});
+t('ready-made Pro maps match the generator (the server checks scores against the files)', () => {
+  ['2026-12-15', '2027-02-10', '2028-12-31'].forEach(k => {
+    const file = require('../maps/' + k.slice(0, 7) + '.json');
+    assert.deepStrictEqual(file[k].p, R.packMap(R.makeDaily(k, 'p')), k);
+  });
+});
+t('river sets are exactly the stone sets that change the water', () => {
+  const p = R.makeDaily('2026-12-20', 'i'), n = p.w, key = st => R.simulate(p.heights, n, n, p.spring, st).wet.join('');
+  const all = R.stoneSets(p.heights, n * n, p.spring, 2), rs = R.riverSets(p.heights, n, p.spring, 2);
+  const seen = new Set(rs.map(key));
+  all.forEach(st => assert.ok(seen.has(key(st)), 'every river reachable ' + st));
+});
 t('garden maps survive packing for the server', () => {
   const p = R.makeDaily('2026-12-20', 'p'), u = R.unpackMap(R.packMap(p));
   assert.strictEqual(u.spring, p.spring);

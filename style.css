@@ -286,6 +286,7 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .cell.glow { animation: glowcell 1.2s ease-in-out infinite; z-index: 2; outline: 3px solid var(--gold); outline-offset: -3px; }
 @keyframes glowcell { 50% { box-shadow: 0 0 0 4px var(--gold), inset 0 calc(-1 * var(--lift)) 0 rgba(58, 26, 18, .28); } }
 .learn-say { min-height: 66px; font-size: 16px; }
+.cell.lmark { z-index: 2; outline: 3px dashed var(--water); outline-offset: -3px; }   /* the square where the water splits */
 @media (prefers-reduced-motion: reduce) { .cell.glow { box-shadow: 0 0 0 4px var(--gold); } }
 
 /* Difficulty switcher */
@@ -411,6 +412,8 @@ footer:empty { display: none; }
 .sharequick .cta { margin-top: 8px; font-size: 17px; }
 .fmts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 10px; }
 .fmts .dbtn { min-height: 40px; }
+.fmts.lv { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four level tabs, two by two, so "Intermediate" fits on a phone */
+.fmts.lv .dbtn:nth-child(2) { border-right: 0; } .fmts.lv .dbtn:nth-child(-n+2) { border-bottom: 2px solid var(--line); }
 
 /* Clear "what to tap" cues for the first few days */
 .board.cue { animation: cue 2s ease-in-out infinite; }

@@ -8,13 +8,13 @@ For how and why things were built, see `docs/PROCESS.md`. For status and next st
 | File | Size | Purpose |
 |---|---|---|
 | `404.html` | 0.6 KB | Not-found page. |
-| `README.md` | 2.3 KB | Project overview, rules and how it is built. |
+| `README.md` | 2.4 KB | Project overview, rules and how it is built. |
 | `_headers` | 0.3 KB | Static response headers (caching). |
-| `app.js` | 153.4 KB | The game app: rendering, input, pouring, trail, results, sharing, stats, settings, sound, haptics, Rush, practice, tutorial, leaderboard UI. |
-| `core.js` | 27.6 KB | Shared engine (browser, server, tests, worker): water simulation, map generator, scoring, packing. |
-| `docs/HANDOFF.md` | 3.6 KB | Documentation. |
+| `app.js` | 155.3 KB | The game app: rendering, input, pouring, trail, results, sharing, stats, settings, sound, haptics, Rush, practice, tutorial, leaderboard UI. |
+| `core.js` | 28.9 KB | Shared engine (browser, server, tests, worker): water simulation, map generator, scoring, packing. |
+| `docs/HANDOFF.md` | 4.3 KB | Documentation. |
 | `docs/PROCESS.md` | 18.2 KB | Documentation. |
-| `docs/REFERENCE.md` | 47.6 KB | Documentation. |
+| `docs/REFERENCE.md` | 49.1 KB | Documentation. |
 | `fonts/OFL-LICENSE.txt` | 4.3 KB | Licence for the Fredoka font (SIL Open Font License). |
 | `fonts/fredoka.woff2` | 29.0 KB | Self-hosted font file. |
 | `functions/api/[[path]].js` | 11.4 KB | Leaderboard API (D1): players, scores, tries, names, boards. |
@@ -30,11 +30,11 @@ For how and why things were built, see `docs/PROCESS.md`. For status and next st
 | `manifest.webmanifest` | 0.8 KB | PWA manifest (name, icons, colours, standalone). |
 | `maps/2026-12.json` | 13.9 KB | Ready-made daily maps for one month. |
 | `og.png` | 206.8 KB | Social share preview image. |
-| `style.css` | 74.9 KB | All styles, themes (light/dark/high contrast), layouts for phone/tablet/landscape/desktop. |
+| `style.css` | 75.2 KB | All styles, themes (light/dark/high contrast), layouts for phone/tablet/landscape/desktop. |
 | `sw.js` | 1.9 KB | Service worker: offline cache, network-first with timeout. VERSION must be bumped every release. |
 | `tests/api.test.mjs` | 7.3 KB | API tests against the local dev server. |
-| `tests/core.test.js` | 13.2 KB | Engine tests (node). |
-| `tools/build-maps.js` | 1.0 KB | Pre-builds daily maps into maps/YYYY-MM.json (run per month range). |
+| `tests/core.test.js` | 15.2 KB | Engine tests (node). |
+| `tools/build-maps.js` | 1.4 KB | Pre-builds daily maps into maps/YYYY-MM.json (run per month range). |
 | `tools/dev/devserver.mjs` | 1.8 KB | Local test tool (see PROCESS.md). |
 | `tools/dev/g_first.py` | 0.9 KB | Local test tool (see PROCESS.md). |
 | `tools/dev/g_hide.py` | 1.8 KB | Local test tool (see PROCESS.md). |
@@ -376,12 +376,9 @@ Total elements with an id: 205.
 
 ```js
 var DIFF = {
-    b: { name: 'Map 1', lvl: 'Easy', pours: 4, preview: 'none', arrows: true, hints: 1, mult: 1,
-         blurb: 'Easy: 2 fires, 1 stone, 4 tries' },
-    i: { name: 'Map 2', lvl: 'Medium', pours: 4, preview: 'none', arrows: false, hints: 1, mult: 2,
-         blurb: 'Medium: no arrows. 3 fires, 2 stones, rocks, 4 tries' },
-    p: { name: 'Map 3', lvl: 'Hard', pours: 3, preview: 'none', arrows: false, hints: 1, mult: 3,
-         blurb: 'Hard: no arrows. 3 fires, 2 stones, holes, 3 tries' }
+    b: { name: 'Beginner', lvl: 'Beginner', pours: 4, preview: 'none', arrows: true, hints: 1, mult: 1, extra: '' },
+    i: { name: 'Intermediate', lvl: 'Intermediate', pours: 4, preview: 'none', arrows: false, hints: 1, mult: 2, extra: ', rocks' },
+    p: { name: 'Pro', lvl: 'Pro', pours: 3, preview: 'none', arrows: false, hints: 1, mult: 3, extra: ', rocks and holes' }
   }
 ```
 
@@ -428,10 +425,12 @@ var DEMOS = [
 
 ```js
 var LEARN_STEPS = [
-    { target: 0, say: 'This is Drip, a water drop. Press Pour (or tap Drip) to let the water roll.' },
-    { target: 1, say: 'Follow the arrows: the water went right, away from the fire at the bottom. Tap the glowing square to put a stone there.' },
-    { target: 0, say: 'The stone blocks that way. Press Pour again.' },
-    { target: -1, say: 'Both fires are out! That\u2019s the whole game. Tap Continue.' }
+    { map: LEARN, target: 0, say: 'This is Drip, a water drop. Press Pour (or tap Drip) to let the water roll.' },
+    { map: LEARN, target: 1, say: 'Follow the arrows: the water went right, away from the fire at the bottom. Tap the glowing square to put a stone there.' },
+    { map: LEARN, target: 0, say: 'The stone blocks that way. Press Pour again.' },
+    { map: LEARN, target: -1, say: 'Both fires are out! One more thing to know.' },
+    { map: LEARN_SPLIT, target: 1, mark: 4, say: 'Water splits too. The square with two arrows has an equally low square on each side, so the water goes both ways. Press Pour.' },
+    { map: LEARN_SPLIT, target: -1, say: 'One pour, two fires! When two squares next to the water are equally low, it splits. That\u2019s the whole game. Tap Continue.' }
   ]
 ```
 
@@ -463,16 +462,16 @@ var CARDS = [
 | `streak7` | Week of water | A 7-day streak |  |
 | `dna3` | Shape spotter | Make 3 different water shapes | yes |
 | `dna6` | Explorer | Make all 6 water shapes | yes |
-| `pro` | Trail blazer | Reach Map 3 |  |
-| `prodelta` | Summit | Put out every fire on Map 3 |  |
-| `nohint` | On my own | Win Map 1 without hints |  |
+| `pro` | Trail blazer | Reach Pro |  |
+| `prodelta` | Summit | Put out every fire on Pro |  |
+| `nohint` | On my own | Win Beginner without hints |  |
 | `bonus3` | Bonus hunter | Complete 3 daily bonus goals | yes |
 | `friend` | Rival | Beat a friend’s challenge score |  |
 | `win1` | First win | Win a daily map |  |
 | `win7` | Seven wins | Win 7 daily maps |  |
 | `gradeA` | Straight A |  | yes |
 | `sinkpro` | Into the deep | Send water into a hole |  |
-| `rocks` | Around the rocks | Win Map 2 or Map 3 |  |
+| `rocks` | Around the rocks | Win Intermediate or Pro |  |
 | `long30` | Long haul | Wet 30+ squares in one pour |  |
 | `early` | Early riser | Finish a map before 8 in the morning |  |
 | `night` | Night owl | Finish a map after 10 at night |  |
@@ -574,193 +573,196 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 
 | Line | Function | Note (comment above it) |
 |---|---|---|
-| 34 | `dk(k, d)` | garden days (older river days used day:) |
-| 35 | `hk(d)` |  |
-| 38 | `trainingLeft()` |  |
-| 39 | `training()` |  |
-| 45 | `todayKey()` |  |
-| 46 | `unlockDev()` |  |
-| 57 | `renderDev()` |  |
-| 63 | `devAction(a)` |  |
-| 83 | `mapInfo(d, k)` |  |
-| 90 | `mapOpen(d, k)` | finished (won or out of tries) opens the next |
-| 91 | `trailState(k)` |  |
-| 99 | `nextMap()` |  |
-| 100 | `moveOn()` |  |
-| 107 | `winNeed(par)` | win = water every fire |
-| 108 | `stoneMax()` |  |
-| 109 | `maxPours()` |  |
-| 110 | `isDone()` |  |
-| 114 | `bestPour()` |  |
-| 119 | `sameStones(a, b)` |  |
-| 120 | `runPour(p, s)` |  |
-| 126 | `clearSel()` |  |
-| 130 | `makePreview(i)` |  |
-| 144 | `startMapClock()` |  |
-| 145 | `pauseMapClock()` |  |
-| 147 | `loadDaily(keep)` |  |
-| 163 | `loadPractice(want)` |  |
-| 175 | `startBoard()` |  |
-| 189 | `save()` |  |
-| 206 | `makeCell(h, i, w, feat, garden)` |  |
-| 222 | `buildBoard()` |  |
-| 236 | `paint(list, w, river, stones, shown, ghostStones, dirs)` |  |
-| 271 | `firstDay()` |  |
-| 273 | `render()` |  |
-| 379 | `hint(msg)` |  |
-| 399 | `bump(el)` |  |
-| 403 | `lensFor(i)` |  |
-| 415 | `tipFor(r)` | Friendly, spoiler-free coaching after each pour. |
-| 427 | `animate(river, done)` | ---------- animation ---------- |
-| 435 | `tick()` |  |
-| 453 | `stopAnim()` |  |
-| 454 | `finishAnim()` |  |
-| 468 | `splash(cell)` | ---------- Fun: splashes, Drip's mood ---------- |
-| 479 | `renderMood()` | Drip (the water drop at the start) smiles when your river wins and beams when it's perfect |
-| 489 | `startRush()` |  |
-| 506 | `rushMap()` |  |
-| 514 | `rushTick()` |  |
-| 523 | `rushScored(r)` |  |
-| 541 | `countUp(el, to)` |  |
-| 545 | `floatText(t, cls)` |  |
-| 549 | `stopRush()` |  |
-| 553 | `endRush()` |  |
-| 576 | `renderSide()` |  |
-| 595 | `loadSideBoard(lvl)` |  |
-| 605 | `tickSide()` |  |
-| 613 | `sizeBoard()` | Bigger maps (desktop) get bigger numbers and arrows |
-| 620 | `onCell(i)` | ---------- input ---------- |
-| 639 | `fogOn()` |  |
-| 640 | `fogSeed(str)` |  |
-| 641 | `revealed()` |  |
-| 660 | `paintFog()` |  |
-| 679 | `fogPct()` |  |
-| 681 | `paintPast()` | Earlier pours stay on the map as faint trails, with a numbered drop where each one started |
-| 694 | `isRock(i)` |  |
-| 696 | `pushStones()` |  |
-| 697 | `undoStones()` |  |
-| 698 | `resetStones()` |  |
-| 699 | `placeStone(i, from)` |  |
-| 706 | `pour(i)` |  |
-| 753 | `replay(n)` |  |
-| 768 | `iosHaptic(el)` | iPhone haptics: Safari has no vibrate(), but its native switch control taps the Taptic Engine. A hidden <label><input type=checkbox switch>… |
-| 780 | `iosHapticsOn(root)` |  |
-| 782 | `applyTheme()` |  |
-| 797 | `cycleTheme()` |  |
-| 802 | `buzz(ms)` | phones can't feel pulses under ~20 ms, so taps get 25+ ms |
-| 809 | `tone(freq, start, dur, vol, soft)` |  |
-| 822 | `audioCtx()` | Sound effects: ZzFX micro synth by Frank Force (MIT, github.com/KilledByAPixel/ZzFX), sharing our one AudioContext. |
-| 841 | `sfx(name)` |  |
-| 845 | `drip(k, n)` |  |
-| 846 | `chime(quiet)` |  |
-| 847 | `thock()` |  |
-| 849 | `applySettings()` |  |
-| 867 | `setSetting(k, v)` |  |
-| 870 | `playedDays()` | Days played across all levels: the friendly streak (any finished or attempted map counts). |
-| 876 | `dayStep(k, n)` |  |
-| 877 | `lifeStats()` |  |
-| 885 | `stats()` |  |
-| 900 | `renderFoot()` |  |
-| 918 | `cellAt(x, y)` |  |
-| 923 | `canEdit()` |  |
-| 950 | `endDrag(commit)` |  |
-| 970 | `openYesterday()` |  |
-| 984 | `toast(msg)` |  |
-| 991 | `openDlg(id)` | ---------- dialogs ---------- |
-| 1003 | `closeDlg(d)` |  |
-| 1004 | `syncDlg()` |  |
-| 1008 | `openDone()` |  |
-| 1064 | `viewMap(d)` | Look at another map of today's trail (behind the results, or from the trail sheet) |
-| 1076 | `wayThumb(x)` |  |
-| 1084 | `showBestWays(b, won)` |  |
-| 1102 | `markShared()` | Sharing is rewarded once a day (small, never pushy). |
-| 1113 | `manualCopy(text)` |  |
-| 1119 | `shareText(text)` |  |
-| 1128 | `shareChallenge()` |  |
-| 1131 | `clock(ms)` |  |
-| 1132 | `share()` |  |
-| 1152 | `triesSpread()` | Wordle-style record: how many tries each finished map took (1, 2, 3, 4, or out of tries). |
-| 1167 | `spreadHtml(mark)` |  |
-| 1175 | `renderDays()` |  |
-| 1189 | `openMenu()` |  |
-| 1209 | `openHelp()` |  |
-| 1242 | `emblem(key)` |  |
-| 1247 | `mountReplay(el, puz, pour)` | ---------- Flow Replay: play, pause and step through any river ---------- |
-| 1259 | `show()` |  |
-| 1266 | `stop()` |  |
-| 1267 | `play()` |  |
-| 1287 | `drawPostcard(full)` |  |
-| 1365 | `drawLogo(g, x, y, s, frame)` | The Runnel logo, drawn for pictures: tile frame, 3x3 map, river |
-| 1375 | `shaped(cv, fmt)` | Picture shapes: Post (4:5), Square (1:1) and Story (9:16), all built from the same card. |
-| 1388 | `vsLine()` |  |
-| 1389 | `openPostcard()` |  |
-| 1401 | `sharePostcard()` |  |
-| 1418 | `savePacked(k, d, m)` | Daily maps come ready-made from maps/YYYY-MM.json (the same files the leaderboard checks against). If that download fails, a background wor… |
-| 1422 | `missingMaps(k)` |  |
-| 1423 | `ensureMaps(k, done)` |  |
-| 1444 | `puzzleFor(k, d)` |  |
-| 1458 | `fingerprint(k, rec)` |  |
-| 1468 | `openAtlas(shift)` |  |
-| 1489 | `openDay(k)` |  |
-| 1500 | `exportCode()` | ---------- Export / restore progress (a copyable code) ---------- |
-| 1505 | `doExport()` |  |
-| 1512 | `doRestorePrompt()` |  |
-| 1518 | `ioGo()` |  |
-| 1545 | `bonusFor()` |  |
-| 1546 | `bonusForOld()` |  |
-| 1558 | `readChallenge()` |  |
-| 1568 | `vsScore()` |  |
-| 1569 | `renderVs()` |  |
-| 1574 | `challengeUrl()` |  |
-| 1580 | `acct()` |  |
-| 1581 | `api(path, body)` |  |
-| 1587 | `submitScore(r)` |  |
-| 1592 | `doneLeaderboard()` |  |
-| 1606 | `openBoard(d)` |  |
-| 1611 | `loadBoard()` |  |
-| 1635 | `esc(t)` |  |
-| 1636 | `renderName()` |  |
-| 1637 | `saveName(name)` |  |
-| 1649 | `setDiff(d, announce)` | ---------- Difficulty ---------- |
-| 1660 | `useHint()` | ---------- Hints (Beginner): first the best place to pour, then a helpful stone ---------- |
-| 1682 | `renderKeepHint()` |  |
-| 1687 | `levelOf(xp)` |  |
-| 1739 | `noteDna(k)` |  |
-| 1740 | `checkBadges(ctx)` |  |
-| 1778 | `badgeName(id)` |  |
-| 1779 | `badgeToast()` |  |
-| 1780 | `badgeToastOld(id)` |  |
-| 1782 | `afterPops(cb)` |  |
-| 1783 | `clearPops()` |  |
-| 1784 | `topPop(title, text, icon)` |  |
-| 1789 | `nextPop()` |  |
-| 1798 | `awardDay()` |  |
-| 1816 | `unlocksBetween(l0, l1)` |  |
-| 1821 | `trailReward(k)` |  |
-| 1831 | `markRewardsSeen(k)` |  |
-| 1832 | `showReward()` |  |
-| 1852 | `confetti(gold)` |  |
-| 1878 | `applyCosmetics()` |  |
-| 1883 | `unlocked(u)` |  |
-| 1887 | `levelBox()` |  |
-| 1893 | `openCollection()` |  |
-| 1917 | `startMusic()` |  |
-| 1927 | `stopMusic()` |  |
-| 1942 | `learnPanel(id)` |  |
-| 1954 | `miniBoard(el, stones, river, arrows, animate, opt)` | Draws a tiny map; with animate, the stone drops in first, then the water rolls square by square, then it loops. |
-| 2001 | `showCard()` |  |
-| 2011 | `openLearn()` |  |
-| 2018 | `startTry()` |  |
-| 2033 | `learnShow(river, shown)` |  |
-| 2043 | `learnTap(i)` |  |
-| 2226 | `checkNewDay()` |  |
-| 2234 | `armMidnight()` |  |
-| 2240 | `hushAudio()` | Leaving the app (other tab, home screen, lock screen) silences everything at once; coming back restores music if it was on. |
-| 2241 | `wakeAudio()` |  |
-| 2290 | `startApp()` |  |
-| 2294 | `showSplash()` | Start screen for returning players: today at a glance and one big button |
-| 2321 | `hideSplash(then)` |  |
-| 2327 | `cascade()` | The map's squares arrive in a quick wave |
+| 31 | `blurb(d)` | What a level holds today, read from today's map (Pro got 3 stones and 4 fires from R.PRO_FROM). |
+| 37 | `dk(k, d)` | garden days (older river days used day:) |
+| 38 | `hk(d)` |  |
+| 41 | `trainingLeft()` |  |
+| 42 | `training()` |  |
+| 48 | `todayKey()` |  |
+| 49 | `unlockDev()` |  |
+| 60 | `renderDev()` |  |
+| 66 | `devAction(a)` |  |
+| 86 | `mapInfo(d, k)` |  |
+| 93 | `mapOpen(d, k)` | finished (won or out of tries) opens the next |
+| 94 | `trailState(k)` |  |
+| 102 | `nextMap()` |  |
+| 103 | `moveOn()` |  |
+| 110 | `winNeed(par)` | win = water every fire |
+| 111 | `stoneMax()` |  |
+| 112 | `maxPours()` |  |
+| 113 | `isDone()` |  |
+| 117 | `bestPour()` |  |
+| 122 | `sameStones(a, b)` |  |
+| 123 | `runPour(p, s)` |  |
+| 129 | `clearSel()` |  |
+| 133 | `makePreview(i)` |  |
+| 147 | `startMapClock()` |  |
+| 148 | `pauseMapClock()` |  |
+| 150 | `loadDaily(keep)` |  |
+| 166 | `loadPractice(want)` |  |
+| 178 | `startBoard()` |  |
+| 192 | `save()` |  |
+| 209 | `makeCell(h, i, w, feat, garden)` |  |
+| 225 | `buildBoard()` |  |
+| 239 | `paint(list, w, river, stones, shown, ghostStones, dirs)` |  |
+| 274 | `firstDay()` |  |
+| 276 | `render()` |  |
+| 382 | `hint(msg)` |  |
+| 402 | `bump(el)` |  |
+| 406 | `lensFor(i)` |  |
+| 418 | `tipFor(r)` | Friendly, spoiler-free coaching after each pour. |
+| 430 | `animate(river, done)` | ---------- animation ---------- |
+| 438 | `tick()` |  |
+| 456 | `stopAnim()` |  |
+| 457 | `finishAnim()` |  |
+| 471 | `splash(cell)` | ---------- Fun: splashes, Drip's mood ---------- |
+| 482 | `renderMood()` | Drip (the water drop at the start) smiles when your river wins and beams when it's perfect |
+| 492 | `startRush()` |  |
+| 509 | `rushMap()` |  |
+| 517 | `rushTick()` |  |
+| 526 | `rushScored(r)` |  |
+| 544 | `countUp(el, to)` |  |
+| 548 | `floatText(t, cls)` |  |
+| 552 | `stopRush()` |  |
+| 556 | `endRush()` |  |
+| 579 | `renderSide()` |  |
+| 598 | `loadSideBoard(lvl)` |  |
+| 608 | `tickSide()` |  |
+| 616 | `sizeBoard()` | Bigger maps (desktop) get bigger numbers and arrows |
+| 623 | `onCell(i)` | ---------- input ---------- |
+| 642 | `fogOn()` |  |
+| 643 | `fogSeed(str)` |  |
+| 644 | `revealed()` |  |
+| 663 | `paintFog()` |  |
+| 682 | `fogPct()` |  |
+| 684 | `paintPast()` | Earlier pours stay on the map as faint trails, with a numbered drop where each one started |
+| 697 | `isRock(i)` |  |
+| 699 | `pushStones()` |  |
+| 700 | `undoStones()` |  |
+| 701 | `resetStones()` |  |
+| 702 | `placeStone(i, from)` |  |
+| 709 | `pour(i)` |  |
+| 756 | `replay(n)` |  |
+| 771 | `iosHaptic(el)` | iPhone haptics: Safari has no vibrate(), but its native switch control taps the Taptic Engine. A hidden <label><input type=checkbox switch>… |
+| 783 | `iosHapticsOn(root)` |  |
+| 785 | `applyTheme()` |  |
+| 800 | `cycleTheme()` |  |
+| 805 | `buzz(ms)` | phones can't feel pulses under ~20 ms, so taps get 25+ ms |
+| 812 | `tone(freq, start, dur, vol, soft)` |  |
+| 825 | `audioCtx()` | Sound effects: ZzFX micro synth by Frank Force (MIT, github.com/KilledByAPixel/ZzFX), sharing our one AudioContext. |
+| 844 | `sfx(name)` |  |
+| 848 | `drip(k, n)` |  |
+| 849 | `chime(quiet)` |  |
+| 850 | `thock()` |  |
+| 852 | `applySettings()` |  |
+| 870 | `setSetting(k, v)` |  |
+| 873 | `playedDays()` | Days played across all levels: the friendly streak (any finished or attempted map counts). |
+| 879 | `dayStep(k, n)` |  |
+| 880 | `lifeStats()` |  |
+| 888 | `stats()` |  |
+| 903 | `renderFoot()` |  |
+| 921 | `cellAt(x, y)` |  |
+| 926 | `canEdit()` |  |
+| 953 | `endDrag(commit)` |  |
+| 973 | `openYesterday()` |  |
+| 987 | `toast(msg)` |  |
+| 994 | `openDlg(id)` | ---------- dialogs ---------- |
+| 1006 | `closeDlg(d)` |  |
+| 1007 | `syncDlg()` |  |
+| 1011 | `openDone()` |  |
+| 1067 | `viewMap(d)` | Look at another map of today's trail (behind the results, or from the trail sheet) |
+| 1079 | `wayThumb(x)` |  |
+| 1087 | `showBestWays(b, won)` |  |
+| 1105 | `markShared()` | Sharing is rewarded once a day (small, never pushy). |
+| 1116 | `manualCopy(text)` |  |
+| 1122 | `shareText(text)` |  |
+| 1131 | `shareChallenge()` |  |
+| 1134 | `clock(ms)` |  |
+| 1135 | `share()` |  |
+| 1155 | `triesSpread()` | Wordle-style record: how many tries each finished map took (1, 2, 3, 4, or out of tries). |
+| 1170 | `spreadHtml(mark)` |  |
+| 1178 | `renderDays()` |  |
+| 1192 | `openMenu()` |  |
+| 1212 | `openHelp()` |  |
+| 1245 | `emblem(key)` |  |
+| 1250 | `mountReplay(el, puz, pour)` | ---------- Flow Replay: play, pause and step through any river ---------- |
+| 1262 | `show()` |  |
+| 1269 | `stop()` |  |
+| 1270 | `play()` |  |
+| 1290 | `drawPostcard(full)` |  |
+| 1368 | `drawLogo(g, x, y, s, frame)` | The Runnel logo, drawn for pictures: tile frame, 3x3 map, river |
+| 1378 | `shaped(cv, fmt)` | Picture shapes: Post (4:5), Square (1:1) and Story (9:16), all built from the same card. |
+| 1391 | `vsLine()` |  |
+| 1392 | `openPostcard()` |  |
+| 1404 | `sharePostcard()` |  |
+| 1421 | `savePacked(k, d, m)` | Daily maps come ready-made from maps/YYYY-MM.json (the same files the leaderboard checks against). If that download fails, a background wor… |
+| 1426 | `savedMap(d, k)` | A map saved on this phone, unless it is an older Pro map for a day that now has the harder Pro map. |
+| 1430 | `missingMaps(k)` |  |
+| 1431 | `ensureMaps(k, done)` |  |
+| 1452 | `puzzleFor(k, d)` |  |
+| 1466 | `fingerprint(k, rec)` |  |
+| 1476 | `openAtlas(shift)` |  |
+| 1497 | `openDay(k)` |  |
+| 1508 | `exportCode()` | ---------- Export / restore progress (a copyable code) ---------- |
+| 1513 | `doExport()` |  |
+| 1520 | `doRestorePrompt()` |  |
+| 1526 | `ioGo()` |  |
+| 1553 | `bonusFor()` |  |
+| 1554 | `bonusForOld()` |  |
+| 1566 | `readChallenge()` |  |
+| 1576 | `vsScore()` |  |
+| 1577 | `renderVs()` |  |
+| 1582 | `challengeUrl()` |  |
+| 1588 | `acct()` |  |
+| 1589 | `api(path, body)` |  |
+| 1595 | `submitScore(r)` |  |
+| 1600 | `doneLeaderboard()` |  |
+| 1614 | `openBoard(d)` |  |
+| 1619 | `loadBoard()` |  |
+| 1643 | `esc(t)` |  |
+| 1644 | `renderName()` |  |
+| 1645 | `saveName(name)` |  |
+| 1657 | `setDiff(d, announce)` | ---------- Difficulty ---------- |
+| 1668 | `useHint()` | ---------- Hints (Beginner): first the best place to pour, then a helpful stone ---------- |
+| 1690 | `renderKeepHint()` |  |
+| 1695 | `levelOf(xp)` |  |
+| 1747 | `noteDna(k)` |  |
+| 1748 | `checkBadges(ctx)` |  |
+| 1786 | `badgeName(id)` |  |
+| 1787 | `badgeToast()` |  |
+| 1788 | `badgeToastOld(id)` |  |
+| 1790 | `afterPops(cb)` |  |
+| 1791 | `clearPops()` |  |
+| 1792 | `topPop(title, text, icon)` |  |
+| 1797 | `nextPop()` |  |
+| 1806 | `awardDay()` |  |
+| 1824 | `unlocksBetween(l0, l1)` |  |
+| 1829 | `trailReward(k)` |  |
+| 1839 | `markRewardsSeen(k)` |  |
+| 1840 | `showReward()` |  |
+| 1860 | `confetti(gold)` |  |
+| 1886 | `applyCosmetics()` |  |
+| 1891 | `unlocked(u)` |  |
+| 1895 | `levelBox()` |  |
+| 1901 | `openCollection()` |  |
+| 1925 | `startMusic()` |  |
+| 1935 | `stopMusic()` |  |
+| 1951 | `learnPanel(id)` |  |
+| 1963 | `miniBoard(el, stones, river, arrows, animate, opt)` | Draws a tiny map; with animate, the stone drops in first, then the water rolls square by square, then it loops. |
+| 2010 | `showCard()` |  |
+| 2020 | `openLearn()` |  |
+| 2037 | `learnMap(M)` |  |
+| 2043 | `startTry()` |  |
+| 2050 | `learnShow(river, shown)` |  |
+| 2063 | `learnTap(i)` |  |
+| 2253 | `checkNewDay()` |  |
+| 2261 | `armMidnight()` |  |
+| 2267 | `hushAudio()` | Leaving the app (other tab, home screen, lock screen) silences everything at once; coming back restores music if it was on. |
+| 2268 | `wakeAudio()` |  |
+| 2317 | `startApp()` |  |
+| 2321 | `showSplash()` | Start screen for returning players: today at a glance and one big button |
+| 2348 | `hideSplash(then)` |  |
+| 2354 | `cascade()` | The map's squares arrive in a quick wave |
 
 ### core.js
 
@@ -785,22 +787,23 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | 221 | `build(seed, n, min, max, ratio, rocks, sinks)` |  |
 | 240 | `makePuzzle(key)` | The daily map. The seed format must never change, or past days change. |
 | 250 | `makeDaily(key, diff)` |  |
-| 266 | `makePractice(seed, n)` | Practice maps: small and gentle (5x5) or full size (7x7). Never scored. |
-| 278 | `wateredCount(r, flowers)` |  |
-| 279 | `stoneSets(h, n, spring, maxStones)` |  |
-| 289 | `greedyWins(h, w, spring, flowers, stoneMax)` |  |
-| 306 | `gardenFor(h, w, rng, cfg)` |  |
-| 362 | `makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks)` |  |
-| 374 | `winAt(par)` | You win the day at 65% of the perfect river (the Stream rank). Grades: S perfect, A, B (win), C, D. |
-| 375 | `grade(score, par)` |  |
-| 380 | `packMap(p)` | Compact map form for the published daily-map files (used by the leaderboard server to check scores). |
-| 381 | `unpackMap(m)` |  |
-| 390 | `rank(score, par)` |  |
-| 398 | `nextRank(score, par)` | Cells still needed for the next rank up, or null at Delta. |
-| 407 | `shareText(num, pours, par, url, tag, maxTries)` | Wordle-style share: one square per try (yellow = short of a win, green = a win, star = perfect) |
-| 420 | `flowDirs(h, w, ht, stones)` | Flow arrows: for every square, where water poured there would go next on a dry board (same rule as simulate's first step). Bits: 1 up, 2 do… |
-| 456 | `riverShape(r, w, ht)` |  |
-| 488 | `fieldNote(h, w, ht)` | Field note: a true, non-spoiler fact about today's terrain (where the high ground is). |
+| 269 | `makePractice(seed, n)` | Practice maps: small and gentle (5x5) or full size (7x7). Never scored. |
+| 281 | `wateredCount(r, flowers)` |  |
+| 282 | `stoneSets(h, n, spring, maxStones)` |  |
+| 291 | `riverSets(h, w, spring, maxStones)` | Only the stone sets that change the water: each stone sits on a square the water reaches once the stones before it are down (any other ston… |
+| 310 | `greedyWins(h, w, spring, flowers, stoneMax)` |  |
+| 327 | `gardenFor(h, w, rng, cfg)` |  |
+| 383 | `makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks)` |  |
+| 395 | `winAt(par)` | You win the day at 65% of the perfect river (the Stream rank). Grades: S perfect, A, B (win), C, D. |
+| 396 | `grade(score, par)` |  |
+| 401 | `packMap(p)` | Compact map form for the published daily-map files (used by the leaderboard server to check scores). |
+| 402 | `unpackMap(m)` |  |
+| 411 | `rank(score, par)` |  |
+| 419 | `nextRank(score, par)` | Cells still needed for the next rank up, or null at Delta. |
+| 428 | `shareText(num, pours, par, url, tag, maxTries)` | Wordle-style share: one square per try (yellow = short of a win, green = a win, star = perfect) |
+| 441 | `flowDirs(h, w, ht, stones)` | Flow arrows: for every square, where water poured there would go next on a dry board (same rule as simulate's first step). Bits: 1 up, 2 do… |
+| 477 | `riverShape(r, w, ht)` |  |
+| 509 | `fieldNote(h, w, ht)` | Field note: a true, non-spoiler fact about today's terrain (where the high ground is). |
 
 ### functions/api/[[path]].js
 
@@ -814,11 +817,11 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | Element id | Event | Handler (first line) |
 |---|---|---|
 | `learnBoard` | click | `function (e) { var c = e.target.closest('.cell'); if (c) learnTap(+c.dataset.i); });` |
-| `learnSkip` | click | `function () { learn = null; learnPanel('learnEnd'); });` |
+| `learnSkip` | click | `function () {` |
 | `lwShow` | click | `function () { cardN = 0; learnPanel('learnCards'); showCard(); });` |
 | `lwTry` | click | `startTry);` |
 | `cardTry` | click | `startTry);` |
-| `learnPour` | click | `function () { var b = $('learnBoard').children[0]; if (b) b.click(); });` |
+| `learnPour` | click | `function () { var b = learn && learn.list[learn.map.spring]; if (b) b.click(); });` |
 | `lwSkip` | click | `function () { document.querySelector('#learnEnd [data-learn="b"]').click(); });` |
 | `learnBack` | click | `function () { closeDlg($('dlgLearn')); });` |
 | `dlgLearn` | close | `function () { clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length \|\| store.ge…` |
@@ -880,7 +883,7 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 
 ## 7. Engine (core.js)
 
-Exported API: `GARDEN: GARDEN, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank, dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight, allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText, mulberry32: mulberry32, hashStr: hashStr`
+Exported API: `GARDEN: GARDEN, PRO: PRO, PRO_FROM: PRO_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank, dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight, allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText, mulberry32: mulberry32, hashStr: hashStr`
 
 ```js
 var GARDEN = { b: { flowers: 2, stones: 1, maxSol: 2 }, i: { flowers: 3, stones: 2, maxSol: 4 }, p: { flowers: 3, stones: 2, maxSol: 3 } };
@@ -893,7 +896,7 @@ var DIFFS = { b: { n: 5, min: 8, max: 15, ratio: 0.8, rocks: 0, sinks: 0 },
 ```
 
 ```js
-var AG_TO = '2027-01-31';   // last day whose ready-made map was built with the anti-shortcut rule (extend as months are rebuilt)
+var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
 ```
 
 ## 8. Styles (style.css)
@@ -987,7 +990,7 @@ const TRIES = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' };
 
 ```js
 // Offline cache. Bump VERSION on every release so players get the new files.
-const VERSION = 'runnel-v38';
+const VERSION = 'runnel-v39';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
 const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png', 'icons/logo-dark.png', 'icons/logo-light-48.png', 'icons/logo-dark-48.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
   e.waitUntil(caches.open(VERSION).then(async c => {
@@ -1025,6 +1028,9 @@ const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png',
 - flow arrows match the first step of a real pour
 - every daily garden is solvable, needs its stones, and has few answers
 - from 2026-12-13 Maps 2 and 3 need a real reroute, and Map 1 resists guessing
+- from PRO_FROM Pro is harder than Intermediate on every day, not just until 2027-01-31
+- ready-made Pro maps match the generator (the server checks scores against the files)
+- river sets are exactly the stone sets that change the water
 - garden maps survive packing for the server
 - practice gardens are solvable too
 - local date key and next midnight
@@ -1047,8 +1053,8 @@ const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png',
 ## 12. Size of the code
 
 - `index.html`: 379 lines
-- `style.css`: 1026 lines
-- `app.js`: 2375 lines
-- `core.js`: 510 lines
+- `style.css`: 1029 lines
+- `app.js`: 2402 lines
+- `core.js`: 531 lines
 - `functions/api/[[path]].js`: 203 lines
 - `sw.js`: 42 lines
