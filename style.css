@@ -860,24 +860,24 @@ body.splashing { overflow: hidden; }
 
 /* ---- Garden: Drip (where the water starts) and the flowers to water ---- */
 .cell .flw, .cell .drip { position: absolute; pointer-events: none; z-index: 4; }
-.cell .flw { inset: 14%; transition: transform .35s cubic-bezier(.3,1.6,.5,1); transform: scale(.82); filter: saturate(.25) brightness(.95); }
-.cell .flw i { position: absolute; left: 32%; top: 0; width: 36%; height: 46%; border-radius: 50% 50% 45% 45%; background: #F06292; border: 2px solid #3A1A12; transform-origin: 50% 108%; }
-.cell .flw i:nth-child(2) { transform: rotate(72deg); } .cell .flw i:nth-child(3) { transform: rotate(144deg); }
-.cell .flw i:nth-child(4) { transform: rotate(216deg); } .cell .flw i:nth-child(5) { transform: rotate(288deg); }
-.cell .flw b { position: absolute; left: 34%; top: 34%; width: 32%; height: 32%; border-radius: 50%; background: var(--gold); border: 2px solid #3A1A12; }
-.cell.flower .n, .cell.spring .n { opacity: .0; }
-.cell.flower:not(.bloom) .flw { animation: thirsty 2.4s ease-in-out infinite; }
-.cell.bloom .flw { transform: scale(1.08); filter: none; animation: bloom .5s cubic-bezier(.3,1.7,.5,1); }
+.cell .flw { inset: 10% 14% 8%; }
+.cell .flw svg { width: 100%; height: 100%; overflow: visible; }
+.cell .flw .fx-flame { transform-origin: 50% 90%; animation: flicker 1.1s ease-in-out infinite; }
+.cell .flw .fx-steam { opacity: 0; transform-origin: 50% 80%; }
+.cell.bloom .flw .fx-flame { animation: douse .35s ease-in forwards; }
+.cell.bloom .flw .fx-steam { animation: steam 1.6s ease-out forwards; }
+.cell.bloom .flw .fx-log { stroke: #5B4A42; }
+@keyframes flicker { 0%,100% { transform: scale(1,1) skewX(0); } 30% { transform: scale(.94,1.06) skewX(-3deg); } 65% { transform: scale(1.04,.95) skewX(3deg); } }
+@keyframes douse { to { transform: scale(.1,.05); opacity: 0; } }
+@keyframes steam { 0% { opacity: 0; transform: scale(.4) translateY(4px); } 30% { opacity: 1; transform: scale(1.1) translateY(-2px); } 100% { opacity: .55; transform: scale(.85) translateY(-6px); } }
 .cell.bloom .w { display: none !important; }
-@keyframes thirsty { 50% { transform: scale(.78) rotate(-6deg); } }
-@keyframes bloom { 0% { transform: scale(.6); } 60% { transform: scale(1.3); } 100% { transform: scale(1.08); } }
 .cell .drip { inset: 8% 14% 6%; }
 .cell .drip svg { width: 100%; height: 100%; overflow: visible; }
 .cell.spring .w { display: none !important; }
 .cell.spring:not(.wet) .drip { animation: dripbob 1.8s ease-in-out infinite; }
 @keyframes dripbob { 50% { translate: 0 -8%; } }
 .perfect .cell.bloom .flw { filter: drop-shadow(0 0 4px var(--gold)); }
-@media (prefers-reduced-motion: reduce) { .cell .flw, .cell .drip { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .cell .flw *, .cell .drip { animation: none !important; } .cell.bloom .flw .fx-flame { opacity: 0; } .cell.bloom .flw .fx-steam { opacity: .7; } }
 .pourdock .pour-go { min-width: 60%; }
 .flowrow { display: inline-flex; gap: 8px; font-size: 30px; }
 .flowrow i { font-style: normal; filter: grayscale(1) opacity(.45); transition: filter .2s, transform .3s cubic-bezier(.3,1.7,.5,1); }
@@ -886,5 +886,4 @@ body.splashing { overflow: hidden; }
 .cell.stone .n { opacity: 0; }
 .cell .drip { inset: 12% 22% 16% !important; }
 .cell.spring .fa { z-index: 5; }
-.cell .flw { filter: saturate(.45) brightness(.95); }
 .cell .drip { z-index: 8; } .cell .flw { z-index: 8; }
