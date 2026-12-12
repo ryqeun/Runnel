@@ -29,6 +29,8 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 | 5 | 70 | 78 |
 | 6 | stopped (usage limit) | stopped |
 
+Full history, verbatim tester prompts and all measurements: `docs/PROCESS.md`. Every element/setting/key/function: `docs/REFERENCE.md`.
+
 Goal is 95+. AI testers solve every map on the first try, which caps "fun and challenge" near 58. Real human testers would give a truer read on difficulty.
 
 ## Next steps, by impact

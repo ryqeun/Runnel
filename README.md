@@ -30,6 +30,13 @@ Finishing a map (every fire out, or no tries left) opens the next. The leaderboa
 - `functions/api/[[path]].js` + `worker.js`: the leaderboard API on Cloudflare Workers with a D1 database. Scores are checked by replaying the water on the day's map.
 - Tests: `node tests/core.test.js`, and `node tests/api.test.mjs` (needs the local dev server).
 
+## Documentation
+
+- `docs/REFERENCE.md`: every element, setting, saved key, function, badge, sound, style token and API route (generated: `node tools/gen-docs.mjs`).
+- `docs/PROCESS.md`: how it was built: timeline, decisions, tester prompts, measurements, research.
+- `docs/HANDOFF.md`: status and next steps.
+- `tools/dev/`: the local server and Playwright test scripts used.
+
 ## Open-source pieces
 
 - [canvas-confetti](https://github.com/catdad/canvas-confetti) (ISC): the celebration.
