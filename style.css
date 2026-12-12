@@ -141,7 +141,7 @@ header { display: flex; align-items: center; gap: 8px; }
 
 /* Dialogs */
 dialog {
-  width: min(92vw, 440px); max-height: 88vh; max-height: 88dvh; border: 3px solid var(--line); border-radius: 22px 18px 23px 19px;
+  width: min(92vw, 440px); max-height: 88vh; max-height: 88svh; border: 3px solid var(--line); border-radius: 22px 18px 23px 19px;
   background: var(--card); color: var(--ink); padding: 0; box-shadow: 0 6px 0 var(--line); overflow: hidden;
 }
 dialog[open] { display: flex; flex-direction: column; animation: rise .22s ease-out; }
@@ -158,7 +158,7 @@ dialog[open] { display: flex; flex-direction: column; animation: rise .22s ease-
 .close:active { transform: scale(.94); }
 /* Phones: dialogs become bottom sheets, easy to reach with a thumb */
 @media (max-width: 600px) {
-  dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; border-bottom: 0; box-shadow: none; max-height: 90vh; max-height: 90dvh; }
+  dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; border-bottom: 0; box-shadow: none; max-height: 90vh; max-height: 90svh; }
   dialog[open] { animation: sheet .24s ease-out; }
   .dlg-body { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
 }
@@ -174,7 +174,7 @@ dialog p { margin: 6px 0; }
 .meter i { height: 10px; border-radius: 5px; background: var(--tray); border: 1.5px solid var(--line); }
 .meter i.on { background: var(--water); }
 .meter i.gold { background: var(--gold); }
-.meterlbl { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 11px; color: var(--muted); text-align: center; }
+.meterlbl { display: grid; grid-template-columns: repeat(5, 1fr); font-size: 12px; color: var(--muted); text-align: center; }
 .cta {
   width: 100%; min-height: 54px; margin-top: 12px; border: 2.5px solid var(--line); border-radius: var(--wobble);
   background: var(--accent); color: var(--on-accent); font-weight: 700; font-size: 19px; box-shadow: 0 4px 0 var(--line);
@@ -229,7 +229,7 @@ img.pc { width: 100%; border-radius: 12px; border: 2px solid var(--line); margin
 .atlas-head { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .aday { position: relative; aspect-ratio: 1; border: 2px solid var(--line); border-radius: 9px; background: var(--card); padding: 3px; }
 .aday svg { width: 100%; height: 100%; display: block; }
-.aday i { position: absolute; right: 2px; bottom: 1px; font-size: 10px; line-height: 1; font-style: normal; color: var(--muted); background: var(--card); border-radius: 4px; padding: 1px 2px; }
+.aday i { position: absolute; right: 2px; bottom: 1px; font-size: 12px; line-height: 1; font-style: normal; color: var(--muted); background: var(--card); border-radius: 4px; padding: 1px 2px; }
 .aday.empty i { right: auto; left: 4px; top: 3px; bottom: auto; }
 .aday.empty { border-style: dashed; border-color: var(--tray); display: block; }
 .aday.today { border-color: var(--gold); }
@@ -325,7 +325,7 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 
 /* Finish screen hierarchy */
 .verdict { font-size: 17px; font-weight: 600; margin: 0 0 4px; }
-.verdict.win { color: var(--water); }
+.verdict.win { color: var(--link); }
 .verdict.miss { color: var(--title); }
 .tools.two { margin-top: 0; }
 .tools.two .cta { margin-top: 10px; font-size: 19px; }   /* 19px bold: white on blue counts as large text (3:1) */
@@ -388,7 +388,7 @@ footer:empty { display: none; }
 .vsbar[hidden] { display: none; }
 .vsx { border: 0; background: none; font-size: 22px; width: 44px; height: 44px; color: var(--ink); }
 .vsres, .bonusres { font-weight: 600; margin: 4px 0; }
-.vsres { color: var(--water); }
+.vsres { color: var(--link); }
 /* Share sheet */
 .sharequick { display: flex; flex-direction: column; }
 .sharequick .cta { margin-top: 8px; font-size: 19px; }
@@ -425,7 +425,6 @@ footer:empty { display: none; }
 .week .gold i { background: var(--gold); }
 /* Readability and touch comfort */
 html.large body { font-size: 19.5px; }
-html.large .hint { font-size: 16px; }
 html.large .tray-lbl { font-size: 16px; }
 .big, .status .par, .drops, .rp-step { font-variant-numeric: tabular-nums; }
 button { touch-action: manipulation; }
@@ -446,7 +445,7 @@ body { overscroll-behavior-y: none; }
 .helpbtn span { font-size: 14px; font-weight: 700; }
 @media (max-width: 420px) { .mark { font-size: 22px; } .icon { min-width: 40px; height: 40px; padding: 0 8px; } header { gap: 6px; } .num { display: none; } }
 .status .par { white-space: nowrap; }
-.howlink { display: block; margin: -6px auto 0; font-size: 15px; color: var(--water); font-weight: 600; }
+.howlink { display: block; margin: -6px auto 0; font-size: 15px; color: var(--link); font-weight: 600; }
 .howlink[hidden] { display: none; }
 /* Greeting banner */
 .greet { display: flex; align-items: center; justify-content: space-between; gap: 8px; border: 2px solid var(--gold); border-radius: 12px;
@@ -545,7 +544,7 @@ body { overscroll-behavior-y: none; }
 @keyframes swirl { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .cell.sink .sk { animation: none; } #pourDock { animation: none; } }
 /* Tutorial: squares count up as the river grows */
-.cell .kc { position: absolute; right: 3px; bottom: 2px; z-index: 6; font-size: 11px; font-weight: 700; color: #fff;
+.cell .kc { position: absolute; right: 3px; bottom: 2px; z-index: 6; font-size: 12px; font-weight: 700; color: #fff;
   background: var(--water-deep); border-radius: 8px; padding: 0 4px; line-height: 15px; animation: pop .25s ease-out; }
 .cardscore { text-align: center; font-weight: 700; font-size: 18px; color: var(--link); min-height: 24px; margin: 6px 0 0; }
 .cardscore.on { animation: bump .5s ease-out; }
@@ -640,7 +639,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .sd-top li b { color: var(--link); }
 .sd-top .sd-empty { display: block; border: 0; color: var(--muted); font-size: 14px; padding: 4px 0; }
 .sd-rush { background: var(--card); background: linear-gradient(135deg, color-mix(in srgb, var(--water) 14%, var(--card)), var(--card)); }
-.sd-rush p { margin: 0 0 8px; } .sd-best b { color: var(--water); }
+.sd-rush p { margin: 0 0 8px; } .sd-best b { color: var(--link); }
 
 /* ===== River Rush ===== */
 .rushbar { height: 10px; border: 2px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--tray); }
@@ -665,7 +664,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .lmeter i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; background: var(--water); transition: width .1s; }
 .lmeter.won i { background: #2F9E5B; } .lmeter.perf i { background: var(--gold); }
 .lmeter .mk { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
-.lmeter .mk::after { content: "win"; position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: var(--muted); }
+.lmeter .mk::after { content: "win"; position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: var(--muted); }
 .mcount { font-size: 22px; font-weight: 700; color: var(--water); }
 .lmeter.won + .mcount { color: #2F9E5B; } .lmeter.perf + .mcount { color: #E08E00; }
 
@@ -730,7 +729,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 /* ===== Past rivers stay visible ===== */
 .cell.pastwet { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--water) 22%, transparent), inset 0 calc(-1 * var(--lift)) 0 rgba(58, 26, 18, .28); }
 .cell[data-past]::before { content: attr(data-past); position: absolute; right: 3px; top: 3px; z-index: 6; min-width: 18px; height: 18px; padding: 0 4px;
-  border-radius: 9px 9px 9px 2px; background: var(--water); color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; opacity: .9; }
+  border-radius: 9px 9px 9px 2px; background: var(--water-deep); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; opacity: .9; }
 
 /* ===== Finish screen: a result card that stands apart ===== */
 .result { display: flex; align-items: center; gap: 16px; margin: 4px 0 10px; padding: 14px; border-radius: 18px;
@@ -747,7 +746,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .rbar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 7px; background: var(--water); transition: width .9s cubic-bezier(.2,.8,.3,1); }
 .rbar i.won { background: #2F9E5B; } .rbar i.perf { background: var(--gold); }
 .rbar .mk { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
-.rbar .mk span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 700; color: var(--muted); }
+.rbar .mk span { position: absolute; top: -16px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: var(--muted); }
 .rsub { margin: 0; font-size: 14px; color: var(--muted); font-weight: 600; }
 #dlgDone h2 { font-size: 30px; }
 .rivers { margin: 12px 0; padding: 12px; border: 2px solid var(--tray); border-radius: 16px; }
@@ -924,20 +923,21 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: max(min(100%, calc(100dvh - 330px)), min(100%, 320px)); } }   /* Pro squares stay tappable */
+@media (orientation: portrait) { .board { width: max(min(100%, calc(100svh - 330px)), min(100%, 280px)); } .board.big { width: max(min(100%, calc(100svh - 330px)), min(100%, 320px)); } }   /* svh: sized for when the browser bars show; 8x8 keeps bigger squares */
 @media (orientation: portrait) and (max-height: 700px) { #pourDock { position: sticky; bottom: 8px; z-index: 6; } }   /* short phones: Pour stays in reach even if the page scrolls */
 .parn { display: none; }
-@media (max-width: 420px) { .parn { display: inline; } .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-@media (orientation: portrait) and (min-width: 700px) { .board { width: min(100%, calc(100dvh - 430px)); } }
+@media (max-width: 460px) { .parn { display: inline; } .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+@media (orientation: portrait) and (min-width: 700px) { .board, .board.big { width: min(100%, calc(100svh - 430px)); } }
 /* Landscape phones: board on the left, controls on the right */
 @media (orientation: landscape) and (max-height: 540px) {
   .app { display: grid; grid-template-columns: auto minmax(240px, 1fr); column-gap: 20px; align-items: start; max-width: 900px; }
   .app > header { grid-column: 2; grid-row: 1; }
   .app > .ctl-top { grid-column: 2; grid-row: 2; }
-  .board { width: min(calc(100dvh - 16px), calc(60vw - 40px)); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
+  .board { width: min(calc(100svh - 16px), calc(60vw - 70px)); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
   .ctl-bot { grid-column: 2; grid-row: 3; }
   .ctl { display: flex; flex-direction: column; gap: 10px; min-width: 0; }   /* phones use display:contents; the landscape grid needs real boxes */
-  dialog { max-height: 96dvh; } .dlg-head { padding-top: 6px; padding-bottom: 6px; } .dlg-head h2 { font-size: 20px; }   /* sheets keep room for their content */
+  .num { display: none; } .mark { font-size: 22px; } header { gap: 6px; }   /* the header fits the narrow right column */
+  dialog { max-height: 96svh; } .dlg-head { padding-top: 6px; padding-bottom: 6px; } .dlg-head h2 { font-size: 20px; }   /* sheets keep room for their content */
 }
 .cell.spring .drip { inset: 26% 30% 22% !important; }
 
@@ -1081,6 +1081,8 @@ html.large .srow-t small, html.large .mrow-t small, html.large .small, html.larg
 .lbrow { min-height: 44px; }
 html.large .hint { font-size: 19px; } html.large .status, html.large .chip, html.large .legend { font-size: 18px; }
 html.large .levelchip, html.large .status .par { font-size: 18px; }
+html.large .parn { display: inline; } html.large .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* larger text keeps the short 0/3 form so the row fits */
+html, body { overflow-x: clip; }   /* nothing scrolls sideways */
 @media (prefers-reduced-motion: reduce) { .cta.big { animation: none; } }
 #dlgDone > .cta.donebtns { width: 100%; margin-top: 12px; }
 html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5px; } html.large .cta { font-size: 21px; }

@@ -124,7 +124,7 @@
     <li><b>Pour:</b> press the big blue <b>Pour</b> button.</li>
     <li><b>Win:</b> get water to every fire. You have 4 tries (3 on Pro).</li>
   </ol>
-  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels: Beginner, Intermediate and Pro. Finish a level to open the next. Fewer tries puts you higher on the leaderboard.</p>
+  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels: Beginner, Intermediate and Pro. Win a level, or use up its tries, to open the next. Fewer tries puts you higher on the leaderboard.</p>
   <p class="small"><b>Rocks</b> (Intermediate and Pro) are grey blocks: water can't go in and you can't move them. <b>Holes</b> (Pro) swallow the water: it stops there.</p>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
@@ -134,7 +134,7 @@
 
 <dialog id="dlgDiff">
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>Today's trail</h2>
+  <h2>Today's levels</h2>
   <p class="small">Three levels every day, from Beginner to Pro. Finish a level to unlock the next one.</p>
   <div class="diffopts" id="trailList">
     <button class="diffopt" data-diff="b"><b>Beginner</b><span class="tstat" id="tstat-b"></span></button>
@@ -173,7 +173,7 @@
   <div id="learnEnd" hidden>
     <p class="lead" id="learnEndLead">You're ready.</p>
     <button class="cta" id="learnBack" hidden>Back to my map</button>
-    <button class="cta" data-learn="b">Start today's trail</button>
+    <button class="cta" data-learn="b">Start today's levels</button>
     <p class="small">Every day: three levels, Beginner, Intermediate and Pro. 4 tries each, 3 on Pro.</p>
   </div>
 </dialog>
@@ -223,7 +223,7 @@
   <section class="mpanel" data-panel="home">
     <nav class="mlist" aria-label="Menu">
       <button class="mrow" id="menuStats"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></span><span class="mrow-t">Stats<small>Streaks and your days</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button class="mrow" id="menuBoard"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6 3h8v4a4 4 0 0 1-8 0zM3 4h3v2a3 3 0 0 1-3-2zM17 4h-3v2a3 3 0 0 0 3-2zM8.5 11h3v3h-3zM6 15h8v2H6z" fill="currentColor"/></svg></span><span class="mrow-t">Leaderboard<small>Today’s best trails</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuBoard"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6 3h8v4a4 4 0 0 1-8 0zM3 4h3v2a3 3 0 0 1-3-2zM17 4h-3v2a3 3 0 0 0 3-2zM8.5 11h3v3h-3zM6 15h8v2H6z" fill="currentColor"/></svg></span><span class="mrow-t">Leaderboard<small>Today’s best players</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="mrow" id="menuCollection"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.7-4 3.8 1 5.4L10 14.3 5.2 16.9l1-5.4-4-3.8 5.4-.7z" fill="currentColor"/></svg></span><span class="mrow-t">Collection<small>Badges, stones and water</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="mrow" id="menuMore"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 6.5l5.5 3.5L8 13.5z" fill="currentColor"/></svg></span><span class="mrow-t">More to play<small>Rush, practice, yesterday</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </nav>
