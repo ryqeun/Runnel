@@ -286,6 +286,7 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .cell.glow { animation: glowcell 1.2s ease-in-out infinite; z-index: 2; outline: 3px solid var(--gold); outline-offset: -3px; }
 @keyframes glowcell { 50% { box-shadow: 0 0 0 4px var(--gold), inset 0 calc(-1 * var(--lift)) 0 rgba(58, 26, 18, .28); } }
 .learn-say { min-height: 66px; font-size: 16px; }
+.cell.lmark { z-index: 2; outline: 3px dashed var(--water); outline-offset: -3px; }   /* the square where the water splits */
 @media (prefers-reduced-motion: reduce) { .cell.glow { box-shadow: 0 0 0 4px var(--gold); } }
 
 /* Difficulty switcher */

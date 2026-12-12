@@ -1,10 +1,11 @@
 # Runnel: status and next steps (handoff, 2026-12-12)
 
-Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v38`.
+Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v39`.
 
 ## The game now
 - Drip (a water drop) sits on a fixed square. Tap squares to place stones, press **Pour** (or tap Drip). Water rolls to the lowest neighbour, splits on ties, crosses flat ground, never goes uphill. Goal: reach every campfire (put it out).
-- Daily trail: Map 1 (5×5, 1 stone, 2 fires, 4 tries, arrows shown), Map 2 (7×7 + rocks, 2 stones, 3 fires, 4 tries, no arrows), Map 3 (8×8 + rocks + holes, 2 stones, 3 fires, 3 tries, no arrows).
+- Daily trail, shown to players as Beginner, Intermediate and Pro (internally `b`, `i`, `p`): Beginner (5×5, 1 stone, 2 fires, 4 tries, arrows shown), Intermediate (7×7 + rocks, 2 stones, 3 fires, 4 tries, no arrows), Pro (8×8 + rocks + holes, 3 stones, 4 fires, 3 tries, no arrows; 2 stones and 3 fires before 2026-12-15).
+- The guided intro ends with a second tiny map that shows water splitting on a tie.
 - Finishing a map (win or out of tries) opens the next. Leaderboard: most fires out, then fewest tries.
 - Share text: Wordle-style squares per try + solve time + 💡 if a hint was used.
 
@@ -12,7 +13,8 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 - `GARDEN` config, `gardenFor`, `makeGarden`, `makeDaily`.
 - From 2026-12-13: Map 1 is guess-resistant (`maxGuess 0.12`); Maps 2–3 are "deep" (long bare path, no stone beside Drip, a stone only the rerouted water reaches) and **anti-greedy** (`greedyWins` must fail: "block what you see" can't win).
 - Anti-greedy maps are slow (Map 3 ≈ 23 s avg). Only **2026-12-13 … 2027-01-31** are rebuilt (`AG_TO = '2027-01-31'` in core.js). Later months in `maps/` are older, easier maps.
-- **To extend:** run `node tools/build-maps.js 2027-02 2027-02` (one month ≈ 15 min; run two months in parallel on 2 cores), then raise `AG_TO`, commit `maps/` and `core.js`.
+- **Pro from 2026-12-15 (`PRO_FROM`, `PRO` in core.js):** 3 stones, 4 fires, at most 2 answers, a real reroute, and anti-greedy on every day with no end date. Uses `riverSets` (only stone sets that touch the water), so a Pro map takes about 1 s to build. Pro is built through 2028-12: `node tools/build-maps.js 2026-12 2028-12 p` rebuilds only Pro and keeps the other levels from the files.
+- **To extend Intermediate:** run `node tools/build-maps.js 2027-02 2027-02` (one month ≈ 15 min; run two months in parallel on 2 cores), then raise `AG_TO`, commit `maps/` and `core.js`.
 - Phones load ready-made maps from `maps/YYYY-MM.json`; if that fails, `worker-gen.js` builds them off the main thread.
 
 ## Server (functions/api/[[path]].js)

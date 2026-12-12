@@ -254,10 +254,13 @@
     if (diff === 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: 0.12 };
     // From 2026-12-13, Maps 2 and 3 need a real two-step reroute: a long bare path (6+), no stone beside Drip, and a stone only the rerouted water reaches
     if (diff !== 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: 6, antiGreedy: key <= AG_TO };
+    // From PRO_FROM, Pro is its own puzzle: 3 stones and 4 fires, a real reroute, and "block what you see" never wins (every day, no end date)
+    var seed = 'runnel-' + diff + ':' + key;
+    if (diff === 'p' && key >= PRO_FROM) { cfg = PRO; seed = 'runnel-pro:' + key; }
     var d = DIFFS[diff], p = null, tries = cfg.maxGuess ? [cfg.maxGuess, 0.2, 0] : cfg.deep ? [6, 4, 0, -1] : [0];
     for (var g = 0; g < tries.length && !p; g++) {               // relax the limit only if a day has no such map
-      var c2 = cfg.deep ? { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: Math.max(0, tries[g]), antiGreedy: cfg.antiGreedy && tries[g] >= 0 } : { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: tries[g] };
-      try { p = makeGarden('runnel-' + diff + ':' + key, d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { if (g === tries.length - 1) throw e; }
+      var c2 = cfg.deep ? { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: Math.max(0, tries[g]), antiGreedy: cfg.antiGreedy && tries[g] >= 0, pruned: cfg.pruned } : { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: tries[g] };
+      try { p = makeGarden(seed, d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { if (g === tries.length - 1) throw e; }
     }
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
@@ -283,8 +286,26 @@
     if (maxStones >= 2) for (a = 0; a < ok.length; a++) for (var b = a + 1; b < ok.length; b++) sets.push([ok[a], ok[b]]);
     return sets;
   }
+  /* Only the stone sets that change the water: each stone sits on a square the water reaches once the
+     stones before it are down (any other stone changes nothing). Exact, and fast enough for 3 stones. */
+  function riverSets(h, w, spring, maxStones) {
+    var out = [[]], seen = { '': 1 };
+    (function grow(st) {
+      if (st.length >= maxStones) return;
+      var r = simulate(h, w, w, spring, st);
+      for (var c = 0; c < w * w; c++) {
+        if (!r.wet[c] || c === spring || st.indexOf(c) >= 0) continue;
+        var s2 = st.concat(c).sort(function (a, b) { return a - b; }), k = s2.join(',');
+        if (seen[k]) continue;
+        seen[k] = 1; out.push(s2); grow(s2);
+      }
+    })([]);
+    return out;
+  }
   /* The "block what you see" player: each stone goes on a square the water currently runs through,
      choosing whatever puts out the most fires right now (every tie is tried). Hard maps must beat this player. */
+  var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
+  var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
   var AG_TO = '2027-01-31';   // last day whose ready-made map was built with the anti-shortcut rule (extend as months are rebuilt)
   function greedyWins(h, w, spring, flowers, stoneMax) {
     var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];
@@ -311,7 +332,7 @@
     var springs = cand.slice(0, 7), sets = null;
     for (var si = 0; si < springs.length; si++) {
       var s = springs[si];
-      sets = stoneSets(h, n, s, cfg.stones);
+      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones) : stoneSets(h, n, s, cfg.stones);
       var wets = sets.map(function (st) { return simulate(h, w, w, s, st).wet; }), plain = wets[0];
       if (cfg.deep) { var bare = 0; for (var bi = 0; bi < n; bi++) if (plain[bi] && bi !== s) bare++; if (bare < cfg.deep) continue; }
       var exact = []; for (var q = 0; q < sets.length; q++) if (sets[q].length === cfg.stones) exact.push(q);
@@ -501,7 +522,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { GARDEN: GARDEN, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { GARDEN: GARDEN, PRO: PRO, PRO_FROM: PRO_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
