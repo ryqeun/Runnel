@@ -29,7 +29,7 @@
 html, body { margin: 0; background: var(--bg); color: var(--ink); }
 body {
   font: 17px/1.4 "Fredoka", ui-rounded, "SF Pro Rounded", "Segoe UI", Roboto, system-ui, sans-serif;
-  min-height: 100vh; min-height: 100dvh; display: flex; justify-content: center; align-items: flex-start;
+  min-height: 100vh; min-height: 100svh; display: flex; justify-content: center; align-items: flex-start;
 }
 button { font: inherit; color: inherit; cursor: pointer; }
 .app {
@@ -189,7 +189,7 @@ dialog p { margin: 6px 0; }
 .demo { display: grid; grid-template-columns: 112px 1fr; gap: 12px; align-items: center; margin: 12px 0; }
 .mini { display: grid; gap: 3px; padding: 4px; background: var(--tray); border: 2px solid var(--line); border-radius: 9px; }
 .mini .cell { aspect-ratio: 1; border-radius: 4px; border-width: 1.5px; }
-.mini .cell .n { display: block; font-size: 10px; left: 3px; top: 2px; }
+.mini .cell .n { display: block; font-size: 12px; left: 3px; top: 2px; }
 .mini .cell .w { inset: 22%; }
 .yday { max-width: 260px; margin: 10px auto; }
 .toast {
@@ -593,8 +593,8 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 /* ===== Laptops, desktops, landscape tablets: fill the whole screen ===== */
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
   body { align-items: stretch; }
-  .app { --gap-x: 26px; --bs: min(calc(100vh - 100px), calc(100vw - 350px - var(--gap-x) - 48px));
-    width: 100%; max-width: none; height: 100vh; min-height: 560px; display: grid; column-gap: var(--gap-x); row-gap: 14px;
+  .app { --gap-x: 26px; --bs: min(calc(100vh - 100px), calc(100vw - 350px - var(--gap-x) - 48px)); --bs: min(calc(100svh - 100px), calc(100vw - 350px - var(--gap-x) - 48px));
+    width: 100%; max-width: none; height: 100vh; height: 100svh; min-height: 560px; display: grid; column-gap: var(--gap-x); row-gap: 14px;
     padding: 14px 24px 18px; grid-template-columns: var(--bs) minmax(350px, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas: "hdr hdr" "board top" "board bot" "board side2"; align-items: stretch; }
@@ -617,7 +617,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 }
 /* Wide screens: Today panel on the left, map in the middle, controls on the right */
 @media (min-width: 1280px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
-  .app { --bs: min(calc(100vh - 100px), calc(100vw - 280px - 350px - 2 * var(--gap-x) - 48px));
+  .app { --bs: min(calc(100vh - 100px), calc(100vw - 280px - 350px - 2 * var(--gap-x) - 48px)); --bs: min(calc(100svh - 100px), calc(100vw - 280px - 350px - 2 * var(--gap-x) - 48px));
     grid-template-columns: minmax(280px, 1fr) var(--bs) minmax(350px, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
     grid-template-areas: "hdr hdr hdr" "side board top" "side board bot" "side board side2"; }
@@ -666,7 +666,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .lmeter .mk { position: absolute; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; }
 .lmeter .mk::after { content: "win"; position: absolute; top: -17px; left: 50%; transform: translateX(-50%); font-size: 12px; font-weight: 700; color: var(--muted); }
 .mcount { font-size: 22px; font-weight: 700; color: var(--water); }
-.lmeter.won + .mcount { color: #2F9E5B; } .lmeter.perf + .mcount { color: #E08E00; }
+.lmeter.won + .mcount { color: #2F9E5B; } .lmeter.perf + .mcount { color: #B86E00; }
 
 /* ===== Splash where the river ends ===== */
 .cell .drop { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: var(--water); z-index: 7; pointer-events: none;
@@ -703,7 +703,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 }
 
 /* Bigger maps (desktop) scale numbers and arrows */
-.board .cell .n { font-size: calc(clamp(10px, 2.8vw, 13px) * var(--k, 1)); }
+.board .cell .n { font-size: max(12px, calc(clamp(10px, 2.8vw, 13px) * var(--k, 1))); }
 .board .cell .fa { scale: var(--k, 1); }
 .sd-top li.ghost { border-style: dashed; color: var(--muted); } .sd-top li.ghost b { color: var(--muted); }
 .floaty.count { font-size: 72px; top: 34%; color: var(--title); }
@@ -913,7 +913,7 @@ body.splashing { overflow: hidden; }
 /* One primary colour: every main action is water blue, like Pour */
 .cta:not(.alt) { background: var(--water); color: #fff; }
 /* Height numbers: readable on every square, wet or dry */
-.cell .n { color: rgba(40, 18, 10, .9); font-size: clamp(11px, 3vw, 14px); }
+.cell .n { color: rgba(40, 18, 10, .9); font-size: clamp(12px, 3.4vw, 15px); }
 .cell.darkh .n { color: #FFF4E6; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
 .nums .cell.wet .n { color: #fff; text-shadow: 0 0 2px #0B2A4A, 0 1px 2px #0B2A4A; }
 /* Arrows sit in the lower-right, away from the number */
@@ -923,11 +923,12 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: max(min(100%, calc(100svh - 330px)), min(100%, 280px)); } .board.big { width: max(min(100%, calc(100svh - 330px)), min(100%, 320px)); } }   /* svh: sized for when the browser bars show; 8x8 keeps bigger squares */
+@media (orientation: portrait) { .board { width: max(min(100%, calc(100svh - 330px)), min(100%, 280px)); } .board.board-8 { width: max(min(100%, calc(100svh - 330px)), min(100%, 320px)); } }
+@media (orientation: portrait) and (max-height: 640px) { .board.board-8 { width: max(min(100%, calc(100svh - 330px)), min(100%, 300px)); } }   /* very short phones: keep the stone tray in view */   /* svh: sized for when the browser bars show; 8x8 keeps bigger squares */
 @media (orientation: portrait) and (max-height: 700px) { #pourDock { position: sticky; bottom: 8px; z-index: 6; } }   /* short phones: Pour stays in reach even if the page scrolls */
 .parn { display: none; }
 @media (max-width: 460px) { .parn { display: inline; } .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
-@media (orientation: portrait) and (min-width: 700px) { .board, .board.big { width: min(100%, calc(100svh - 430px)); } }
+@media (orientation: portrait) and (min-width: 700px) { .board, .board.board-8 { width: min(100%, calc(100svh - 430px)); } }
 /* Landscape phones: board on the left, controls on the right */
 @media (orientation: landscape) and (max-height: 540px) {
   .app { display: grid; grid-template-columns: auto minmax(240px, 1fr); column-gap: 20px; align-items: start; max-width: 900px; }
@@ -936,6 +937,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
   .board { width: min(calc(100svh - 16px), calc(60vw - 70px)); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
   .ctl-bot { grid-column: 2; grid-row: 3; }
   .ctl { display: flex; flex-direction: column; gap: 10px; min-width: 0; }   /* phones use display:contents; the landscape grid needs real boxes */
+  #pourDock { position: sticky; bottom: 8px; z-index: 6; }   /* Pour stays in reach when the right column scrolls */
   .num { display: none; } .mark { font-size: 22px; } header { gap: 6px; }   /* the header fits the narrow right column */
   dialog { max-height: 96svh; } .dlg-head { padding-top: 6px; padding-bottom: 6px; } .dlg-head h2 { font-size: 20px; }   /* sheets keep room for their content */
 }
@@ -944,7 +946,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 /* 200% text: the status row wraps instead of overlapping */
 .status { flex-wrap: wrap; row-gap: 6px; }
 .howlink { color: var(--link); }
-.cell .n { font-size: max(12px, min(3vw, 14px)); }
+.cell .n { font-size: clamp(12px, 3.4vw, 15px); }
 .verdict { color: var(--ink); }
 /* A square next to your stone: its old arrow is gone, show a small "?" so you work out the new way */
 .cell.q::after { content: "?"; position: absolute; right: 6px; bottom: 4px; font-weight: 700; font-size: 13px; color: rgba(58,26,18,.55); }

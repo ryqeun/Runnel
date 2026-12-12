@@ -6,7 +6,7 @@
 <title>Runnel</title>
 <meta name="description" content="A daily water puzzle. Place stones, pour, and put out every fire.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1E1412" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1E0F0C" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-light-48.png" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="icons/logo-dark-48.png" type="image/png" media="(prefers-color-scheme: dark)">
@@ -135,7 +135,7 @@
 <dialog id="dlgDiff">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Today's levels</h2>
-  <p class="small">Three levels every day, from Beginner to Pro. Finish a level to unlock the next one.</p>
+  <p class="small">Three levels every day, from Beginner to Pro. Win a level, or use up its tries, to open the next.</p>
   <div class="diffopts" id="trailList">
     <button class="diffopt" data-diff="b"><b>Beginner</b><span class="tstat" id="tstat-b"></span></button>
     <button class="diffopt" data-diff="i"><b>Intermediate</b><span class="tstat" id="tstat-i"></span></button>
@@ -298,7 +298,7 @@
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Leaderboard</h2>
   <div class="fmts lv" role="group" aria-label="Level">
-    <button class="dbtn" data-bd="t">Trail total</button><button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
+    <button class="dbtn" data-bd="t">Day total</button><button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
   </div>
   <div class="fmts" role="group" aria-label="Day"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button></div>
   <p class="small" id="boardInfo"></p>

@@ -308,7 +308,7 @@
 
     var board = $('board');
     board.classList.toggle('perfect', perfect);
-    board.classList.toggle('big', P.w >= 8);          // 8x8 maps keep a larger floor so squares stay tappable
+    board.classList.toggle('board-8', P.w >= 8);          // 8x8 maps keep a larger floor so squares stay tappable
     board.classList.toggle('previewing', !!preview && !perfect);
     document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', !practice && b.dataset.diff === diff); });
     $('diffBlurb').textContent = practice ? 'Practice: unlimited tries, nothing scored' : DIFF[diff].name + ': ' + blurb(diff);
@@ -1715,7 +1715,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       // Map 1 has one stone, so don't hand it over: glow the square where the water has to change direction
       var bare = R.simulate(P.heights, W, W, P.spring, []).wet, nbs = [add - W, add + W, add % W ? add - 1 : -1, add % W < W - 1 ? add + 1 : -1];
       var turn = nbs.filter(function (c) { return c >= 0 && c < W * W && bare[c]; })[0];
-      if (turn !== undefined) { hintCells = [turn]; hint('Hint: put a stone just after the glowing square to turn the water.'); }
+      if (turn !== undefined) { hintCells = [turn]; hint('Hint: put a stone on the square the water reaches right after the glowing one, so it turns.'); }
       else hint('Hint: the stone belongs on the glowing square.');
     } else hint('Hint: one stone belongs on the glowing square. Work out the rest!');
     buzz(15); chime(true);
@@ -1744,7 +1744,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var BADGES = [
     { id: 'first', name: 'First drop', d: 'Pour water for the first time' },
     { id: 'day1', name: 'Day one', d: 'Finish a daily map' },
-    { id: 'stream', name: 'Fire fighter', d: 'Put out at least half the fires on a map' },
+    { id: 'stream', name: 'Getting warm', d: 'Put out at least half the fires on a map' },
     { id: 'river', name: 'Fire fighter', d: 'Put out every fire on a map' },
     { id: 'delta', name: 'Steady hand', d: 'Finish a map in 2 tries or fewer' },
     { id: 'delta3', name: 'Fire chief', d: 'Put out every fire on 3 maps (unlocks the gold stone)' },
@@ -1753,7 +1753,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { id: 'streak7', name: 'Week of water', d: 'A 7-day streak' },
     { id: 'dna3', hide: 1, name: 'Shape spotter', d: 'Make 3 different water shapes' },
     { id: 'dna6', hide: 1, name: 'Explorer', d: 'Make all 6 water shapes' },
-    { id: 'pro', name: 'Trail blazer', d: 'Reach Pro' },
+    { id: 'pro', name: 'Pro at last', d: 'Reach Pro' },
     { id: 'prodelta', name: 'Summit', d: 'Put out every fire on Pro' },
     { id: 'nohint', name: 'On my own', d: 'Win Beginner without hints' },
     { id: 'bonus3', hide: 1, name: 'Bonus hunter', d: 'Complete 3 daily bonus goals' },
@@ -1793,8 +1793,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (ctx.done) {
       var b = bestPour().c, f = b / P.par, st = stats();
       give('day1');
-      if (f >= 0.5) give('stream');
       if (b >= P.par) give('river');
+      if (f >= 0.5) give('stream');                   // the bigger badge goes first when only a few fit in a day
       if (b >= P.par && day.pours.length <= 2) give('delta');
       var deltas = 0; ['b', 'i', 'p'].forEach(function (d) { var h = store.get(hk(d), {}); Object.keys(h).forEach(function (k) { if (h[k].b >= h[k].p) deltas++; }); });
       if (deltas >= 3) give('delta3');
@@ -2272,9 +2272,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     ORDER.forEach(function (d) {
       var m = mapInfo(d, k), op = document.querySelector('.diffopt[data-diff="' + d + '"]'), open = mapOpen(d, k);
       op.disabled = !open; op.classList.toggle('locked', !open); op.classList.toggle('current', !practice && d === diff);
-      $('tstat-' + d).textContent = !open ? 'Locked: finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first' + (d === 'p' && key && key < R.PRO_FROM ? '. Harder from ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '') :
+      var proNote = d === 'p' && key && key < R.PRO_FROM ? ' \u00B7 Harder from ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '';
+      $('tstat-' + d).textContent = (!open ? 'Locked: win or use up the tries on ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name :
         m.perfect ? '\u2714 Done in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
-        m.tries ? 'In progress: ' + (DIFF[d].pours - m.tries) + ' of ' + DIFF[d].pours + ' tries left' : blurb(d);
+        m.tries ? 'In progress: ' + (DIFF[d].pours - m.tries) + ' of ' + DIFF[d].pours + ' tries left' : blurb(d)) + (open && !m.tries ? '' : proNote);   // the Pro date shows on every Pro row until then
     });
     $('diffBlurb').textContent = practice ? 'You are on a practice map. Tap a map to go back to today\u2019s levels.' : '';
     openDlg('dlgDiff');
@@ -2379,7 +2380,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       $('spStatus').textContent = cur.tries ? DIFF[ts.at].name + ': ' + left + (left === 1 ? ' try' : ' tries') + ' left.' : ts.at === 'b' ? 'Today\u2019s levels: Beginner, Intermediate, then Pro.' : DIFF[ts.at].name + ' is unlocked.';
       $('spPlay').textContent = cur.tries || ts.at !== 'b' ? 'Continue ' + DIFF[ts.at].name : 'Play';
     } else {
-      $('spStatus').textContent = (ts.state === 'cleared' ? 'You cleared today\u2019s levels!' : 'Today\u2019s levels is over.') + ' A new one comes at midnight.';
+      $('spStatus').textContent = (ts.state === 'cleared' ? 'You cleared today\u2019s levels!' : 'Today\u2019s levels are done.') + ' New ones come at midnight.';
       $('spPlay').textContent = 'See today\u2019s results';
     }
     // keep-the-streak line, like the apps people come back to
