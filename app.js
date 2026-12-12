@@ -1022,7 +1022,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
     $('doneSub').textContent = won + ' of 3 maps done \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
     var stuck = ts.state === 'over' ? mapInfo(ts.at, k) : null;
-    $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries puts you higher on the board.') :
+    $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries means a better score.') :
       stuck ? 'Out of tries on ' + DIFF[ts.at].name + '. Tap it above to see the answer. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
@@ -1813,7 +1813,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     return got;
   }
   function badgeName(id) { for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return { name: id, d: '' }; }
-  function badgeToast() { return; }
+  function badgeToast(id) { var bd = badgeName(id); toast('New badge: ' + bd.name); }   // badges earned outside a map (sharing, leaderboard, name)
   var popQ = [], popBusy = false;
   function afterPops(cb) { var t = 0; (function wait() { if (popBusy && t < 8) { t++; setTimeout(wait, 200); } else cb(); })(); }
   function clearPops() { popQ.length = 0; var el = $('topop'); el.classList.remove('on'); if (el.hidePopover) try { el.hidePopover(); } catch (e) {} }
@@ -1836,7 +1836,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     day.done = true;
     var b = bestPour(), rk = R.rank(b.c, P.par);
     save();
-    var st = lifeStats(), bonusDay = store.get('bonusDay', ''), bonus = bonusDay === key ? 0 : Math.min(st.streak, 7);
+    var st = lifeStats(), bonusDay = store.get('bonusDay', ''), bonus = bonusDay === key || st.streak < 2 ? 0 : Math.min(st.streak, 7);   // the streak bonus starts on day two
     if (bonus) store.set('bonusDay', key);              // the streak bonus is paid once a day, not once per level
     var base = RANK_PTS[rk] * DIFF[diff].mult;
     if (day.hints) base = Math.ceil(base / 2);           // hints halve the rank drops, never the streak bonus
