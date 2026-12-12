@@ -102,8 +102,10 @@ async function postScore(env, request, body) {
     const done = prev && prevMap && (prev.count >= prevMap.par || (prevTries && prevTries.n >= TRIES[PREV[diff]]));
     if (!done) return bad('Finish the earlier map first.', 409);
   }
-  await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1')
-    .bind(date, diff, player.uid).run();
+  // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
+  const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? RETURNING n')
+    .bind(date, diff, player.uid, TRIES[diff]).first();
+  if (!took) return bad('No tries left on this map today.', 409);
   await db.prepare(
     'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +

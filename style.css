@@ -954,6 +954,29 @@ body.splashing { overflow: hidden; }
 header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
-.board { width: min(100%, calc(100dvh - 330px)); margin-inline: auto; }
-@media (min-width: 700px) and (max-aspect-ratio: 5/4) { .board { width: min(100%, calc(100dvh - 380px)); } }
+.board { margin-inline: auto; }
+@media (orientation: portrait) { .board { width: min(100%, calc(100dvh - 330px)); } }
+@media (orientation: portrait) and (min-width: 700px) { .board { width: min(100%, calc(100dvh - 430px)); } }
+/* Landscape phones: board on the left, controls on the right */
+@media (orientation: landscape) and (max-height: 540px) {
+  .app { display: grid; grid-template-columns: auto minmax(260px, 1fr); column-gap: 20px; align-items: start; max-width: 900px; }
+  .app > header, .app > .ctl:not(.ctl-bot) { grid-column: 1 / -1; }
+  .board { width: calc(100dvh - 145px); grid-column: 1; grid-row: span 2; }
+  .ctl-bot { grid-column: 2; }
+}
 .cell.spring .drip { inset: 26% 30% 22% !important; }
+
+/* 200% text: the status row wraps instead of overlapping */
+.status { flex-wrap: wrap; row-gap: 6px; }
+.howlink { color: #1F65AE; }
+.dark .howlink { color: #8EC3F5; }
+.cell .n { font-size: max(12px, min(3vw, 14px)); }
+.verdict { color: var(--ink); }
+/* A square next to your stone: its old arrow is gone, show a small "?" so you work out the new way */
+.cell.q::after { content: "?"; position: absolute; right: 6px; bottom: 4px; font-weight: 700; font-size: 13px; color: rgba(58,26,18,.55); }
+/* The greeting floats over the page instead of pushing the board down when it disappears */
+.greet { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 8px); transform: translateX(-50%); width: min(92vw, 520px); z-index: 1500; box-shadow: 0 6px 18px rgba(0,0,0,.18); background: var(--card); }
+.board.wonglow { box-shadow: 0 0 0 4px var(--gold), 0 0 28px 6px rgba(245,166,35,.55); transition: box-shadow .3s; }
+.nextbox.slidein { animation: slidein .35s cubic-bezier(.2,1.2,.4,1); }
+@keyframes slidein { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .nextbox.slidein { animation: none; } }
