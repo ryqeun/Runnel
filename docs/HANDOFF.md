@@ -12,9 +12,9 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 ## Map generation (core.js)
 - `GARDEN` config, `gardenFor`, `makeGarden`, `makeDaily`.
 - From 2026-12-13: Map 1 is guess-resistant (`maxGuess 0.12`); Maps 2–3 are "deep" (long bare path, no stone beside Drip, a stone only the rerouted water reaches) and **anti-greedy** (`greedyWins` must fail: "block what you see" can't win).
-- Anti-greedy maps are slow (Map 3 ≈ 23 s avg). Only **2026-12-13 … 2027-01-31** are rebuilt (`AG_TO = '2027-01-31'` in core.js). Later months in `maps/` are older, easier maps.
+- Intermediate is anti-greedy for every day through **2028-12-31** (`AG_TO` in core.js), the end of `maps/`. An Intermediate map takes about 3 s to build now that Pro has its own faster rule.
 - **Pro from 2026-12-15 (`PRO_FROM`, `PRO` in core.js):** 3 stones, 4 fires, at most 2 answers, a real reroute, and anti-greedy on every day with no end date. Uses `riverSets` (only stone sets that touch the water), so a Pro map takes about 1 s to build. Pro is built through 2028-12: `node tools/build-maps.js 2026-12 2028-12 p` rebuilds only Pro and keeps the other levels from the files.
-- **To extend Intermediate:** run `node tools/build-maps.js 2027-02 2027-02` (one month ≈ 15 min; run two months in parallel on 2 cores), then raise `AG_TO`, commit `maps/` and `core.js`.
+- **To extend past 2028:** raise `AG_TO`, then run `node tools/build-maps.js 2029-01 2029-12` (about 2 min a month; run months in parallel), and commit `maps/` and `core.js`.
 - Phones load ready-made maps from `maps/YYYY-MM.json`; if that fails, `worker-gen.js` builds them off the main thread.
 
 ## Server (functions/api/[[path]].js)
@@ -36,7 +36,7 @@ Full history, verbatim tester prompts and all measurements: `docs/PROCESS.md`. E
 Goal is 95+. AI testers solve every map on the first try, which caps "fun and challenge" near 58. Real human testers would give a truer read on difficulty.
 
 ## Next steps, by impact
-1. Rebuild maps beyond Jan 2027 with the anti-greedy rule (see above).
+1. Done 2026-12-12: Intermediate and Pro hard maps now run through 2028-12 (see above).
 2. Difficulty for strong solvers: use more of the 7×7/8×8 board (fires spread out), vary fire counts by day, make holes/rocks decide the answer on Map 3.
 3. Code health (engineer's top deduction): split `app.js` (≈2,360 lines, one closure) into ES modules; delete dead features (`lwShow`, `lwRules`, `menuAtlas`/atlas, `btnChallenge`, field guide/DNA, fog, `btnTheme`/`btnNums` handlers); tokenise CSS (colours, type scale), remove the appended "Round N" overrides.
 4. Accessibility: rem-based type, 44px targets everywhere, splash as a real dialog.

@@ -210,6 +210,10 @@ t('from PRO_FROM Pro is harder than Intermediate on every day, not just until 20
     const bare = R.simulate(p.heights, n, n, s, []).wet;
     assert.ok(!p.stones.every(c => bare[c]), 'needs a stone only the rerouted water reaches ' + k);
   });
+  ['2027-03-03', '2028-07-07'].forEach(k => {
+    const i = R.makeDaily(k, 'i');
+    assert.ok(!R.greedyWins(i.heights, i.w, i.spring, i.flowers, 2), 'Intermediate stays anti-greedy after 2027-01-31 ' + k);
+  });
   const before = R.makeDaily('2026-12-14', 'p');
   assert.ok(before.stoneMax === 2 && before.flowers.length === 3, 'days before PRO_FROM keep their maps');
 });

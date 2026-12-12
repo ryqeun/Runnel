@@ -306,7 +306,7 @@
      choosing whatever puts out the most fires right now (every tie is tried). Hard maps must beat this player. */
   var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
   var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
-  var AG_TO = '2027-01-31';   // last day whose ready-made map was built with the anti-shortcut rule (extend as months are rebuilt)
+  var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
   function greedyWins(h, w, spring, flowers, stoneMax) {
     var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];
     for (var k = 0; k < stoneMax; k++) {

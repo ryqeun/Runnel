@@ -8,13 +8,13 @@ For how and why things were built, see `docs/PROCESS.md`. For status and next st
 | File | Size | Purpose |
 |---|---|---|
 | `404.html` | 0.6 KB | Not-found page. |
-| `README.md` | 2.3 KB | Project overview, rules and how it is built. |
+| `README.md` | 2.4 KB | Project overview, rules and how it is built. |
 | `_headers` | 0.3 KB | Static response headers (caching). |
 | `app.js` | 155.3 KB | The game app: rendering, input, pouring, trail, results, sharing, stats, settings, sound, haptics, Rush, practice, tutorial, leaderboard UI. |
 | `core.js` | 28.9 KB | Shared engine (browser, server, tests, worker): water simulation, map generator, scoring, packing. |
-| `docs/HANDOFF.md` | 3.6 KB | Documentation. |
+| `docs/HANDOFF.md` | 4.3 KB | Documentation. |
 | `docs/PROCESS.md` | 18.2 KB | Documentation. |
-| `docs/REFERENCE.md` | 48.1 KB | Documentation. |
+| `docs/REFERENCE.md` | 49.1 KB | Documentation. |
 | `fonts/OFL-LICENSE.txt` | 4.3 KB | Licence for the Fredoka font (SIL Open Font License). |
 | `fonts/fredoka.woff2` | 29.0 KB | Self-hosted font file. |
 | `functions/api/[[path]].js` | 11.4 KB | Leaderboard API (D1): players, scores, tries, names, boards. |
@@ -30,10 +30,10 @@ For how and why things were built, see `docs/PROCESS.md`. For status and next st
 | `manifest.webmanifest` | 0.8 KB | PWA manifest (name, icons, colours, standalone). |
 | `maps/2026-12.json` | 13.9 KB | Ready-made daily maps for one month. |
 | `og.png` | 206.8 KB | Social share preview image. |
-| `style.css` | 75.0 KB | All styles, themes (light/dark/high contrast), layouts for phone/tablet/landscape/desktop. |
+| `style.css` | 75.2 KB | All styles, themes (light/dark/high contrast), layouts for phone/tablet/landscape/desktop. |
 | `sw.js` | 1.9 KB | Service worker: offline cache, network-first with timeout. VERSION must be bumped every release. |
 | `tests/api.test.mjs` | 7.3 KB | API tests against the local dev server. |
-| `tests/core.test.js` | 15.0 KB | Engine tests (node). |
+| `tests/core.test.js` | 15.2 KB | Engine tests (node). |
 | `tools/build-maps.js` | 1.4 KB | Pre-builds daily maps into maps/YYYY-MM.json (run per month range). |
 | `tools/dev/devserver.mjs` | 1.8 KB | Local test tool (see PROCESS.md). |
 | `tools/dev/g_first.py` | 0.9 KB | Local test tool (see PROCESS.md). |
@@ -896,7 +896,7 @@ var DIFFS = { b: { n: 5, min: 8, max: 15, ratio: 0.8, rocks: 0, sinks: 0 },
 ```
 
 ```js
-var AG_TO = '2027-01-31';   // last day whose ready-made map was built with the anti-shortcut rule (extend as months are rebuilt)
+var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
 ```
 
 ## 8. Styles (style.css)
@@ -1053,7 +1053,7 @@ const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png',
 ## 12. Size of the code
 
 - `index.html`: 379 lines
-- `style.css`: 1027 lines
+- `style.css`: 1029 lines
 - `app.js`: 2402 lines
 - `core.js`: 531 lines
 - `functions/api/[[path]].js`: 203 lines
