@@ -100,7 +100,8 @@ async function postScore(env, request, body) {
 
 async function getBoard(env, url) {
   const db = env.DB, diff = url.searchParams.get('diff'), date = url.searchParams.get('date') || '';
-  if (!['b', 'i', 'p'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
+  if (!['b', 'i', 'p', 't'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
+  if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
   const rows = (await db.prepare(
     'SELECT s.uid, p.name, s.count, s.pour, s.stones FROM scores s JOIN players p ON p.uid = s.uid ' +
     'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, s.ts ASC LIMIT 50'
@@ -121,6 +122,24 @@ async function getBoard(env, url) {
   return json({
     ok: true, date, diff, total, me,
     top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count) + 1, name: r.name || null, me: r.uid === uid, count: r.count, pour: r.pour, stones: JSON.parse(r.stones) }))
+  });
+}
+
+/* The daily trail: each player's best rivers on all three maps added up */
+async function getTotal(db, date, uid) {
+  const rows = (await db.prepare(
+    'SELECT s.uid, p.name, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts FROM scores s JOIN players p ON p.uid = s.uid ' +
+    'WHERE s.date = ? GROUP BY s.uid ORDER BY count DESC, maps DESC, ts ASC LIMIT 50'
+  ).bind(date).all()).results || [];
+  const all = (await db.prepare('SELECT SUM(count) AS c FROM scores WHERE date = ? GROUP BY uid').bind(date).all()).results || [];
+  let me = null;
+  if (uid) {
+    const mine = await db.prepare('SELECT SUM(count) AS c FROM scores WHERE date = ? AND uid = ?').bind(date, uid).first();
+    if (mine && mine.c !== null) me = { rank: all.filter(x => x.c > mine.c).length + 1, count: mine.c, below: all.filter(x => x.c < mine.c).length };
+  }
+  return json({
+    ok: true, date, diff: 't', total: all.length, me,
+    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count) + 1, name: r.name || null, me: r.uid === uid, count: r.count, maps: r.maps }))
   });
 }
 

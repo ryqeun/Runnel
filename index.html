@@ -63,6 +63,7 @@
   </div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
   <div class="ctl ctl-bot">
+  <div class="nextbox" id="nextBox" hidden></div>
   <div class="pourdock" id="pourDock" hidden>
     <button class="cta" id="pourGo">Pour here</button>
     <button class="cta alt" id="pourCancel">Cancel</button>
@@ -125,9 +126,8 @@
     <li><b>Score:</b> every wet square is 1 point. You have a few tries; your best one counts.</li>
   </ol>
   <p class="small"><b>Win:</b> make at least the number of wet squares shown at the top. <b>Grades:</b> S = perfect, A, B = win, C, D.</p>
-  <p class="small"><b>Fog:</b> most of each day's map starts hidden. Every pour clears the fog around your river, so pour 1 explores and later pours aim. Practice and River Rush have no fog.</p>
-  <p class="small"><b>Rocks</b> (Intermediate and Pro) are fixed blocks: water can't go in and you can't move them. <b>Sinkholes</b> (Pro) swallow the water: it stops there.</p>
-  <p class="small">Tip: start high (light sandy squares) for long rivers. Training arrows show the way for your first few Beginner tries, then you're on your own.</p>
+  <p class="small"><b>Rocks</b> (Maps 2 and 3) are fixed blocks: water can't go in and you can't move them. <b>Sinkholes</b> (Map 3) swallow the water: it stops there.</p>
+  <p class="small">Tip: start high (light sandy squares) for long rivers. Training arrows show the way for your first few tries, then you're on your own.</p>
   <details class="guide"><summary>River field guide: the 6 river shapes</summary><div class="dnagrid" id="fieldGuide"></div></details>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
   <button class="cta alt" id="helpLearn">Watch the 4-picture intro again</button>
@@ -136,12 +136,12 @@
 
 <dialog id="dlgDiff">
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>Choose your level</h2>
-  <p class="small">Each level has its own daily map, streak and records.</p>
-  <div class="diffopts">
-    <button class="diffopt" data-diff="b"><b>Beginner</b><span>Small 5&times;5 map, light fog, 2 hints a day, 5 tries.</span></button>
-    <button class="diffopt" data-diff="i"><b>Intermediate</b><span>7&times;7 map with <b>rocks</b> (fixed blocks). More fog. 5 tries. Double drops.</span></button>
-    <button class="diffopt" data-diff="p"><b>Pro</b><span>8&times;8 map with rocks and <b>sinkholes</b> (water falls in and stops). Thick fog. 5 tries. Triple drops.</span></button>
+  <h2>Today's trail</h2>
+  <p class="small">Three new maps every day, each harder than the last. Win a map to unlock the next one.</p>
+  <div class="diffopts" id="trailList">
+    <button class="diffopt" data-diff="b"><b>Map 1 &middot; Easy</b><span class="tstat" id="tstat-b"></span></button>
+    <button class="diffopt" data-diff="i"><b>Map 2 &middot; Medium</b><span class="tstat" id="tstat-i"></span></button>
+    <button class="diffopt" data-diff="p"><b>Map 3 &middot; Hard</b><span class="tstat" id="tstat-p"></span></button>
   </div>
   <p class="small" id="diffBlurb"></p>
 </dialog>
@@ -152,7 +152,7 @@
   <div id="learnWelcome">
     <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Help Drip roll downhill and make the longest river you can. One new map every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
-    <button class="cta" id="lwShow">Show me how (6 quick pictures)</button>
+    <button class="cta" id="lwShow">Show me how (5 quick pictures)</button>
     <button class="cta alt" id="lwTry">Let me try it myself</button>
     <button class="cta alt" id="lwRules">Read all the rules</button>
     <button class="linkbtn" id="lwSkip">Skip, I'll figure it out</button>
@@ -162,7 +162,7 @@
     <p class="cardtitle" id="cardTitle"></p>
     <p class="cardscore" id="cardScore" aria-live="polite"></p>
     <p class="learn-say" id="cardSay"></p>
-    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="tools two"><button class="cta alt" id="cardBack">Back</button><button class="cta" id="cardNext">Next</button></div>
     <button class="linkbtn" id="cardTry">Try it on a tiny map instead</button>
   </div>
@@ -174,23 +174,17 @@
   <div id="learnEnd" hidden>
     <p class="lead" id="learnEndLead">Pick how you want to start:</p>
     <button class="cta" id="learnBack" hidden>Back to my map</button>
-    <button class="cta" data-learn="b">Start as a Beginner (recommended)</button>
-    <button class="cta alt" data-learn="i">I like puzzles: Intermediate</button>
-    <button class="cta alt" data-learn="p">I want it hard: Pro</button>
-    <p class="small">You can switch any time with the level button above the map. Each level has its own daily map, streak and records.</p>
+    <button class="cta" data-learn="b">Start today's trail</button>
+    <p class="small">Every day: three maps, from easy to hard. Win one to unlock the next.</p>
   </div>
 </dialog>
 
 <dialog id="dlgDone">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2 id="doneRank"></h2>
-  <div class="result" id="doneResult">
-    <div class="gradebig" id="doneGrade" aria-label="Grade"></div>
-    <div class="rmain">
-      <div class="big" id="doneScore"></div>
-      <div class="rbar" aria-hidden="true"><i id="doneBar"></i><b class="mk" id="doneMk"><span>win</span></b></div>
-      <p class="rsub" id="doneSub"></p>
-    </div>
+  <div class="result trailres" id="doneResult">
+    <div class="tmaps" id="doneMaps" role="group" aria-label="Today's maps"></div>
+    <div class="rmain"><div class="big" id="doneScore"></div><p class="rsub" id="doneSub"></p></div>
   </div>
   <p class="verdict" id="doneVerdict"></p>
   <div class="reward" id="doneReward"></div>
@@ -213,7 +207,7 @@
   <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
   <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> perfect <i class="w-none"></i> missed</p>
   <p class="countdown" id="countdown"></p>
-  <div class="tools two donebtns"><button class="cta" id="btnRush">Play River Rush</button><button class="cta alt" data-close>Done for today</button></div>
+  <div class="tools two donebtns"><button class="cta" id="btnRush">Play River Rush</button><button class="cta alt" data-close>Close</button></div>
   <button class="linkbtn" id="btnMorePractice">Or play practice maps</button>
 </dialog>
 
@@ -240,7 +234,7 @@
   <div class="toggle"><span>Sound effects<small>Drips, stones, chimes</small></span><button data-set="sound" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and each step of the river</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
-  <div class="toggle"><span>Height numbers<small>1 is low, 9 is high; saved per level (on by default in Pro)</small></span><button data-set="nums" aria-pressed="true">On</button></div>
+  <div class="toggle"><span>Height numbers<small>1 is low, 9 is high</small></span><button data-set="nums" aria-pressed="true">On</button></div>
   <div class="toggle"><span>River animation<small>Normal, fast or off: tap the map to skip any time</small></span><button data-set="anim" aria-pressed="true">Normal</button></div>
   
   <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
@@ -271,7 +265,7 @@
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Leaderboard</h2>
   <div class="fmts" role="group" aria-label="Level">
-    <button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
+    <button class="dbtn" data-bd="t">Trail total</button><button class="dbtn" data-bd="b">Map 1</button><button class="dbtn" data-bd="i">Map 2</button><button class="dbtn" data-bd="p">Map 3</button>
   </div>
   <div class="fmts" role="group" aria-label="Day"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button></div>
   <p class="small" id="boardInfo"></p>

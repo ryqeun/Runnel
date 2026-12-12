@@ -75,4 +75,12 @@ await t('board: equal rivers share a rank', async () => {
   assert.strictEqual(r.top[0].rank, 1); assert.strictEqual(r.top[1].rank, 1); assert.strictEqual(r.top[2].rank, 3);
   assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
 });
+await t('board: the daily trail adds up every map', async () => {
+  const Pb = R.makeDaily(today, 'b');
+  const [, a] = await call('POST', '/api/score', { diff: 'b', date: today, pour: Pb.pour, stones: Pb.stones });
+  await call('POST', '/api/score', { uid: a.uid, token: a.token, diff: 'i', date: today, pour: P.pour, stones: P.stones });
+  const [, r] = await call('GET', `/api/board?diff=t&date=${today}&uid=${a.uid}`);
+  assert.ok(r.ok); assert.strictEqual(r.top[0].count, Pb.par + P.par); assert.strictEqual(r.top[0].maps, 2);
+  assert.strictEqual(r.me.rank, 1); assert.strictEqual(r.me.count, Pb.par + P.par);
+});
 console.log(pass, 'api tests passed');
