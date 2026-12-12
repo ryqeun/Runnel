@@ -1402,7 +1402,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function missingMaps(k) { return ORDER.filter(function (d) { return !store.get('pz:v3:' + d + k, null); }); }
   function ensureMaps(k, done) {
-    var finished = false, finish = function () { if (!finished) { finished = true; done(); } };
+    var finished = false, finish = function () { if (!finished) { finished = true; setTimeout(done, 0); } };   // run outside the fetch promise so errors aren't swallowed
     if (!missingMaps(k).length || !window.fetch) return finish();
     var viaWorker = function () {
       var need = missingMaps(k);
@@ -1930,7 +1930,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function miniBoard(el, stones, river, arrows, animate, opt) {
     clearInterval(miniTimer);
     opt = opt || {};
-    var M = opt.map || { w: M.w, h: LEARN.h, rows: 3, spring: 0, flowers: LEARN.flowers };
+    var M = opt.map || { w: LEARN.w, h: LEARN.h, rows: 3, spring: 0, flowers: LEARN.flowers };
     var list = [], hts = Int8Array.from(M.h);
     if (opt.feat) hts.feat = opt.feat;
     var score = opt.score || null; if (score) { score.textContent = ''; score.classList.remove('on'); }
