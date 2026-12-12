@@ -308,12 +308,13 @@
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
     $('tray').classList.toggle('cue', armed);
     var f = P.heights.feat || {};
+    var arrowsShown = practice || diff === 'b';
     var lg = '<span class="li"><span class="lg hi"></span>sandy = high</span><span class="li"><span class="lg lo"></span>dark green = low</span>';
-    lg += '<span class="li"><span class="lg ar">&#9662;</span>arrow = where water goes</span><span class="li"><span class="lg pit"></span>circle = water pools and stops</span>';
+    if (arrowsShown) lg += '<span class="li"><span class="lg ar">&#9662;</span>arrow = where water goes</span><span class="li"><span class="lg pit"></span>circle = water pools and stops</span>';
     if (f.rock && f.rock.length) lg += '<span class="li"><span class="lg rkl"></span>rock = blocked</span>';
-    if (f.sink && f.sink.length) lg += '<span class="li"><span class="lg skl"></span>sinkhole = water stops</span>';
+    if (f.sink && f.sink.length) lg += '<span class="li"><span class="lg skl"></span>hole = water falls in and stops</span>';
     $('legend').innerHTML = lg;
-    $('legend').hidden = (!newbie && !(f.rock && f.rock.length && store.get('seenRocks:' + diff, 0) < 3)) || isDone();
+    $('legend').hidden = (!newbie && !(((f.rock && f.rock.length) || (f.sink && f.sink.length)) && store.get('seenRocks:' + diff, 0) < 3)) || isDone();
     $('howLink').hidden = isDone() || perfect;
     $('steps').hidden = true;
     Array.prototype.forEach.call($('steps').children, function (li) {
@@ -368,7 +369,7 @@
       var sm = stoneMax(), placed = day.stones.length;
       if (perfect) t = 'This is how every fire gets put out. Tap the map to go back.';
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
-      else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + ' Next map!';
+      else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (preview && preview.live) t = 'Your first day: the pale water shows where it will go. From tomorrow you plan it yourself.';
       else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest square next to it. Plan your stones, then Pour.' : 'A stone sends the water to the next lowest square. Plan it, then Pour.');
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
@@ -470,7 +471,7 @@
   function startRush() {
     document.querySelectorAll('dialog[open]').forEach(closeDlg);
     if (rush) stopRush();
-    rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0 };
+    rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Rush: 90 seconds, one pour per map. Every fire out doubles your points and adds 5 seconds.' };
     $('rushBar').hidden = false; $('rushFill').style.width = '100%';
     rushMap(); rush.busy = true;
     $('par').innerHTML = '\u23F1 <b>1:30</b> \u00B7 <b>0</b> pts';
@@ -481,7 +482,7 @@
       if (!rush) return;
       floatText(n ? String(n) : 'Go!', n ? 'count' : 'count gold');
       if (settings.sound) tone(n ? 523 : 1047, 0, 0.18, 0.06);
-      if (n-- > 0) setTimeout(count, 700); else go();
+      if (n-- > 0) setTimeout(count, 900); else go();
     })();
   }
   function rushMap() {
@@ -517,7 +518,7 @@
     if (perfectRiver) buzz([30, 40, 30]);
     rush.busy = true;
     render(); rushTick();
-    setTimeout(function () { if (!rush) return; if (rush.left <= 0) endRush(); else rushMap(); }, perfectRiver ? 900 : 650);
+    setTimeout(function () { if (!rush) return; if (rush.left <= 0) endRush(); else rushMap(); }, perfectRiver ? 1100 : 1400);   // time to see where the water went
   }
   function countUp(el, to) {
     var t0 = performance.now(), dur = Math.min(1400, 300 + to * 6);
@@ -1153,7 +1154,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function renderDays() {
     var L = lifeStats(), today = todayKey(), cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    $('daysGrid').innerHTML = cell(L.total, L.total === 1 ? 'Day played' : 'Days played') + cell(L.streak, 'Current streak') + cell(L.best, 'Longest streak');
+    $('daysGrid').innerHTML = cell(L.total, L.total === 1 ? 'Day played' : 'Days played') + cell(L.streak, 'Current streak') + cell(L.best, 'Longest streak') + cell(store.get('rushBest', 0) || '\u2013', 'Best Rush score');
     var html = '', start = dayStep(today, -27);
     for (var n = 0; n < 28; n++) {
       var k = dayStep(start, n), v = L.set[k], before = !L.first || k < L.first;
@@ -1917,7 +1918,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (id === 'learnEnd') {
       var back = !!store.get('learned', 0);
       $('learnBack').hidden = !back;
-      $('learnEndLead').textContent = back ? 'All set! Head back, or pick another level:' : 'Pick how you want to start:';
+      $('learnEndLead').textContent = back ? 'All set! Head back to your map.' : 'You\u2019re ready.';
       document.querySelectorAll('#learnEnd [data-learn]').forEach(function (b, k) { b.className = 'cta' + (back || k ? ' alt' : ''); });
     }
     if (id !== 'learnCards') clearInterval(miniTimer);

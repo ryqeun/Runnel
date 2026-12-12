@@ -980,3 +980,23 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .nextbox.slidein { animation: slidein .35s cubic-bezier(.2,1.2,.4,1); }
 @keyframes slidein { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .nextbox.slidein { animation: none; } }
+
+/* ---- Round 4 ---- */
+[hidden] { display: none !important; }
+.topop[popover] { inset: auto; margin: 0; top: calc(max(10px, env(safe-area-inset-top)) + 4px); left: 50%; }
+.splash { overflow-y: auto; place-items: safe center; }
+/* The height numbers are the game's key information: bigger, and readable on every colour */
+.cell .n { font-size: max(13px, min(3.4vw, 16px)); font-weight: 800; }
+.cell.darkh .n { color: #FFFFFF; text-shadow: 0 1px 2px rgba(0,0,0,.6), 0 0 1px rgba(0,0,0,.8); }
+/* One look per meaning: keyboard focus is a dashed ink ring; hint glow stays gold */
+.board .cell:focus-visible { outline: 3px dashed var(--ink); outline-offset: -3px; }
+.cta:focus-visible, .icon:focus-visible, .chip:focus-visible, .linkbtn:focus-visible, button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+#dlgDone details.more > summary::after { margin-left: 6px; }
+/* Hole and number never overlap */
+.cell .sk { inset: 30% 18% 12% 18%; }
+/* A slimmer stream that leaves the heights readable */
+.cell .w { inset: 31%; }
+.cell .bu, .cell .bd { left: 31%; right: 31%; }
+.cell .bl, .cell .br { top: 31%; bottom: 31%; }
+.cell .w, .cell .b { background: linear-gradient(180deg, color-mix(in srgb, var(--water) 82%, #fff), var(--water)); }
+.cell .n { z-index: 6; }

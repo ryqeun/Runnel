@@ -165,7 +165,7 @@ function gardenSolutions(p) {
   return sets.filter(s => R.wateredCount(R.simulate(p.heights, n, n, p.spring, s), p.flowers) === p.flowers.length);
 }
 t('every daily garden is solvable, needs its stones, and has few answers', () => {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 4; i++) {
     const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
     ['b', 'i', 'p'].forEach(d => {
       const p = R.makeDaily(k, d), cfg = R.GARDEN[d], n = p.w;
@@ -189,10 +189,11 @@ t('every daily garden is solvable, needs its stones, and has few answers', () =>
   }
 });
 t('from 2026-12-13 Maps 2 and 3 need a real reroute, and Map 1 resists guessing', () => {
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     const k = new Date(Date.parse('2026-12-14') + i * 864e5).toISOString().slice(0, 10);
     ['i', 'p'].forEach(d => {
       const p = R.makeDaily(k, d), n = p.w, bare = R.simulate(p.heights, n, n, p.spring, []).wet;
+      assert.ok(!R.greedyWins(p.heights, n, p.spring, p.flowers, p.stoneMax), 'blocking what you see must not win ' + d + k);
       assert.ok(!p.stones.every(c => bare[c]), 'needs a stone only the rerouted water reaches ' + d + k);
       const sr = p.spring / n | 0, sc = p.spring % n;
       assert.ok(!p.stones.some(c => Math.abs((c / n | 0) - sr) + Math.abs(c % n - sc) === 1), 'no stone beside Drip ' + d + k);

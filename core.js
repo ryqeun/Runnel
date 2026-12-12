@@ -253,10 +253,10 @@
     // From 2026-12-13, Map 1 can't be won by guessing: at most 1 in 8 stone spots on the water's path works
     if (diff === 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: 0.12 };
     // From 2026-12-13, Maps 2 and 3 need a real two-step reroute: a long bare path (6+), no stone beside Drip, and a stone only the rerouted water reaches
-    if (diff !== 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: 6 };
-    var d = DIFFS[diff], p = null, tries = cfg.maxGuess ? [cfg.maxGuess, 0.2, 0] : cfg.deep ? [6, 4, 0] : [0];
+    if (diff !== 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: 6, antiGreedy: key <= AG_TO };
+    var d = DIFFS[diff], p = null, tries = cfg.maxGuess ? [cfg.maxGuess, 0.2, 0] : cfg.deep ? [6, 4, 0, -1] : [0];
     for (var g = 0; g < tries.length && !p; g++) {               // relax the limit only if a day has no such map
-      var c2 = cfg.deep ? { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: tries[g] } : { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: tries[g] };
+      var c2 = cfg.deep ? { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: Math.max(0, tries[g]), antiGreedy: cfg.antiGreedy && tries[g] >= 0 } : { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: tries[g] };
       try { p = makeGarden('runnel-' + diff + ':' + key, d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { if (g === tries.length - 1) throw e; }
     }
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
@@ -282,6 +282,26 @@
     for (var a = 0; a < ok.length; a++) sets.push([ok[a]]);
     if (maxStones >= 2) for (a = 0; a < ok.length; a++) for (var b = a + 1; b < ok.length; b++) sets.push([ok[a], ok[b]]);
     return sets;
+  }
+  /* The "block what you see" player: each stone goes on a square the water currently runs through,
+     choosing whatever puts out the most fires right now (every tie is tried). Hard maps must beat this player. */
+  var AG_TO = '2027-01-31';   // last day whose ready-made map was built with the anti-shortcut rule (extend as months are rebuilt)
+  function greedyWins(h, w, spring, flowers, stoneMax) {
+    var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];
+    for (var k = 0; k < stoneMax; k++) {
+      var best = -1, next = [];
+      for (var f = 0; f < frontier.length; f++) {
+        var st = frontier[f], r = simulate(h, w, w, spring, st);
+        for (var c = 0; c < n; c++) {
+          if (!r.wet[c] || c === spring || st.indexOf(c) >= 0 || rocks.indexOf(c) >= 0 || flowers.indexOf(c) >= 0) continue;
+          var s2 = st.concat(c), got = wateredCount(simulate(h, w, w, spring, s2), flowers);
+          if (got > best) { best = got; next = [s2]; } else if (got === best) next.push(s2);
+        }
+      }
+      if (best === flowers.length) return true;
+      frontier = next.slice(0, 40);
+    }
+    return false;
   }
   function gardenFor(h, w, rng, cfg) {
     var n = w * w, feat = h.feat || {}, rock = feat.rock || [], sink = feat.sink || [], best = null;
@@ -330,6 +350,7 @@
           }
           if (!onPath || onWin / onPath > cfg.maxGuess) continue;
         }
+        if (cfg.antiGreedy && greedyWins(h, w, s, fl, cfg.stones)) continue;
         var spread = 0; for (k = 0; k < fl.length; k++) for (var m = k + 1; m < fl.length; m++) spread += Math.abs(fl[k] % w - fl[m] % w) + Math.abs((fl[k] / w | 0) - (fl[m] / w | 0));
         var score = spread * 2 - count * 3 + rng();
         if (!best || score > best.score) best = { score: score, spring: s, flowers: fl.sort(function (a, b) { return a - b; }), stones: sets[sol].slice() };
@@ -339,7 +360,7 @@
     return best;
   }
   function makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks) {
-    for (var a = 0; a < (cfg.maxGuess ? 400 : cfg.deep ? 120 : 40); a++) {
+    for (var a = 0; a < (cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40); a++) {
       var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks);
       var g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg);
       if (!g) continue;
@@ -480,7 +501,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { GARDEN: GARDEN, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { GARDEN: GARDEN, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
