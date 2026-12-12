@@ -1000,3 +1000,21 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .cell .bl, .cell .br { top: 31%; bottom: 31%; }
 .cell .w, .cell .b { background: linear-gradient(180deg, color-mix(in srgb, var(--water) 82%, #fff), var(--water)); }
 .cell .n { z-index: 6; }
+/* ---- Round 5: the stream ---- */
+.cell .w, .cell .b { background: var(--water) !important; }
+.cell .w { inset: 31%; border-radius: 50%; }
+.cell .bu { left: 31%; right: 31%; top: calc(-1 * (var(--gap) / 2 + 3px)); height: calc(50% + var(--gap) / 2 + 3px); bottom: auto; }
+.cell .bd { left: 31%; right: 31%; bottom: calc(-1 * (var(--gap) / 2 + 3px)); height: calc(50% + var(--gap) / 2 + 3px); top: auto; }
+.cell .bl { top: 31%; bottom: 31%; left: calc(-1 * (var(--gap) / 2 + 3px)); width: calc(50% + var(--gap) / 2 + 3px); right: auto; }
+.cell .br { top: 31%; bottom: 31%; right: calc(-1 * (var(--gap) / 2 + 3px)); width: calc(50% + var(--gap) / 2 + 3px); left: auto; }
+.cell.wet { overflow: visible; }
+.perfect .cell.wet .w, .perfect .cell.wet .b { background: var(--gold) !important; }
+.previewing .cell.wet .w, .previewing .cell.wet .b { background: color-mix(in srgb, var(--water) 55%, #FFF4E6) !important; }
+.winline { display: grid; gap: 2px; text-align: center; animation: slidein .35s cubic-bezier(.2,1.2,.4,1); }
+.winline b { font-size: 24px; color: var(--title); font-weight: 800; letter-spacing: .2px; }
+.winline small { font-size: 15px; color: var(--muted); }
+.dark { --line: #5A3A30; }
+@media (prefers-color-scheme: dark) { :root:not(.light) { --line: #5A3A30; } }
+.cell .flw .fx-steam { transform-box: fill-box; }
+.cell.bloom .flw .fx-steam circle { r: 7; }
+.cal .w-before { visibility: visible !important; opacity: .35; border-style: dotted !important; background: transparent; }
