@@ -921,3 +921,4 @@ body.splashing { overflow: hidden; }
   .splash h1 { font-size: 30px; }
 }
 #btnHelp { margin-left: auto; }
+.cell.spring .fa { z-index: 9; } .cell.spring .drip { inset: 22% 26% 20% !important; }

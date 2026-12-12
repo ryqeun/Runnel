@@ -249,7 +249,16 @@
                 p: { n: 8, min: 22, max: 40, ratio: 0.6, rocks: 3, sinks: 2 } };
   function makeDaily(key, diff) {
     diff = diff || 'i';
-    var d = DIFFS[diff], p = makeGarden('runnel-' + diff + ':' + key, d.n, GARDEN[diff], d.min, d.max, d.ratio, d.rocks, d.sinks);
+    var cfg = GARDEN[diff];
+    // From 2026-12-13, Map 1 can't be won by guessing: at most 1 in 8 stone spots on the water's path works
+    if (diff === 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: 0.12 };
+    // From 2026-12-13, Maps 2 and 3 need a real two-step reroute: a long bare path (6+), no stone beside Drip, and a stone only the rerouted water reaches
+    if (diff !== 'b' && key >= '2026-12-13') cfg = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: 6 };
+    var d = DIFFS[diff], p = null, tries = cfg.maxGuess ? [cfg.maxGuess, 0.2, 0] : cfg.deep ? [6, 4, 0] : [0];
+    for (var g = 0; g < tries.length && !p; g++) {               // relax the limit only if a day has no such map
+      var c2 = cfg.deep ? { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: tries[g] } : { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: tries[g] };
+      try { p = makeGarden('runnel-' + diff + ':' + key, d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { if (g === tries.length - 1) throw e; }
+    }
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
   }
@@ -284,6 +293,7 @@
       var s = springs[si];
       sets = stoneSets(h, n, s, cfg.stones);
       var wets = sets.map(function (st) { return simulate(h, w, w, s, st).wet; }), plain = wets[0];
+      if (cfg.deep) { var bare = 0; for (var bi = 0; bi < n; bi++) if (plain[bi] && bi !== s) bare++; if (bare < cfg.deep) continue; }
       var exact = []; for (var q = 0; q < sets.length; q++) if (sets[q].length === cfg.stones) exact.push(q);
       for (var t = 0; t < 60; t++) {
         var sol = exact[(rng() * exact.length) | 0], wet = wets[sol], pool = [];
@@ -298,6 +308,28 @@
           if (ok) { count++; if (sets[q].length < minSt) minSt = sets[q].length; }
         }
         if (minSt !== cfg.stones || count > cfg.maxSol) continue;
+        if (cfg.deep) {
+          var shallow = false, sr = (s / w) | 0, sc = s % w;
+          for (q = 0; q < sets.length && !shallow; q++) {
+            var all = true; for (k = 0; k < fl.length; k++) if (!wets[q][fl[k]]) { all = false; break; }
+            if (!all) continue;
+            var st2 = sets[q];
+            if (st2.some(function (c) { return Math.abs((c / w | 0) - sr) + Math.abs(c % w - sc) === 1; })) shallow = true;      // stone right next to Drip
+            if (st2.every(function (c) { return plain[c]; })) shallow = true;                                                     // just blocks what you can already see
+          }
+          if (shallow) continue;
+        }
+        if (cfg.maxGuess) {
+          // guess-proof: among stone spots the plain water passes through, few may work
+          var onPath = 0, onWin = 0;
+          for (q = 0; q < sets.length; q++) {
+            if (sets[q].length !== cfg.stones || !sets[q].some(function (c) { return plain[c]; })) continue;
+            onPath++;
+            var ok2 = true; for (k = 0; k < fl.length; k++) if (!wets[q][fl[k]]) { ok2 = false; break; }
+            if (ok2) onWin++;
+          }
+          if (!onPath || onWin / onPath > cfg.maxGuess) continue;
+        }
         var spread = 0; for (k = 0; k < fl.length; k++) for (var m = k + 1; m < fl.length; m++) spread += Math.abs(fl[k] % w - fl[m] % w) + Math.abs((fl[k] / w | 0) - (fl[m] / w | 0));
         var score = spread * 2 - count * 3 + rng();
         if (!best || score > best.score) best = { score: score, spring: s, flowers: fl.sort(function (a, b) { return a - b; }), stones: sets[sol].slice() };
@@ -307,7 +339,7 @@
     return best;
   }
   function makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks) {
-    for (var a = 0; a < 40; a++) {
+    for (var a = 0; a < (cfg.maxGuess ? 400 : cfg.deep ? 120 : 40); a++) {
       var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks);
       var g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg);
       if (!g) continue;
@@ -324,11 +356,11 @@
     return f >= 1 ? 'S' : f >= 0.85 ? 'A' : f >= 0.65 ? 'B' : f >= 0.4 ? 'C' : 'D';
   }
   /* Compact map form for the published daily-map files (used by the leaderboard server to check scores). */
-  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax }; }
+  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax, st: p.stones }; }
   function unpackMap(m) {
     var h = Int8Array.from(m.h.split('').map(Number));
     if ((m.rock && m.rock.length) || (m.sink && m.sink.length)) h.feat = { rock: m.rock || [], sink: m.sink || [] };
-    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k };
+    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k, stones: m.st };
   }
   var RANKS = [
     { name: 'Delta', min: 1 }, { name: 'River', min: 0.85 }, { name: 'Stream', min: 0.65 },

@@ -11,7 +11,7 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))'
 ];
 // The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
-const TRIES = { b: 4, i: 4, p: 4 }, PREV = { i: 'b', p: 'i' };
+const TRIES = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' };
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }

@@ -27,8 +27,8 @@
          blurb: 'Easy: 2 fires, 1 stone, 4 tries' },
     i: { name: 'Map 2', lvl: 'Medium', pours: 4, preview: 'none', arrows: false, hints: 1, mult: 2,
          blurb: 'Medium: 3 fires, 2 stones, rocks, 4 tries' },
-    p: { name: 'Map 3', lvl: 'Hard', pours: 4, preview: 'none', arrows: false, hints: 1, mult: 3,
-         blurb: 'Hard: 3 fires, 2 stones, rocks and holes, 4 tries' }
+    p: { name: 'Map 3', lvl: 'Hard', pours: 3, preview: 'none', arrows: false, hints: 1, mult: 3,
+         blurb: 'Hard: 3 fires, 2 stones, rocks and holes, 3 tries' }
   };
   var diff = store.get('diff', '') || (Object.keys(store.get('hist', {})).length ? 'i' : 'b');
   function dk(k, d) { d = d || diff; return 'gd:' + d + ':' + k; }   // garden days (older river days used day:)
@@ -101,7 +101,7 @@
     var nx = nextMap();
     if (!isDone()) { day.closed = true; save(); }
     if (!day.reward) awardDay();
-    if (nx) { setDiff(nx, true); hint(DIFF[nx].name + ': ' + DIFF[nx].blurb.replace(/^\w+: /, '') + '.'); }
+    if (nx) { clearPops(); setDiff(nx, true); hint(DIFF[nx].name + ': ' + DIFF[nx].blurb.replace(/^\w+: /, '') + '.'); }
     else afterPops(openDone);
   }
   function winNeed(par) { return par; }                 // win = water every fire
@@ -143,7 +143,7 @@
   function loadDaily(keep) {
     if (rush) stopRush();
     practice = null;
-    key = todayKey();
+    key = todayKey(); prefetchMaps(key); prefetchMaps(dayStep(key, 1));
     if (!keep) { diff = trailState(key).at; settings.nums = store.get('nums:' + diff, true); applySettings(); }
     if (!mapOpen(diff, key)) diff = trailState(key).at;
     P = puzzleFor(key);
@@ -249,10 +249,11 @@
     }
   }
 
+  function firstDay() { var L = lifeStats(); return !L.first || L.first === todayKey(); }
   function render() {
     if (IOS) setTimeout(iosHapticsOn, 0);
     // Map 1 is the learning map: a faint preview shows where the water will go as you move stones
-    if (!practice && diff === 'b' && !view && !anim && !perfect && !isDone() && P.flowers) { preview = runPour(P.spring, day.stones); preview.peek = null; preview.live = 1; }
+    if (!practice && diff === 'b' && firstDay() && !view && !anim && !perfect && !isDone() && P.flowers) { preview = runPour(P.spring, day.stones); preview.peek = null; preview.live = 1; }
     else if (preview && preview.live) preview = null;
     $('num').textContent = (practice ? (practice.rush ? 'Rush' : 'Practice') : '#' + P.number) + (dev ? ' \u00B7 test' : '');
     $('sdRush').textContent = rush ? 'Restart Rush' : 'Play Rush';
@@ -316,7 +317,7 @@
     renderVs();
     var showStones = view ? view.stones : day.stones;
     var arrowsOn = true;                          // arrows always show where water would roll
-    var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview ? day.stones : showStones) : null;
+    var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview && preview.live ? day.stones : []) : null;   // arrows = the bare land; stones don't change them
     curDirs = dirs;
     var ps = perfectSol || { pour: P.pour, stones: P.stones };
     if (perfect) paint(cells, W, runPour(ps.pour, ps.stones), ps.stones, null, true);
@@ -357,8 +358,8 @@
       if (perfect) t = 'This is how every fire gets put out. Tap the map to go back.';
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + ' Next map!';
-      else if (preview && preview.live) t = preview.count >= P.par ? 'The pale water reaches every fire. Press Pour!' : 'The pale water shows where it will go. Tap a square to put your stone in its way.';
-      else if (!day.pours.length && !placed) t = 'Water follows the arrows. Tap a square to put a stone there, so it turns toward the fires.';
+      else if (preview && preview.live) t = 'Your first day: the pale water shows where it will go. From tomorrow you plan it yourself.';
+      else if (!day.pours.length && !placed) t = 'Arrows show where water rolls. A stone blocks a square, so the water takes the next lowest way (two equally low? it splits). Plan it, then Pour.';
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'Press Pour! Tap a stone to pick it up.';
     }
@@ -973,6 +974,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   var cdTimer = 0;
   function openDone() {
+    window.__doneAt = Date.now();
     if (practice) return;
     var k = key, ts = trailState(k), tot = 0, won = 0, perf = 0, tiles = '';
     ORDER.forEach(function (d, n) {
@@ -1114,7 +1116,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
       all += pz.par; if (m.tries) tot += m.best;
       var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE9' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
-      return (sq || '\u2796') + ' ' + DIFF[d].name;
+      return (sq || '\u2796') + ' ' + DIFF[d].name + (rec.hints ? ' \uD83D\uDCA1' : '');
     });
     var text = 'Runnel #' + P.number + ' \uD83D\uDD25 ' + tot + '/' + all + '\n' + lines.join('\n') + '\n' + SHARE_URL;
     text = text.replace(SHARE_URL, HOWTO + '\n' + SHARE_LINK);
@@ -1389,6 +1391,20 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   /* ---------- River Atlas: your month of rivers, kept on this phone ---------- */
   var atlasMonth = null, puzCache = {};
+  /* Maps 2 and 3 take a while to work out, so phones download the day's ready-made maps (same files the leaderboard uses).
+     If the download fails the phone still builds them itself. */
+  function prefetchMaps(k) {
+    var month = k.slice(0, 7), need = ['i', 'p'].filter(function (d) { return !store.get('pz:v3:' + d + k, null); });
+    if (!need.length || !window.fetch) return;
+    fetch('maps/' + month + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j[k]) return;
+      need.forEach(function (d) {
+        var m = j[k][d]; if (!m || !m.st) return;
+        var u = R.unpackMap(m);
+        store.set('pz:v3:' + d + k, { w: u.w, h: Array.prototype.slice.call(u.heights), par: u.par, pour: u.spring, stones: u.stones, fl: u.flowers, k: u.stoneMax, f: u.heights.feat || null });
+      });
+    }).catch(function () {});
+  }
   function puzzleFor(k, d) {
     d = d || diff;
     var c = d + k;
@@ -1616,9 +1632,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (R.simulate(P.heights, W, W, P.spring, keep).wet[c]) add = c;
     }
     if (add === null) add = P.stones.filter(function (x) { return keep.indexOf(x) < 0; })[0];
-    pushStones(); day.stones = keep.concat(add === undefined ? [] : [add]); view = null; save();
     hintCells = add === undefined ? [] : [add];
-    hint(keep.length + 1 >= P.stones.length ? 'Hint: this stone finishes it. Press Pour!' : 'Hint: I put one stone on a right square. Now find the other one.');
+    if (P.stoneMax === 1 && add !== undefined) {
+      // Map 1 has one stone, so don't hand it over: glow the square where the water has to change direction
+      var bare = R.simulate(P.heights, W, W, P.spring, []).wet, nbs = [add - W, add + W, add % W ? add - 1 : -1, add % W < W - 1 ? add + 1 : -1];
+      var turn = nbs.filter(function (c) { return c >= 0 && c < W * W && bare[c]; })[0];
+      if (turn !== undefined) { hintCells = [turn]; hint('Hint: the water has to turn a different way right after the glowing square.'); }
+      else hint('Hint: the stone belongs on the glowing square.');
+    } else hint('Hint: one stone belongs on the glowing square. Work out the rest!');
     buzz(15); chime(true);
     renderKeepHint();
   }
@@ -1722,6 +1743,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function badgeToast(id) { return; var bd = badgeName(id); topPop('Badge: ' + bd.name, bd.d, '\u2605'); }
   var popQ = [], popBusy = false;
   function afterPops(cb) { var t = 0; (function wait() { if (popBusy && t < 8) { t++; setTimeout(wait, 200); } else cb(); })(); }
+  function clearPops() { popQ.length = 0; var el = $('topop'); el.classList.remove('on'); if (el.hidePopover) try { el.hidePopover(); } catch (e) {} }
   function topPop(title, text, icon) {
     if (settings.calm && icon !== '\uD83D\uDD25') return;          // calm mode: only the map-done pop
     popQ.push([title, text || '', icon || '\u2605']);
@@ -1869,9 +1891,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
   var CARDS = [
     { t: 'Help Drip put out the fires', say: 'Drip is a water drop. When you press Pour, the water rolls downhill from Drip. Here it reaches only 1 of the 2 fires.', stones: [], river: true, arrows: false, count: true },
-    { t: 'Arrows show the way', say: 'Every square has an arrow showing where water would roll next. Follow the arrows from Drip with your finger.', stones: [], river: false, arrows: true },
+    { t: 'Arrows show the way', say: 'Every square has an arrow showing where water rolls next. Stones don\u2019t change the arrows: you work out where the water turns. Read the numbers: it always goes to the lowest free square.', stones: [], river: false, arrows: true },
     { t: 'A stone turns the water', say: 'Water can\u2019t go through a stone. Put a stone on its path and it must find another way down. Now it reaches both fires!', stones: [1], river: true, arrows: false, count: true },
-    { t: 'Put out every fire', say: 'That\u2019s the whole game: place your stones, press Pour, and get water to every fire. 3 maps a day, 4 tries each.', stones: [1], river: true, arrows: false, big: true },
+    { t: 'Put out every fire', say: 'That\u2019s the whole game: place your stones, press Pour, and get water to every fire. 3 maps a day, 3 or 4 tries each.', stones: [1], river: true, arrows: false, big: true },
     { t: 'Rocks and holes', say: 'Later maps add grey rocks (water can\u2019t go there) and holes (water falls in and stops).', stones: [], river: true, arrows: false, feat: { rock: [1], sink: [10] } }
   ];
   var cardN = 0;
@@ -2057,7 +2079,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   window.addEventListener('offline', renderFoot);
   $('btnHelp').addEventListener('click', openLearn);
   $('btnMenu').addEventListener('click', openMenu);
-  $('btnShare').addEventListener('click', share);                 // one tap, like Wordle
+  $('btnShare').addEventListener('click', function () { if (Date.now() - (window.__doneAt || 0) > 600) share(); });   // ignore a tap that only opened the results                 // one tap, like Wordle
   $('btnPicture').addEventListener('click', openPostcard);
   $('btnChallenge').addEventListener('click', shareChallenge);
   $('shText').addEventListener('click', share);
