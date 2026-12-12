@@ -299,8 +299,6 @@
       $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + tl + ' tries left">' + dots + '</span><small class="dotlbl">' + (isDone() ? 'done' : tl + ' left') + '</small>';
       $('poursBox').title = tl + ' tries left';
     }
-    var sk = practice ? 0 : lifeStats().streak, pill = $('streak');
-    pill.hidden = !sk; pill.textContent = sk + (sk === 1 ? ' day' : ' days') + ' in a row'; pill.classList.toggle('hot', sk >= 3);
     renderFoot();
     $('trayBox').hidden = !practice && isDone();
     var free = isDone() ? 0 : stoneMax() - day.stones.length, tray = '';
@@ -316,7 +314,6 @@
     board.classList.toggle('previewing', !!preview && !perfect);
     document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', !practice && b.dataset.diff === diff); });
     $('diffBlurb').textContent = practice ? 'Practice: unlimited tries, nothing scored' : DIFF[diff].name + ': ' + blurb(diff);
-    var L = levelOf(store.get('xp', 0)); $('lvlPill').textContent = 'Lv ' + (L.lv + 1) + ' \u00B7 ' + L.name;
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
     $('pourDock').hidden = isDone() || perfect || !!(rush && rush.busy);
     $('pourGo').textContent = day.pours.length ? 'Pour again' : 'Pour';
@@ -385,7 +382,7 @@
       var sm = stoneMax(), placed = day.stones.length;
       if (perfect) t = 'This is how every fire gets put out. Tap the map to go back.';
       else if (isDone() && bestPour() && bestPour().c >= P.par) {
-        var wl = '<span class="winline"><b>All fires out!</b><small>' + (day.pours.length === 1 ? 'First try. Nicely done.' : 'Done in ' + day.pours.length + ' tries.') + '</small></span>';
+        var wl = '<span class="winline"><b>All fires out!</b><small>' + winLine(day.pours.length) + '</small></span>';
         if ($('hint').innerHTML !== wl) $('hint').innerHTML = wl;
         return;
       }
@@ -574,23 +571,23 @@
     renderSide();
   }
 
+  /* A different line for each win, so the moment never feels canned (fixed per map, so it doesn't flicker). */
+  var WIN_FIRST = ['First try. Nicely done.', 'Spotted it straight away.', 'One pour, every fire out.', 'Clean first try.', 'Read that map perfectly.', 'Not a drop wasted.'];
+  function winLine(n) {
+    var left = maxPours() - n, seed = 0, id = (practice ? 'pr' + (practice.n || 0) : key) + diff;
+    for (var i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) >>> 0;
+    if (n === 1) return WIN_FIRST[seed % WIN_FIRST.length];
+    if (left === 0) return 'Saved it on your last try!';
+    if (n === 2) return ['Second try. Good read.', 'Got it on the second pour.', 'Two tries. Well worked out.'][seed % 3];
+    return 'Worked it out in ' + n + ' tries.';
+  }
+
   /* ---------- Today panel (beside the map on laptops and desktops) ---------- */
   var sideBoardAt = 0;
   function renderSide() {
     var side = $('side'), side2 = $('side2');
     if ((!side || getComputedStyle(side).display === 'none') && (!side2 || getComputedStyle(side2).display === 'none')) return;
-    var L = lifeStats(); $('sdStreak').textContent = L.streak; $('sdDays').textContent = L.total;
-    $('sdStreak').nextSibling.textContent = L.streak === 1 ? ' day in a row' : ' days in a row'; $('sdDays').nextSibling.textContent = L.total === 1 ? ' day played' : ' days played';
-    var t = todayKey(), wk = '', names = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    for (var k = 6; k >= 0; k--) {
-      var dkey = dayStep(t, -k), dd = new Date(dkey + 'T12:00:00');
-      wk += '<span class="' + (L.set[dkey] ? 'on' : '') + (k === 0 ? ' now' : '') + '"><i></i>' + (k === 0 ? 'Today' : names[dd.getDay()]) + '</span>';
-    }
-    $('sdWeek').innerHTML = wk;
     var rb = store.get('rushBest', 0); $('sdRushBest').textContent = rb ? rb + ' points' : 'none yet';
-    var LV = levelOf(store.get('xp', 0)); $('sdLv').textContent = 'Lv ' + (LV.lv + 1); $('sdLvName').textContent = LV.name;
-    $('sdLvFill').style.width = Math.round(LV.into / LV.need * 100) + '%';
-    $('sdBadges').textContent = Object.keys(store.get('badges', {})).length;
     var lvl = diff;
     $('sdTopTitle').textContent = 'Today\u2019s best trails';
     if (Date.now() - sideBoardAt > 20000) { sideBoardAt = Date.now(); loadSideBoard(lvl); }
@@ -600,7 +597,7 @@
     api('board?diff=t&date=' + todayKey() + (a ? '&uid=' + a.uid : '')).then(function (j) {
       if (!j || !j.ok) throw 0;
       $('sdTop').innerHTML = j.top.length ? j.top.slice(0, 10).map(function (r) {
-        return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(r.name || 'Anonymous') + (r.me ? ' (you)' : '') + '</span><b>' + r.count + (r.tries ? ' <small>' + r.tries + (r.tries === 1 ? ' try' : ' tries') + '</small>' : '') + '</b></li>';
+        return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</li>';
       }).join('') : '<li class="sd-empty">Nobody has played yet today. The top spot is yours!</li>';
       if (j.top.length) $('sdTop').insertAdjacentHTML('beforeend', '<li class="sd-empty">Most fires out first, then fewest tries.</li>');
     }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">Leaderboards appear when the game is played on its website.</li>'; });
@@ -797,11 +794,10 @@
     };
     $('btnTheme').innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + icons[t] + '</svg>';
   }
-  function cycleTheme() {
-    settings.theme = { auto: 'light', light: 'dark', dark: 'auto' }[settings.theme];
-    store.set('theme', settings.theme); applyTheme(); applySettings();
-    toast('Theme: ' + { auto: 'automatic (follows your phone)', light: 'light', dark: 'dark' }[settings.theme]);
+  function setTheme(v) {
+    settings.theme = v; store.set('theme', v); applyTheme(); applySettings();
   }
+  function cycleTheme() { setTheme({ auto: 'light', light: 'dark', dark: 'auto' }[settings.theme]); }
   function buzz(ms) {   // phones can't feel pulses under ~20 ms, so taps get 25+ ms
     if (!settings.haptics || !navigator.vibrate) return;
     try { navigator.vibrate(typeof ms === 'number' ? Math.max(25, ms * 2) : ms); } catch (e) {}
@@ -855,15 +851,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     document.body.classList.toggle('hc', settings.contrast);
     document.documentElement.classList.toggle('large', !!settings.large);
     document.querySelectorAll('[data-set]').forEach(function (b) {
-      var on = !!settings[b.dataset.set];
-      if (b.dataset.set === 'large') { b.textContent = settings.large ? 'Large' : 'Normal'; b.setAttribute('aria-pressed', !!settings.large); return; }
-      if (b.dataset.set === 'theme') { b.textContent = { auto: 'Auto', light: 'Light', dark: 'Dark' }[settings.theme]; b.setAttribute('aria-pressed', 'true'); return; }
-      if (b.dataset.set === 'anim') { var lbl = { normal: 'Normal', fast: 'Fast', off: 'Off' }; b.textContent = lbl[settings.anim]; b.setAttribute('aria-pressed', settings.anim !== 'off'); return; }
-      if (b.dataset.set === 'haptics' && !canVibrate) { b.disabled = true; b.textContent = 'N/A'; b.setAttribute('aria-pressed', 'false'); return; }
-      b.setAttribute('aria-pressed', on); b.textContent = on ? 'On' : 'Off';
+      var k = b.dataset.set;
+      if (b.dataset.val) { b.setAttribute('aria-pressed', String(settings[k] === b.dataset.val)); return; }
+      if (k === 'haptics' && !canVibrate) { b.disabled = true; b.setAttribute('aria-checked', 'false'); return; }
+      b.setAttribute('aria-checked', String(!!settings[k]));
     });
-    if (!canVibrate) $('hapticNote').textContent = 'This phone or browser can\u2019t vibrate';
-    else if (IOS) $('hapticNote').textContent = 'Taps on the map and buttons (iPhone, iOS 17.4 and newer)';
+    var hn = $('hapticNote');
+    if (hn) { hn.hidden = canVibrate && !IOS; hn.textContent = !canVibrate ? 'Not available in this browser' : IOS ? 'iPhone: taps only (iOS 17.4 or newer)' : ''; }
     if (settings.music && !musicTimer) startMusic();
     if (!settings.music) stopMusic();
   }
@@ -985,9 +979,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   var toastTimer = 0;
   function toast(msg) {
-    var t = $('toast');
-    t.textContent = msg; t.classList.add('on');
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.classList.remove('on'); }, 2600);
+    var t = $('toast');                      // a popover: it shows above open sheets, not behind them
+    t.textContent = msg;
+    if (t.showPopover) try { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); } catch (e) {}
+    requestAnimationFrame(function () { t.classList.add('on'); });
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () {
+      t.classList.remove('on');
+      setTimeout(function () { if (t.hidePopover && !t.classList.contains('on')) try { t.hidePopover(); } catch (e) {} }, 300);
+    }, 2600);
   }
 
   /* ---------- dialogs ---------- */
@@ -1025,7 +1024,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
     $('doneSub').textContent = won + ' of 3 maps done \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
     var stuck = ts.state === 'over' ? mapInfo(ts.at, k) : null;
-    $('doneSpread').innerHTML = spreadHtml() ? '<h4>Your tries per map, all time</h4>' + spreadHtml() : '';
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries puts you higher on the board.') :
       stuck ? 'Out of tries on ' + DIFF[ts.at].name + '. Tap it above to see the answer. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
@@ -1189,17 +1187,33 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('calGrid').innerHTML = html;
     var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few;
   }
+  /* Menu: a short list first; stats, settings and the rest open only when asked for. */
+  var MENU_TITLES = { home: 'Menu', stats: 'Your stats', more: 'More to play', settings: 'Settings' };
+  function menuPanel(name) {
+    var d = $('dlgMenu');
+    d.querySelectorAll('.mpanel').forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+    $('menuTitle').textContent = MENU_TITLES[name];
+    $('menuBack').hidden = name === 'home';
+    d.dataset.panel = name;
+    var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
+    if (name === 'stats') renderStats();
+    if (name === 'settings') { applySettings(); renderName(); }
+    if (name !== 'home') { try { $('menuBack').focus({ preventScroll: true }); } catch (e) {} }
+    else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  var menuFrom = '';
   function openMenu() {
-    renderDays(); renderName();
-    var st = stats(), played = st.played, perfectDays = st.perfectDays, streak = st.streak,
-      maxStreak = st.maxStreak, best = st.best, bestRankIdx = st.bestRankIdx;
+    menuPanel('home');
+    openDlg('dlgMenu');
+  }
+  function renderStats() {
+    renderDays();
     applySettings();
     var cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
     var sp = triesSpread(), won = sp.maps - sp.x;
     $('statsGrid').innerHTML = cell(sp.maps, 'Maps finished') + cell(sp.maps ? Math.round(won / sp.maps * 100) + '%' : '\u2013', 'Every fire out') +
       cell(sp.maps ? Math.round(sp[1] / sp.maps * 100) + '%' : '\u2013', 'First-try wins') + cell(sp.x, 'Out of tries');
     $('statsSpread').innerHTML = spreadHtml() ? '<h4>Tries per map</h4>' + spreadHtml() : '';
-    openDlg('dlgMenu');
   }
 
   /* How-to: three tiny boards that run the real rules, replaying on a loop while open. */
@@ -1604,9 +1618,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (!j || !j.ok || !j.top.length) return;
       var t = j.top[0], me = j.me, pct = me && j.total > 1 && me.below ? Math.floor(me.below / (j.total - 1) * 100) : 0;
       $('doneLbText').textContent = (me ? 'You\u2019re #' + me.rank + ' of ' + j.total + (j.total === 1 ? ' player' : ' players') + ' today.' : '') +
-        (t && !t.me ? ' Top: ' + (t.name || 'Anonymous') + ', ' + t.count + (t.count === 1 ? ' fire' : ' fires') + ' in ' + t.tries + (t.tries === 1 ? ' try.' : ' tries.') : '');
+        (t && !t.me ? ' Top: ' + lbName(t) + ', ' + t.count + (t.count === 1 ? ' fire' : ' fires') + ' in ' + t.tries + (t.tries === 1 ? ' try.' : ' tries.') : '');
       box.hidden = false;
-      if (me && me.rank <= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
+      if (me && me.rank <= 10 && j.total >= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
       if (me && me.rank === 1 && j.total >= 3) { var hb = store.get('badges', {}); if (!hb.champion) { hb.champion = key; store.set('badges', hb); badgeToast('champion'); } }
     }, function () {});
   }
@@ -1628,20 +1642,25 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
         (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 tap a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'Nobody yet. Be the first!';
       $('boardList').innerHTML = j.top.map(function (r, n) {
-        return '<li><button class="lbrow' + (r.me ? ' me' : '') + '" data-row="' + n + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(r.name || 'Anonymous') + (r.me ? ' (you)' : '') + '</span><b>' + r.count + (r.tries ? ' <small>' + r.tries + (r.tries === 1 ? ' try' : ' tries') + '</small>' : '') + '</b></button></li>';
+        return '<li><button class="lbrow' + (r.me ? ' me' : '') + '" data-row="' + n + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
       }).join('');
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
-        if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = (rr2.name || 'Anonymous') + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. Tap a level above to watch their rivers.'; return; }
+        if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. Tap a level above to watch their rivers.'; return; }
         if (!finished) { $('boardHow').textContent = 'Finish this map first, so nothing gets spoiled.'; return; }
         var r = j.top[+b.dataset.row], pz = R.makeDaily(k, boardDiff);
         mountReplay($('boardReplay'), pz, { p: r.pour, s: r.stones, c: r.count });
-        $('boardHow').textContent = (r.name || 'Anonymous') + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
+        $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
       };
     }).catch(function () { $('boardInfo').textContent = 'Leaderboards turn on when the game is live on its website. Your scores are still saved on this phone.'; });
   }
+  /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
+  function lbName(r) { return r.name || r.alias || 'Anonymous'; }
+  function lbScore(r) {
+    return '<b class="lbs">' + r.count + ' <small>' + (r.count === 1 ? 'fire' : 'fires') + (r.tries ? ' \u00B7 ' + r.tries + (r.tries === 1 ? ' try' : ' tries') : '') + '</small></b>';
+  }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : 'You appear as Anonymous'; $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
+  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : 'Others see a nickname until you choose one'; $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name) {
     var a = acct() || {};
     $('nameErr').textContent = '';
@@ -1839,16 +1858,19 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function markRewardsSeen(k) { ORDER.forEach(function (d) { var st = store.get(dk(k, d), null); if (st && st.reward && !st.reward.seen) { st.reward.seen = true; store.set(dk(k, d), st); } }); if (day.reward) day.reward.seen = true; }
   function showReward() {
     var el = $('doneReward'), rw = trailReward(key);
-    if (!rw) { el.innerHTML = ''; return; }
+    if (!rw) { el.innerHTML = ''; $('doneBadges').hidden = true; return; }
     var a = levelOf(rw.xp0), z = levelOf(rw.xp1), first = !rw.seen;
     var up = z.lv > a.lv, un = unlocksBetween(a.lv, z.lv);
-    var badgesHtml = rw.badges.slice(0, 3).map(function (id) { var bd = badgeName(id); return '<span class="bchip">\u2605 ' + bd.name + '</span>'; }).join('') +
+    var badgesHtml = rw.badges.slice(0, 3).map(function (id) { var bd = badgeName(id); return '<span class="bchip" title="' + esc(bd.d) + '">\u2605 ' + bd.name + '</span>'; }).join('') +
       (rw.badges.length > 3 ? '<span class="bchip more">+' + (rw.badges.length - 3) + ' more in Collection</span>' : '');
+    var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
+    nbEl.hidden = !badgesHtml;
+    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
     el.innerHTML = '<div class="drops">+' + rw.drops + ' drops today' + (rw.bonus ? ' <small>(+' + rw.bonus + ' for your streak)</small>' : '') + '</div>' +
       '<div class="lvlrow"><b>Lv ' + (z.lv + 1) + ' \u00B7 ' + z.name + '</b><span>' + z.into + '/' + z.need + '</span></div>' +
       '<div class="lvlbar"><i id="lvlFill" style="width:' + (first && !up ? Math.round(a.into / a.need * 100) : 0) + '%"></i></div>' +
       (up && first ? '<p class="levelup">Level up! You\u2019re now: ' + z.name + '.' + (un.length ? ' Unlocked: ' + un.join(', ') + '.' : '') + '</p>' : '') +
-      (badgesHtml && lifeStats().total > 2 ? '<div class="bchips">' + badgesHtml + '</div>' : '');
+      '';
     setTimeout(function () { var f = $('lvlFill'); if (f) f.style.width = Math.round(z.into / z.need * 100) + '%'; }, 120);
     if (first) {
       markRewardsSeen(key);
@@ -2129,15 +2151,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   });
   document.querySelectorAll('[data-set]').forEach(function (b) {
     b.addEventListener('click', function () {
-      if (b.dataset.set === 'theme') { cycleTheme(); return; }
-      if (b.dataset.set === 'anim') { setSetting('anim', { normal: 'fast', fast: 'off', off: 'normal' }[settings.anim]); return; }
+      if (b.dataset.set === 'theme') { setTheme(b.dataset.val); return; }
+      if (b.dataset.val) { setSetting(b.dataset.set, b.dataset.val); return; }
       setSetting(b.dataset.set, !settings[b.dataset.set]);
       if (b.dataset.set === 'sound' && settings.sound) { drip(1, 4); setTimeout(function () { drip(3, 4); }, 140); }
       if (b.dataset.set === 'haptics') buzz(20);
     });
   });
   $('menuYesterday').addEventListener('click', openYesterday);
-  $('menuAtlas').addEventListener('click', function () { openAtlas(0); });
   $('atlasPrev').addEventListener('click', function () { openAtlas(-1); });
   $('atlasNext').addEventListener('click', function () { openAtlas(1); });
   $('atlasGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });
@@ -2152,6 +2173,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   window.addEventListener('offline', renderFoot);
   $('btnHelp').addEventListener('click', function () { if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnMenu').addEventListener('click', openMenu);
+  [['menuStats', 'stats'], ['menuMore', 'more'], ['menuSettings', 'settings']].forEach(function (m) {
+    $(m[0]).addEventListener('click', function () { menuFrom = m[0]; menuPanel(m[1]); });
+  });
+  $('menuBack').addEventListener('click', function () { menuPanel('home'); });
+  $('dlgMenu').addEventListener('cancel', function (e) { if ($('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); menuPanel('home'); } });
+  $('menuHelp').addEventListener('click', function () { closeDlg($('dlgMenu')); if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnShare').addEventListener('click', function () { if (Date.now() - (window.__doneAt || 0) > 600) share(); });   // ignore a tap that only opened the results                 // one tap, like Wordle
   $('btnPicture').addEventListener('click', openPostcard);
   $('btnChallenge').addEventListener('click', shareChallenge);
@@ -2169,12 +2196,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (navigator.share) navigator.share({ text: t }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied! Paste it to a friend.'); }, function () {});
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
-  $('sdCol').addEventListener('click', openCollection);
+  $('sdPractice').addEventListener('click', function () { loadPractice(); });
   $('menuBoard').addEventListener('click', function () { openBoard(diff); });
   $('doneLbBtn').addEventListener('click', function () { openBoard('t'); });
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = +b.dataset.bday; loadBoard(); }); });
-  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; closeDlg($('dlgMenu')); openDlg('dlgName'); });
+  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; openDlg('dlgName'); });
   $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters.'; return; } saveName(v); });
   $('nameAnon').addEventListener('click', function () { saveName(''); });
   $('lwRules').addEventListener('click', function () { closeDlg($('dlgLearn')); openHelp(); });
@@ -2242,7 +2269,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-learn]').forEach(function (b) {
     b.addEventListener('click', function () { store.set('learned', 1); closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
   });
-  $('lvlPill').addEventListener('click', openCollection);
   $('menuCollection').addEventListener('click', function () { closeDlg($('dlgMenu')); openCollection(); });
   document.querySelectorAll('[data-close]').forEach(function (b) {
     b.addEventListener('click', function () { closeDlg(b.closest('dialog')); });
@@ -2289,9 +2315,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   /* Professional dialogs: a fixed header (title + close) with the content scrolling underneath. */
   document.querySelectorAll('dialog').forEach(function (d) {
-    var close = d.querySelector(':scope > .close'), title = d.querySelector(':scope > h2');
+    var close = d.querySelector(':scope > .close'), title = d.querySelector(':scope > h2'), back = d.querySelector(':scope > .mback');
     var head = document.createElement('div'), body = document.createElement('div');
     head.className = 'dlg-head'; body.className = 'dlg-body';
+    if (back) head.appendChild(back);
     if (title) { title.id = title.id || d.id + 'Title'; d.setAttribute('aria-labelledby', title.id); head.appendChild(title); }
     if (close) head.appendChild(close);
     while (d.firstChild) body.appendChild(d.firstChild);

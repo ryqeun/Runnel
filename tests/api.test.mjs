@@ -68,6 +68,7 @@ await t('board: best first, names or anonymous, your rank, only better scores re
   assert.strictEqual(s, 200); assert.strictEqual(r.total, 2);
   assert.strictEqual(r.top[0].name, 'River Fox'); assert.strictEqual(r.top[0].count, P.par); assert.ok(r.top[0].me);
   assert.strictEqual(r.top[1].name, null);
+  assert.strictEqual(r.top[0].alias, null); assert.match(r.top[1].alias, /^[A-Z][a-z]+ [A-Z][a-z]+$/); // unnamed players get a stand-in name
   assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
   const [, other] = await call('GET', `/api/board?diff=p&date=${today}`); assert.strictEqual(other.total, 0); // each level has its own board
 });
