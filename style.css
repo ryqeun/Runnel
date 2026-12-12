@@ -328,7 +328,7 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .verdict.win { color: var(--water); }
 .verdict.miss { color: var(--title); }
 .tools.two { margin-top: 0; }
-.tools.two .cta { margin-top: 10px; font-size: 16px; }
+.tools.two .cta { margin-top: 10px; font-size: 19px; }   /* 19px bold: white on blue counts as large text (3:1) */
 .bestway { margin-top: 18px; padding-top: 10px; border-top: 2px solid var(--tray); }
 .bestway h3 { margin-top: 4px; }
 .bestway h3:empty, .bestway p:empty { display: none; }
@@ -401,7 +401,7 @@ footer:empty { display: none; }
 .sharequick { display: flex; flex-direction: column; }
 .sharequick .cta { margin-top: 8px; font-size: 17px; }
 .fmts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden; margin-top: 10px; }
-.fmts .dbtn { min-height: 40px; }
+.fmts .dbtn { min-height: 44px; }
 .fmts.lv { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* four level tabs, two by two, so "Intermediate" fits on a phone */
 .fmts.lv .dbtn:nth-child(2) { border-right: 0; } .fmts.lv .dbtn:nth-child(-n+2) { border-bottom: 2px solid var(--line); }
 
@@ -453,7 +453,6 @@ body { overscroll-behavior-y: none; }
 .helpbtn { display: inline-flex; gap: 5px; align-items: center; }
 .helpbtn span { font-size: 14px; font-weight: 700; }
 @media (max-width: 420px) { .mark { font-size: 22px; } .icon { min-width: 40px; height: 40px; padding: 0 8px; } header { gap: 6px; } .num { display: none; } }
-@media (max-width: 345px) { #btnTheme { display: none; } }
 .status .par { white-space: nowrap; }
 .howlink { display: block; margin: -6px auto 0; font-size: 15px; color: var(--water); font-weight: 600; }
 .howlink[hidden] { display: none; }
@@ -515,9 +514,7 @@ body { overscroll-behavior-y: none; }
 .lbname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .donelb { display: flex; flex-direction: column; gap: 6px; margin: 6px 0; font-weight: 600; }
 .donelb[hidden] { display: none; }
-#dlgBoard .fmts { margin-top: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#dlgBoard .fmts.lv { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#dlgBoard .fmts:not(.lv) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#dlgBoard .fmts { margin-top: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 #nameInput { width: 100%; font: inherit; font-size: 18px; padding: 10px 12px; border: 2.5px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); }
 .helpbtn b { font-size: 18px; }
 .lg.rkl { background: #5E5A56; } .lg.skl { background: #1E3A55; border-radius: 50%; }
@@ -877,12 +874,12 @@ body.splashing { overflow: hidden; }
 /* Wordle-style tries chart */
 .spread { display: grid; gap: 6px; margin: 6px 0 4px; }
 .sp-row { display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 8px; font-weight: 700; }
-.sp-row i { display: block; font-style: normal; background: var(--muted, #7A5A4E); color: #FFF4E6; border-radius: 6px; padding: 3px 8px; text-align: right; min-width: 26px; }
+.sp-row i { display: block; font-style: normal; background: var(--bar, #7A5A4E); color: #FFF4E6; border-radius: 6px; padding: 3px 8px; text-align: right; min-width: 26px; }
 .sp-row.me i { background: var(--water-deep); }
 #statsSpread h4 { margin: 14px 0 2px; font-size: 15px; }
 
 /* Calmer header: theme and numbers live in settings */
-#btnTheme, #btnNums { display: none !important; }
+#btnNums { display: none !important; }
 /* Results: the result and Share first, everything else folded */
 #dlgDone .shareblock { margin: 14px 0 6px; text-align: center; }
 #dlgDone .shareblock .countdown { margin-top: 10px; }
@@ -925,7 +922,6 @@ body.splashing { overflow: hidden; }
 #doneScore .ficon { width: 0.9em; height: 1em; }
 .sp-row i[style*="width:0%"] { background: transparent; color: var(--muted); border: 1.5px dashed var(--line); text-align: left; }
 .week .before { visibility: hidden; }
-/* One reward system is enough: the results show the result, not drops and levels */
 /* ---- Round 2 polish ---- */
 /* One primary colour: every main action is water blue, like Pour */
 .cta:not(.alt) { background: var(--water); color: #fff; }
@@ -940,7 +936,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: min(100%, calc(100dvh - 330px)); } }
+@media (orientation: portrait) { .board { width: max(min(100%, calc(100dvh - 330px)), min(100%, 290px)); } }   /* never so small that Pro squares get fiddly */
 @media (orientation: portrait) and (min-width: 700px) { .board { width: min(100%, calc(100dvh - 430px)); } }
 /* Landscape phones: board on the left, controls on the right */
 @media (orientation: landscape) and (max-height: 540px) {
@@ -998,7 +994,6 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .winline { display: grid; gap: 2px; text-align: center; animation: slidein .35s cubic-bezier(.2,1.2,.4,1); }
 .winline b { font-size: 24px; color: var(--title); font-weight: 800; letter-spacing: .2px; }
 .winline small { font-size: 15px; color: var(--muted); }
-.dark { --line: #5A3A30; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line: #5A3A30; --ctl: #8A6A5E; } }
 :root[data-theme="dark"] { --line: #5A3A30; --ctl: #8A6A5E; }   /* --ctl: outlines of switches and lists, 3:1 against the dark card */
 .cell .flw .fx-steam { transform-box: fill-box; }
@@ -1079,3 +1074,12 @@ html.large .srow-t small, html.large .mrow-t small, html.large .small, html.larg
 .lbs small { font-weight: 500; color: var(--muted); }
 .donebadges { text-align: center; margin: 4px 0 6px; }
 .donebadges .small { margin: 0; }
+
+/* Round 2 fixes: dark-theme edges on every button, readable white-on-blue, clear focus on chosen options */
+.cta, .sbtn, .mback, .close, .chip, .dbtn { border-color: var(--ctl, var(--line)); }
+.segs button { border-left-color: var(--ctl, var(--line)); }
+.segs button[aria-pressed="true"]:focus-visible { outline: 3px solid var(--gold); outline-offset: -7px; }
+.switch[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+.toast[popover] { pointer-events: none; }
+:root[data-theme="dark"] { --bar: #6B4E44; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar: #6B4E44; } }

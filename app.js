@@ -275,8 +275,6 @@
   var celebrateUntil = 0;
   function render() {
     if (IOS) setTimeout(iosHapticsOn, 0);
-    // Map 1 is the learning map: a faint preview shows where the water will go as you move stones
-    else if (preview && preview.live) preview = null;
     $('num').textContent = (practice ? (practice.rush ? 'Rush' : 'Practice') : '#' + P.number) + (dev ? ' \u00B7 test' : '');
     $('sdRush').textContent = rush ? 'Restart Rush' : 'Play Rush';
     var best = day.pours.length ? bestPour().c : 0;
@@ -387,7 +385,6 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (preview && preview.live) t = 'Your first day: the pale water shows where it will go. From tomorrow you plan it yourself.';
       else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest square next to it. Plan your stones, then Pour.' : 'Tap a square to put a stone there, then press Pour. A stone sends the water to the next lowest square.');
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'Press Pour! Tap a stone to pick it up.';
@@ -790,16 +787,6 @@
     if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); m.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#1E0F0C' : '#FFF4E6')); });
-    var lbl = { auto: 'automatic', light: 'light', dark: 'dark' }[t];
-    var tb = $('btnTheme'); if (!tb) return;             // the header button is gone; Settings has the theme
-    tb.setAttribute('aria-label', 'Theme: ' + lbl + '. Tap to change.');
-    tb.dataset.mode = t;
-    var icons = {
-      auto: '<circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/>',
-      light: '<circle cx="10" cy="10" r="4" fill="currentColor"/><path d="M10 1v3M10 16v3M1 10h3M16 10h3M3.6 3.6l2.1 2.1M14.3 14.3l2.1 2.1M3.6 16.4l2.1-2.1M14.3 5.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-      dark: '<path d="M15 12.5A7 7 0 0 1 7.5 3a7 7 0 1 0 7.5 9.5z" fill="currentColor"/>'
-    };
-    tb.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true">' + icons[t] + '</svg>';
   }
   function setTheme(v) {
     settings.theme = v; store.set('theme', v); applyTheme(); applySettings();
@@ -859,7 +846,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     document.querySelectorAll('[data-set]').forEach(function (b) {
       var k = b.dataset.set;
       if (b.dataset.val) { b.setAttribute('aria-pressed', String(settings[k] === b.dataset.val)); return; }
-      if (k === 'nums') { b.disabled = !!settings.contrast; b.setAttribute('aria-checked', String(!!(settings.nums || settings.contrast))); return; }
+      if (k === 'nums') { b.setAttribute('aria-disabled', String(!!settings.contrast)); b.setAttribute('aria-checked', String(!!(settings.nums || settings.contrast))); return; }
       b.setAttribute('aria-checked', String(!!settings[k]));
     });
     var hr = $('rowHaptics'); if (hr) hr.hidden = !canVibrate;   // no vibration here: don't show a switch that can't work
@@ -1010,6 +997,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (tp.hidePopover && popBusy) try { if (tp.matches(':popover-open')) { tp.hidePopover(); tp.showPopover(); } } catch (e) {}
   }
   function closeDlg(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+  document.querySelectorAll('dialog').forEach(function (d, i) {   // every sheet gets its heading as its name
+    var h = d.querySelector('h2'); if (!h || d.hasAttribute('aria-labelledby')) return;
+    if (!h.id) h.id = 'dlgh' + i; d.setAttribute('aria-labelledby', h.id);
+  });
   function syncDlg() { document.body.classList.toggle('dlgopen', !!document.querySelector('dialog[open]')); }
   document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () { setTimeout(syncDlg, 0); }); });
 
@@ -1182,7 +1173,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function renderDays() {
     var L = lifeStats(), today = todayKey(), cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    $('daysGrid').innerHTML = cell(L.total, L.total === 1 ? 'Day played' : 'Days played') + cell(L.streak, 'Current streak') + cell(L.best, 'Longest streak') + cell(Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length, 'Perfect days');
+    $('daysGrid').innerHTML = cell(L.total, L.total === 1 ? 'Day played' : 'Days played') + cell(L.streak, 'Current streak') + cell(L.best, 'Longest streak') + cell(Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length, 'Days with a perfect map');
     // show only the weeks since you started (up to 4), so a new player doesn't see a big empty grid
     var since = L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) : 0, rows = Math.min(4, Math.max(1, Math.ceil((since + 1) / 7)));
     var html = '', start = dayStep(today, -(rows * 7 - 1));
@@ -1219,7 +1210,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     applySettings();
     var cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
     var sp = triesSpread(), won = sp.maps - sp.x;
-    var none = !sp.maps; $('statsEmpty').hidden = !none; $('statsTitle').hidden = none; $('statsGrid').hidden = none;   // nothing to show yet: one friendly line, not a wall of zeros
+    var none = !sp.maps && !lifeStats().total; $('statsEmpty').hidden = !none; $('statsTitle').hidden = none; $('statsGrid').hidden = none; $('daysGrid').hidden = none;   // nothing to show yet: one friendly line, not a wall of zeros
     $('statsGrid').innerHTML = cell(sp.maps, 'Maps finished') + cell(sp.maps ? Math.round(won / sp.maps * 100) + '%' : '\u2013', 'Every fire out') +
       cell(sp.maps ? Math.round(sp[1] / sp.maps * 100) + '%' : '\u2013', 'First-try wins') + cell(sp.x, 'Out of tries');
     $('statsSpread').innerHTML = spreadHtml() ? '<h4>Tries per map</h4>' + spreadHtml() : '';
@@ -1559,7 +1550,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (raw.indexOf('RUNNEL1:') !== 0) throw 0;
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
-      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN)$/;
+      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|nums)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
@@ -1678,7 +1669,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0;
     return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
   }
-  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : 'You appear as ' + myAlias(); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
+  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name) {
     var a = acct() || {};
     $('nameErr').textContent = '';
@@ -2169,6 +2160,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   });
   document.querySelectorAll('[data-set]').forEach(function (b) {
     b.addEventListener('click', function () {
+      if (b.getAttribute('aria-disabled') === 'true') { if (b.dataset.set === 'nums') toast('Height numbers stay on while High contrast is on'); return; }
       if (b.dataset.set === 'theme') { setTheme(b.dataset.val); return; }
       if (b.dataset.val) { setSetting(b.dataset.set, b.dataset.val); return; }
       setSetting(b.dataset.set, !settings[b.dataset.set]);
@@ -2197,7 +2189,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('menuBack').addEventListener('click', function () { menuPanel('home'); });
   document.querySelectorAll('.srow .srow-t').forEach(function (t) {
     var sw = t.parentNode.querySelector('.switch');
-    if (sw) t.addEventListener('click', function () { if (!sw.disabled) sw.click(); });
+    if (sw) t.addEventListener('click', function () { sw.click(); });
   });
   $('dlgMenu').addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); e.stopPropagation(); menuPanel('home'); } });
   $('dlgMenu').addEventListener('cancel', function (e) { if ($('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); menuPanel('home'); } });

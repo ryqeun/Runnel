@@ -192,13 +192,13 @@
     <div class="rmain"><div class="big" id="doneScore"></div><p class="rsub" id="doneSub"></p></div>
   </div>
   <p class="verdict" id="doneVerdict"></p>
-  <div class="donebadges" id="doneBadges" hidden></div>
-  <div class="reward" id="doneReward"></div>
   <div class="shareblock" id="shareBlock">
     <button class="cta big" id="btnShare">Share your result</button>
     <button class="linkbtn" id="btnPicture">Share a picture instead</button>
     <p class="countdown" id="countdown"></p>
   </div>
+  <div class="donebadges" id="doneBadges" hidden></div>
+  <div class="reward" id="doneReward"></div>
   <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See today's leaderboard</button></div>
   <details class="more">
     <summary>See the answer</summary>
@@ -238,7 +238,7 @@
       <button class="mrow" id="menuHelp"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.4 7a3.7 3.7 0 0 1 7.3.8c0 2.4-3.7 2.6-3.7 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="16.3" r="1.6" fill="currentColor"/></svg></span><span class="mrow-t">How to play</span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </nav>
     <button class="mrow solo" id="menuInstall" hidden><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3v10M6 9l4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Add to home screen<small>Opens like an app, works offline</small></span></button>
-    <p class="mfoot">Runnel by Spry · No accounts, no ads, no tracking</p>
+    <p class="mfoot">Runnel by Spry · No sign-up, no ads, no tracking</p>
   </section>
   <section class="mpanel" data-panel="stats" hidden>
     <div class="grid4" id="daysGrid"></div>
@@ -276,7 +276,7 @@
     <div class="sgroup">
       <div class="srow"><span class="srow-t"><span id="lbl-large">Larger text</span></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-large" data-set="large"><i></i></button></div>
       <div class="srow"><span class="srow-t"><span id="lbl-contrast">High contrast</span><small id="desc-contrast">Bold outlines, striped water</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-contrast" aria-describedby="desc-contrast" data-set="contrast"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, pop-ups or win chimes</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, badge pop-ups or win chimes</small></span><button class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
     </div>
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">
@@ -316,7 +316,7 @@
 <dialog id="dlgName">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Your name</h2>
-  <p class="small">This is how you appear on leaderboards. No email or password: your account lives on this phone. Use Back up in Settings to move it to another phone.</p>
+  <p class="small">This is how you appear on leaderboards. No email or password: your account lives on this phone. Back up in Settings moves your progress to another phone.</p>
   <input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. River Fox" aria-label="Your name">
   <p class="small warn" id="nameErr"></p>
   <button class="cta" id="nameSave">Save name</button>
