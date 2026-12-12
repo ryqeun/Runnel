@@ -29,7 +29,10 @@ function cleanName(raw) {
   const name = String(raw).trim().replace(/\s+/g, ' ');
   if (!/^[A-Za-z0-9_ .-]{3,16}$/.test(name)) return { error: 'Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores.' };
   const lc = name.toLowerCase();
-  if (BLOCK.some(w => lc.replace(/[^a-z]/g, '').includes(w))) return { error: 'Please choose a different name.' };
+  // slurs are blocked anywhere in the name; short words only as whole words, so "grapes" or "drapes" are fine
+  const squashed = lc.replace(/[^a-z]/g, ''), words = lc.split(/[^a-z]+/);
+  const ANY = ['fuck', 'shit', 'bitch', 'cunt', 'nigg'], WHOLE = ['fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
+  if (ANY.some(w => squashed.includes(w)) || WHOLE.some(w => words.includes(w))) return { error: 'Please choose a different name.' };
   return { name, lc };
 }
 

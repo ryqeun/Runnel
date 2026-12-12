@@ -140,7 +140,12 @@
     return r;
   }
 
+  var mapOpenedAt = 0;
+  function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone()) ? Date.now() : 0; }
+  function pauseMapClock() { if (mapOpenedAt && day && !day.ms) { day.acc = (day.acc || 0) + (Date.now() - mapOpenedAt); save(); } mapOpenedAt = 0; }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseMapClock(); else startMapClock(); });
   function loadDaily(keep) {
+    pauseMapClock();
     if (rush) stopRush();
     practice = null;
     key = todayKey();
@@ -168,6 +173,7 @@
     toast(size === 5 ? 'Practice map: small and gentle. Nothing is scored.' : 'Practice map: full size. Nothing is scored.');
   }
   function startBoard() {
+    startMapClock();
     if (!practice && P.heights.feat) store.set('seenRocks:' + diff, store.get('seenRocks:' + diff, 0) + (store.get('seenRocksDay:' + diff, '') === key ? 0 : 1)), store.set('seenRocksDay:' + diff, key);
     stopAnim();
     armed = false;
@@ -234,6 +240,7 @@
       if (d && d !== 16 && stones.length) {                          // drop arrows that point into a stone
         if ((d & 1) && stones.indexOf(i - w) >= 0) d &= ~1; if ((d & 2) && stones.indexOf(i + w) >= 0) d &= ~2;
         if ((d & 4) && stones.indexOf(i - 1) >= 0) d &= ~4; if ((d & 8) && stones.indexOf(i + 1) >= 0) d &= ~8;
+        if (!d && list === cells && P) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way, so it never looks like a dead end
       }
       c.classList.toggle('au', !!(d & 1)); c.classList.toggle('ad', !!(d & 2));
       c.classList.toggle('al', !!(d & 4)); c.classList.toggle('ar', !!(d & 8)); c.classList.toggle('pit', d === 16);
@@ -482,7 +489,7 @@
   function startRush() {
     document.querySelectorAll('dialog[open]').forEach(closeDlg);
     if (rush) stopRush();
-    rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Rush: 90 seconds, one pour per map. Every fire out doubles your points and adds 5 seconds.' };
+    rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Rush: 90 seconds, one pour per map. 10 points a fire, doubled when every fire is out (plus 5 seconds), and a bonus for wins in a row.' };
     $('rushBar').hidden = false; $('rushFill').style.width = '100%';
     rushMap(); rush.busy = true;
     $('par').innerHTML = '\u23F1 <b>1:30</b> \u00B7 <b>0</b> pts';
@@ -570,7 +577,7 @@
     var side = $('side'), side2 = $('side2');
     if ((!side || getComputedStyle(side).display === 'none') && (!side2 || getComputedStyle(side2).display === 'none')) return;
     var L = lifeStats(); $('sdStreak').textContent = L.streak; $('sdDays').textContent = L.total;
-    $('sdStreak').nextSibling.textContent = L.streak === 1 ? ' day streak' : ' day streak'; $('sdDays').nextSibling.textContent = L.total === 1 ? ' day played' : ' days played';
+    $('sdStreak').nextSibling.textContent = L.streak === 1 ? ' day in a row' : ' days in a row'; $('sdDays').nextSibling.textContent = L.total === 1 ? ' day played' : ' days played';
     var t = todayKey(), wk = '', names = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     for (var k = 6; k >= 0; k--) {
       var dkey = dayStep(t, -k), dd = new Date(dkey + 'T12:00:00');
@@ -591,9 +598,9 @@
       if (!j || !j.ok) throw 0;
       $('sdTop').innerHTML = j.top.length ? j.top.slice(0, 10).map(function (r) {
         return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(r.name || 'Anonymous') + (r.me ? ' (you)' : '') + '</span><b>' + r.count + (r.tries ? ' <small>' + r.tries + (r.tries === 1 ? ' try' : ' tries') + '</small>' : '') + '</b></li>';
-      }).join('') : '<li class="sd-empty">Nobody has played yet today. The top spot is yours!</li>' + [1, 2, 3, 4, 5].map(function (n) { return '<li class="ghost"><span class="lbn">' + n + '</span><span class="lbname">Open spot</span><b>?</b></li>'; }).join('');
+      }).join('') : '<li class="sd-empty">Nobody has played yet today. The top spot is yours!</li>';
       if (j.top.length) $('sdTop').insertAdjacentHTML('beforeend', '<li class="sd-empty">Most fires out first, then fewest tries.</li>');
-    }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">Leaderboards appear when the game is played on its website.</li>' + [1, 2, 3, 4, 5].map(function (n) { return '<li class="ghost"><span class="lbn">' + n + '</span><span class="lbname">Open spot</span><b>?</b></li>'; }).join(''); });
+    }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">Leaderboards appear when the game is played on its website.</li>'; });
   }
   function tickSide() {
     if (document.hidden) return;                     // nothing to update while the app is off screen
@@ -690,7 +697,6 @@
   function undoStones() { if (!stoneHist.length || !canEdit()) return; day.stones = stoneHist.pop(); view = null; clearSel(); save(); render(); thock(); }
   function resetStones() { if (!day.stones.length || !canEdit()) return; pushStones(); day.stones = []; view = null; clearSel(); save(); render(); thock(); }
   function placeStone(i, from) {
-    if (!practice && !day.t0) day.t0 = Date.now();      // the clock starts with your first move
     pushStones();
     if (from !== undefined && from >= 0) day.stones[day.stones.indexOf(from)] = i;
     else if (day.stones.length < stoneMax()) day.stones.push(i);
@@ -729,8 +735,7 @@
         day.won = true; save();
         setTimeout(function () {
           celebrateUntil = Date.now() + 1100;
-          if (!practice && day.t0 && !day.ms) { day.ms = Date.now() - day.t0; save(); }
-          topPop(DIFF[diff].name + ' done!', day.pours.length === 1 ? 'First try! \u2B50' : 'Every fire is out.', '\uD83D\uDD25');
+          if (!practice && !day.ms) { day.ms = (day.acc || 0) + (mapOpenedAt ? Date.now() - mapOpenedAt : 0); save(); }
           confetti(r.count >= P.par); var bd = $('board'); bd.classList.remove('celebrate'); void bd.offsetWidth; bd.classList.add('celebrate');
         }, 250);
       }
@@ -902,7 +907,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var tick = function () {
       var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
-      f.textContent = off + 'New trail in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
+      f.textContent = off + 'New maps in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
     };
     tick(); footTimer = setInterval(tick, 1000);
   }
@@ -1050,13 +1055,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var tick = function () {
       var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
-      $('countdown').innerHTML = 'New trail in <b>' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60) + '</b>';
+      $('countdown').innerHTML = 'New maps in <b>' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60) + '</b>';
       if (!$('dlgDone').open) clearInterval(cdTimer);
     };
     tick(); cdTimer = setInterval(tick, 1000);
   }
   /* Look at another map of today's trail (behind the results, or from the trail sheet) */
   function viewMap(d) {
+    pauseMapClock();
     diff = d; settings.nums = store.get('nums:' + d, true); applySettings();
     P = puzzleFor(key); W = P.w;
     day = store.get(dk(key), { pours: [], stones: [] });
@@ -1116,7 +1122,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { manualCopy(text); });
       else manualCopy(text);
     };
-    if (navigator.share) navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
+    if (navigator.share) navigator.share({ text: text }).then(function () { toast('Shared!'); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
   }
   function shareChallenge() {
@@ -1137,7 +1143,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); }, function () { manualCopy(text); });
       else manualCopy(text);
     };
-    if (navigator.share) navigator.share({ text: text }).catch(function (e) { if (!e || e.name !== 'AbortError') copy(); });
+    if (navigator.share) navigator.share({ text: text }).then(function () { toast('Shared!'); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
   }
 
@@ -1642,7 +1648,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* ---------- Difficulty ---------- */
   function setDiff(d, announce) {
     if (!DIFF[d]) return;
-    if (!mapOpen(d, todayKey())) { toast('Win ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' to unlock ' + DIFF[d].name + '.'); return; }
+    if (!mapOpen(d, todayKey())) { toast('Finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first.'); return; }
     diff = d; store.set('diff', d);
     settings.nums = store.get('nums:' + d, true); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });
@@ -1776,7 +1782,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function afterPops(cb) { var t = 0; (function wait() { if (popBusy && t < 8) { t++; setTimeout(wait, 200); } else cb(); })(); }
   function clearPops() { popQ.length = 0; var el = $('topop'); el.classList.remove('on'); if (el.hidePopover) try { el.hidePopover(); } catch (e) {} }
   function topPop(title, text, icon) {
-    if (settings.calm && icon !== '\uD83D\uDD25') return;          // calm mode: only the map-done pop
+    if (settings.calm) return;                       // calm mode: no pop-ups
     popQ.push([title, text || '', icon || '\u2605']);
     if (!popBusy) nextPop();
   }
@@ -1847,6 +1853,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (settings.calm) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // canvas-confetti by Kiril Vatev (ISC, github.com/catdad/canvas-confetti): two bursts from the bottom corners
+    if (!window.confetti && !confetti.loading) {
+      confetti.loading = true; var sc = document.createElement('script'); sc.src = 'vendor/confetti.js';
+      sc.onload = function () { confetti(gold); }; document.head.appendChild(sc); return;
+    }
     if (window.confetti && window.confetti !== confetti) {
       var cols = gold ? ['#F5A623', '#FFC93C', '#2F80D1', '#FFF4E6'] : ['#2F80D1', '#5FB0F2', '#FFF4E6', '#F26B1D'];
       var opt = { particleCount: gold ? 90 : 60, spread: 70, startVelocity: 55, ticks: 220, gravity: 1.1, scalar: 1.05, colors: cols, disableForReducedMotion: true, zIndex: 3000 };
@@ -2015,9 +2025,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     learnShow();
   }
   var LEARN_STEPS = [
-    { target: 0, say: 'This is Drip. Tap Drip to pour the water.' },
+    { target: 0, say: 'This is Drip, a water drop. Press Pour (or tap Drip) to let the water roll.' },
     { target: 1, say: 'Follow the arrows: the water went right, away from the fire at the bottom. Tap the glowing square to put a stone there.' },
-    { target: 0, say: 'The stone blocks that way. Tap Drip to pour again.' },
+    { target: 0, say: 'The stone blocks that way. Press Pour again.' },
     { target: -1, say: 'Both fires are out! That\u2019s the whole game. Tap Continue.' }
   ];
   function learnShow(river, shown) {
@@ -2025,6 +2035,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     paint(learn.list, LEARN.w, river || null, learn.stones, shown || null, false, river ? null : dirs);
     learn.list.forEach(function (c, i) { c.classList.toggle('glow', i === st.target && !learn.busy); });
     $('learnSay').textContent = st.say;
+    $('learnPour').hidden = st.target !== 0 || learn.busy;
     $('learnSkip').textContent = st.target < 0 ? 'Continue' : 'Skip';
     $('learnSkip').className = st.target < 0 ? 'cta' : 'linkbtn';
     if (st.target >= 0) $('learnSkip').textContent = 'Skip the intro';
@@ -2056,6 +2067,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('lwShow').addEventListener('click', function () { cardN = 0; learnPanel('learnCards'); showCard(); });
   $('lwTry').addEventListener('click', startTry);
   $('cardTry').addEventListener('click', startTry);
+  $('learnPour').addEventListener('click', function () { var b = $('learnBoard').children[0]; if (b) b.click(); });
   $('lwSkip').addEventListener('click', function () { document.querySelector('#learnEnd [data-learn="b"]').click(); });
   $('learnBack').addEventListener('click', function () { closeDlg($('dlgLearn')); });
   $('dlgLearn').addEventListener('close', function () { clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length || store.get('hist:b', null) || store.get('hist:p', null)) store.set('learned', 1); });
@@ -2303,10 +2315,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var run = playedToday ? Ls.streak : (Ls.set[yk] ? Ls.streak : 0);
     if (run >= 1) $('spStatus').textContent += playedToday ? ' ' + run + (run === 1 ? ' day' : ' days') + ' in a row.' : ' Play today to make it ' + (run + 1) + ' days in a row.';
     splashOn = true; $('splash').hidden = false; document.body.classList.add('splashing');
+    var mn = document.querySelector('main.app'); if (mn) mn.inert = true;      // keyboard focus stays on the start screen
     setTimeout(function () { try { $('spPlay').focus({ preventScroll: true }); } catch (e) {} }, 50);
   }
   function hideSplash(then) {
     var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing');
+    var mn = document.querySelector('main.app'); if (mn) mn.inert = false;
     setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; cascade(); if (then) then(); }, 260);
   }
   /* The map's squares arrive in a quick wave */

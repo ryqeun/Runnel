@@ -1018,3 +1018,8 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .cell .flw .fx-steam { transform-box: fill-box; }
 .cell.bloom .flw .fx-steam circle { r: 7; }
 .cal .w-before { visibility: visible !important; opacity: .35; border-style: dotted !important; background: transparent; }
+
+/* ---- Round 6 ---- */
+.set button, .toggle, [data-set] { min-height: 44px; min-width: 64px; }
+#btnDiff, .howlink { min-height: 44px; }
+#learnPour { margin-top: 10px; }
