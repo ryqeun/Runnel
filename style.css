@@ -922,3 +922,38 @@ body.splashing { overflow: hidden; }
 }
 #btnHelp { margin-left: auto; }
 .cell.spring .fa { z-index: 9; } .cell.spring .drip { inset: 22% 26% 20% !important; }
+/* Controls: one quiet toolbar instead of a dashed box */
+.tray { border: 0; background: transparent; padding: 0; min-height: 0; justify-content: center; gap: 10px; }
+.tray-lbl { width: 100%; text-align: center; font-size: 14px; order: 3; }
+#chips { justify-content: center; margin-top: 4px; }
+.ctl-bot .hint { min-height: 48px; font-size: 16px; line-height: 1.35; padding: 0 6px; }
+.howlink { display: block; margin: 6px auto 0; font-size: 14px; }
+.legend { margin-top: 10px; }
+#poursBox { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.dotlbl { font-size: 12px; color: var(--muted); font-weight: 600; line-height: 1; }
+/* Hint matches the other small buttons instead of a loud orange pill */
+.chip.hintbtn { background: transparent; color: var(--ink, #3A1A12); border: 2px solid var(--line); }
+.chip.hintbtn::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-right: 8px; vertical-align: 1px; }
+.ficon { width: 1.05em; height: 1.15em; vertical-align: -0.18em; }
+.flowrow i .ficon { width: 28px; height: 30px; }
+#doneScore .ficon { width: 0.9em; height: 1em; }
+.sp-row i[style*="width:0%"] { background: transparent; color: var(--muted); border: 1.5px dashed var(--line); text-align: left; }
+.week .before { visibility: hidden; }
+/* One reward system is enough: the results show the result, not drops and levels */
+#doneReward, #lvlPill { display: none !important; }
+/* ---- Round 2 polish ---- */
+/* One primary colour: every main action is water blue, like Pour */
+.cta:not(.alt) { background: var(--water); color: #fff; }
+/* Height numbers: readable on every square, wet or dry */
+.cell .n { color: rgba(40, 18, 10, .9); font-size: clamp(11px, 3vw, 14px); }
+.cell.darkh .n { color: #FFF4E6; text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+.nums .cell.wet .n { color: #fff; text-shadow: 0 0 2px #0B2A4A, 0 1px 2px #0B2A4A; }
+/* Arrows sit in the lower-right, away from the number */
+.cell .fa { opacity: .85; }
+/* Comfortable tap targets */
+header .icon { width: 44px; min-width: 44px; height: 44px; }
+.chip, .tray-btns button { min-height: 44px; }
+/* The board and Pour fit on one screen on short phones too */
+.board { width: min(100%, calc(100dvh - 330px)); margin-inline: auto; }
+@media (min-width: 700px) and (max-aspect-ratio: 5/4) { .board { width: min(100%, calc(100dvh - 380px)); } }
+.cell.spring .drip { inset: 26% 30% 22% !important; }

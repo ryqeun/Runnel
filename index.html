@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Runnel</title>
-<meta name="claude:search" content="Runnel is a free daily water puzzle. Water rolls downhill from Drip; players place stones so it reaches every fire on three maps a day, then share a Wordle-style result.">
 <meta name="description" content="A daily water puzzle. Place stones, pour, and put out every fire.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E1412" media="(prefers-color-scheme: dark)">
@@ -75,19 +74,17 @@
   </div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
   <div class="ctl ctl-bot">
+  <p class="hint" id="hint" aria-live="polite"></p>
   <div class="nextbox" id="nextBox" hidden></div>
   <div class="pourdock" id="pourDock" hidden>
     <button class="cta big" id="pourGo">Pour</button>
     <button class="cta alt" id="pourCancel" hidden>Cancel</button>
   </div>
-  <p class="legend" id="legend" hidden><span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low <span class="lg ar">&#9662;</span> arrow = where water goes</p>
   <ol class="steps" id="steps" aria-label="Steps">
     <li data-step="1">Stones <small>if you want</small></li>
     <li data-step="2">Place stones</li>
     <li data-step="3">Press Pour</li>
   </ol>
-  <p class="hint" id="hint" aria-live="polite"></p>
-  <button class="linkbtn howlink" id="howLink">How does this work?</button>
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
@@ -95,6 +92,8 @@
   </div>
   <button class="bonus" id="bonusLine" hidden></button>
   <div class="row" id="chips"></div>
+  <p class="legend" id="legend" hidden><span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low <span class="lg ar">&#9662;</span> arrow = where water goes</p>
+  <button class="linkbtn howlink" id="howLink">How does this work?</button>
   <div class="devbar" id="devBar" hidden>
     <b>Tester</b> <span id="devDay"></span>
     <div class="row">
@@ -162,10 +161,10 @@
   <div id="learnWelcome">
     <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Put stones in the way so Drip rolls downhill and puts out every fire. New maps every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
-    <button class="cta" id="lwShow">Show me how (5 quick pictures)</button>
-    <button class="cta alt" id="lwTry">Let me try it myself</button>
-    <button class="cta alt" id="lwRules">Read all the rules</button>
-    <button class="linkbtn" id="lwSkip">Skip, I'll figure it out</button>
+    <button class="cta big" id="lwTry">Play the 30-second tutorial</button>
+    <button class="linkbtn" id="lwSkip">Skip, go to today's maps</button>
+    <button class="cta alt" id="lwShow" hidden>Pictures</button>
+    <button class="cta alt" id="lwRules" hidden>Rules</button>
   </div>
   <div id="learnCards" hidden>
     <div class="mini learn" id="cardBoard" aria-hidden="true"></div>
@@ -233,7 +232,7 @@
   <div class="menu-pills"><span class="pill" id="streak" hidden></span><button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button></div>
   <div class="daysbox">
     <div class="grid4" id="daysGrid"></div>
-    <p class="small">Last 4 weeks (any level):</p>
+    <p class="small">Last 4 weeks:</p>
     <div class="cal" id="calGrid" aria-label="Days you played in the last 4 weeks"></div>
     <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed <i class="w-today"></i> today</p>
   </div>
