@@ -7,7 +7,7 @@
 :root {
   --bg: #FFF4E6; --card: #FFFAF3; --ink: #3A1A12; --muted: #7A5A4E; --line: #3A1A12;
   --accent: #6B1E2E; --on-accent: #FFF4E6; --gold: #F5A623; --title: #6B1E2E;
-  --water: #2F80D1; --water-deep: #1B5E9E; --stone: #8E8178; --tray: #E9D7BD;
+  --water: #2F80D1; --water-deep: #1B5E9E; --link: #1B5E9E; --stone: #8E8178; --tray: #E9D7BD;
   --h1: #2F6B3A; --h2: #3F7D3F; --h3: #568F45; --h4: #74A04F; --h5: #93B05C;
   --h6: #B3BE6E; --h7: #CFC583; --h8: #E3CB98; --h9: #F0D9B2;
   --gap: 4px; --wobble: 14px 11px 15px 12px;
@@ -16,13 +16,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --bg: #1E0F0C; --card: #2B1612; --ink: #FFF4E6; --muted: #C9AFA3; --line: #0E0605;
-    --accent: #8A2A3D; --water: #3D8FE0; --water-deep: #1B5E9E; --stone: #9C8F86; --title: #F5A623; --tray: #3A1F19;
+    --accent: #8A2A3D; --water: #3D8FE0; --water-deep: #1B5E9E; --link: #8EC3F5; --stone: #9C8F86; --title: #F5A623; --tray: #3A1F19;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #1E0F0C; --card: #2B1612; --ink: #FFF4E6; --muted: #C9AFA3; --line: #0E0605;
-  --accent: #8A2A3D; --water: #3D8FE0; --water-deep: #1B5E9E; --stone: #9C8F86; --title: #F5A623; --tray: #3A1F19;
+  --accent: #8A2A3D; --water: #3D8FE0; --water-deep: #1B5E9E; --link: #8EC3F5; --stone: #9C8F86; --title: #F5A623; --tray: #3A1F19;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -354,7 +354,7 @@ details[open] > summary { margin-bottom: 6px; }
 
 /* Calm main screen */
 .status { gap: 10px; }
-.levelchip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 2px solid var(--line);
+.levelchip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 2px solid var(--line);
   border-radius: 20px; background: var(--card); font-weight: 700; font-size: 15px; }
 .status .par { flex: 1; text-align: center; font-size: 17px; }
 .diffopts { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; }
@@ -380,14 +380,6 @@ footer:empty { display: none; }
 
 /* Theme switch icon */
 /* Step tracker: always shows the one next thing to do */
-.steps { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; counter-reset: st; }
-.steps[hidden] { display: none; }
-.steps li { counter-increment: st; font-size: 13px; font-weight: 600; text-align: center; color: var(--muted); padding: 6px 4px; border-radius: 10px; border: 2px solid transparent; line-height: 1.15; }
-.steps li::before { content: counter(st); display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 4px; border-radius: 50%; border: 2px solid currentColor; font-size: 12px; }
-.steps li small { display: block; font-weight: 500; font-size: 11px; }
-.steps li.on { color: var(--ink); border-color: var(--gold); background: var(--card); }
-.steps li.done { color: var(--water); }
-.steps li.done::before { content: "\2713"; }
 /* Bonus goal and friend challenge */
 .bonus { width: 100%; text-align: left; border: 2px dashed var(--gold); border-radius: 12px; background: transparent; padding: 8px 12px; font-size: 14px; font-weight: 600; }
 .bonus[hidden] { display: none; }
@@ -433,7 +425,7 @@ footer:empty { display: none; }
 .week .gold i { background: var(--gold); }
 /* Readability and touch comfort */
 html.large body { font-size: 19.5px; }
-html.large .hint, html.large .steps li { font-size: 16px; }
+html.large .hint { font-size: 16px; }
 html.large .tray-lbl { font-size: 16px; }
 .big, .status .par, .drops, .rp-step { font-variant-numeric: tabular-nums; }
 button { touch-action: manipulation; }
@@ -537,7 +529,7 @@ body { overscroll-behavior-y: none; }
 #pourDock { animation: dockin .2s cubic-bezier(.2,.9,.3,1.2); }
 @keyframes dockin { from { transform: translateY(-8px) scale(.97); opacity: 0; } }
 /* Bigger tap targets */
-#lvlPill { min-height: 36px; display: inline-flex; align-items: center; }
+#lvlPill { min-height: 44px; display: inline-flex; align-items: center; }
 .way { min-height: 42px; }
 /* Rocks: jagged slate boulders, clearly not the player's round stones */
 .cell.rock { background: #77716B !important; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
@@ -569,7 +561,6 @@ body { overscroll-behavior-y: none; }
 @media (max-width: 340px) { .status .par { font-size: 14px; } }
 /* Height numbers stay readable on sinkholes */
 .cell.sink .n { z-index: 5; color: #FFF4E6 !important; text-shadow: 0 0 3px #0B1722, 0 0 2px #0B1722; }
-@media (max-width: 340px) { .steps li { font-size: 12px; white-space: nowrap; padding: 6px 2px; } .steps li::before { width: 17px; height: 17px; margin-right: 3px; font-size: 11px; } }
 /* Pop-up uses the top layer (above dialogs); reset the browser's popover box */
 .topop[popover] { margin: 0; inset: auto; left: 50%; top: max(10px, env(safe-area-inset-top)); overflow: visible; }
 .topop[popover]:not(:popover-open) { display: none; }
@@ -583,7 +574,6 @@ body { overscroll-behavior-y: none; }
 @media (max-width: 360px) { .logo { width: 30px; height: 30px; } }
 /* All header buttons: same size, icon dead centre */
 header .icon { display: inline-grid; place-items: center; padding: 0; width: 42px; min-width: 42px; height: 42px; }
-header #btnNums { font-size: 14px; letter-spacing: -.3px; }
 @media (max-width: 420px) { header .icon { width: 40px; min-width: 40px; height: 40px; } }
 
 /* Mouse and trackpad: show what can be clicked */
@@ -602,7 +592,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .side { display: none; }
 
 /* ===== Laptops, desktops, landscape tablets: fill the whole screen ===== */
-@media (min-width: 900px) and (min-aspect-ratio: 5/4) {
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
   body { align-items: stretch; }
   .app { --gap-x: 26px; --bs: min(calc(100vh - 100px), calc(100vw - 350px - var(--gap-x) - 48px));
     width: 100%; max-width: none; height: 100vh; min-height: 560px; display: grid; column-gap: var(--gap-x); row-gap: 14px;
@@ -627,7 +617,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
   #foot:empty { display: none; }
 }
 /* Wide screens: Today panel on the left, map in the middle, controls on the right */
-@media (min-width: 1280px) and (min-aspect-ratio: 5/4) {
+@media (min-width: 1280px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
   .app { --bs: min(calc(100vh - 100px), calc(100vw - 280px - 350px - 2 * var(--gap-x) - 48px));
     grid-template-columns: minmax(280px, 1fr) var(--bs) minmax(350px, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
@@ -636,7 +626,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
   .ctl-bot { max-height: none; }
 }
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 1000px) {
-  .app { row-gap: 18px; } .ctl { gap: 16px; } .steps li { font-size: 15px; } .hint { font-size: 19px; }
+  .app { row-gap: 18px; } .ctl { gap: 16px; } .hint { font-size: 19px; }
   .side h3 { font-size: 20px; } .sd-top li { font-size: 17px; padding: 9px 12px; }
 }
 /* Today panel */
@@ -883,7 +873,7 @@ body.splashing { overflow: hidden; }
 #dlgDone .shareblock { margin: 14px 0 6px; text-align: center; }
 #dlgDone .shareblock .countdown { margin-top: 10px; }
 #dlgDone details.more { margin: 12px 0; border-top: 2px solid var(--line, #E9D7BD); padding-top: 10px; }
-#dlgDone details.more > summary { cursor: pointer; font-weight: 700; color: var(--water-deep); padding: 8px 0; list-style: none; }
+#dlgDone details.more > summary { cursor: pointer; font-weight: 700; color: var(--link); min-height: 44px; padding: 8px 0; list-style: none; }
 #dlgDone details.more > summary::-webkit-details-marker { display: none; }
 #dlgDone details.more > summary::after { content: " \25BE"; }
 #dlgDone details.more[open] > summary::after { content: " \25B4"; }
@@ -934,25 +924,23 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: max(min(100%, calc(100dvh - 330px)), min(100%, 320px)); } }   /* never so small that Pro squares get fiddly */
+@media (orientation: portrait) { .board { width: max(min(100%, calc(100dvh - 330px)), min(100%, 296px)); } }   /* Pour stays on screen at 360x640, and Pro squares stay tappable */
 @media (orientation: portrait) and (min-width: 700px) { .board { width: min(100%, calc(100dvh - 430px)); } }
 /* Landscape phones: board on the left, controls on the right */
 @media (orientation: landscape) and (max-height: 540px) {
   .app { display: grid; grid-template-columns: auto minmax(260px, 1fr); column-gap: 20px; align-items: start; max-width: 900px; }
   .app > header { grid-column: 2; grid-row: 1; }
   .app > .ctl-top { grid-column: 2; grid-row: 2; }
-  .board { width: min(calc(100dvh - 32px), 58vw); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
+  .board { width: min(calc(100dvh - 16px), 60vw); grid-column: 1; grid-row: 1 / span 4; }   /* the board gets the full height */
   .ctl-bot { grid-column: 2; grid-row: 3; }
   .ctl { display: flex; flex-direction: column; gap: 10px; min-width: 0; }   /* phones use display:contents; the landscape grid needs real boxes */
-  .app > footer { grid-column: 2; }
+  dialog { max-height: 96dvh; } .dlg-head { padding-top: 6px; padding-bottom: 6px; } .dlg-head h2 { font-size: 20px; }   /* sheets keep room for their content */
 }
 .cell.spring .drip { inset: 26% 30% 22% !important; }
 
 /* 200% text: the status row wraps instead of overlapping */
 .status { flex-wrap: wrap; row-gap: 6px; }
-.howlink { color: var(--water-deep); }
-:root[data-theme="dark"] .howlink { color: #8EC3F5; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .howlink { color: #8EC3F5; } }
+.howlink { color: var(--link); }
 .cell .n { font-size: max(12px, min(3vw, 14px)); }
 .verdict { color: var(--ink); }
 /* A square next to your stone: its old arrow is gone, show a small "?" so you work out the new way */
@@ -1089,7 +1077,7 @@ html.large .srow-t small, html.large .mrow-t small, html.large .small, html.larg
 .switch i { border-color: var(--ctl, var(--line)); }
 .lbrow { min-height: 44px; }
 html.large .hint { font-size: 19px; } html.large .status, html.large .chip, html.large .legend { font-size: 18px; }
-.steps li.done { color: var(--water-deep); }
-:root[data-theme="dark"] .steps li.done { color: #8EC3F5; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .steps li.done { color: #8EC3F5; } }
+html.large .levelchip, html.large .status .par { font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .cta.big { animation: none; } }
+#dlgDone > .cta.donebtns { width: 100%; margin-top: 12px; }
 html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5px; } html.large .cta { font-size: 21px; }

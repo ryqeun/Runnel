@@ -76,11 +76,6 @@
     <button class="cta big" id="pourGo">Pour</button>
     <button class="cta alt" id="pourCancel" hidden>Cancel</button>
   </div>
-  <ol class="steps" id="steps" aria-label="Steps">
-    <li data-step="1">Stones <small>if you want</small></li>
-    <li data-step="2">Place stones</li>
-    <li data-step="3">Press Pour</li>
-  </ol>
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
@@ -200,7 +195,7 @@
   <div class="reward" id="doneReward"></div>
   <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See today's leaderboard</button></div>
   <details class="more">
-    <summary>See the answer</summary>
+    <summary>See the answer and more</summary>
     <section class="rivers">
       <div class="fmts" role="group" aria-label="Which try to show">
         <button class="dbtn" data-rv="mine">Your try</button><button class="dbtn" data-rv="best">The answer</button>
@@ -208,7 +203,7 @@
       <div class="replay" id="doneReplay"></div>
       <p class="small rvtext" id="doneRvText"></p>
       <button class="cta alt" id="btnPerfect">See it on the map</button>
-      <details class="ways" hidden><summary id="doneWaysSum"></summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
+      <details class="ways" hidden><summary id="doneWaysSum">Other ways to solve it</summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
     </section>
     <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
     <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed</p>
@@ -216,9 +211,9 @@
     <p class="bonusres" id="doneBonus" hidden></p>
     <p class="sharelead" id="shareLead" hidden></p>
     <button class="cta alt" id="btnChallenge" hidden>Challenge</button>
+    <div class="tools two donebtns"><button class="cta alt" id="btnRush">Play Rush</button><button class="cta alt" id="btnMorePractice">Practice maps</button></div>
   </details>
-  <div class="tools two donebtns"><button class="cta alt" id="btnRush">Play Rush</button><button class="cta" data-close>Close</button></div>
-  <button class="linkbtn" id="btnMorePractice">Or play practice maps</button>
+  <button class="cta donebtns" data-close>Close</button>
 </dialog>
 
 <dialog id="dlgMenu">
