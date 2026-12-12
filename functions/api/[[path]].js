@@ -6,12 +6,12 @@ import R from '../../core.js';
 
 const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS players (uid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, name TEXT, name_lc TEXT UNIQUE, created INTEGER)',
-  'CREATE TABLE IF NOT EXISTS scores (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, count INTEGER NOT NULL, pour INTEGER NOT NULL, stones TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
-  'CREATE INDEX IF NOT EXISTS scores_board ON scores (date, diff, count DESC, ts)',
-  'CREATE TABLE IF NOT EXISTS tries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))'
+  'CREATE TABLE IF NOT EXISTS gscores (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, count INTEGER NOT NULL, pour INTEGER NOT NULL, stones TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
+  'CREATE INDEX IF NOT EXISTS gscores_board ON gscores (date, diff, count DESC, ts)',
+  'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))'
 ];
 // The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
-const TRIES = { b: 4, i: 3, p: 3 }, PREV = { i: 'b', p: 'i' };
+const TRIES = { b: 4, i: 4, p: 4 }, PREV = { i: 'b', p: 'i' };
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
@@ -81,30 +81,30 @@ async function postScore(env, request, body) {
   if (!dateOk(date)) return bad('That map is not open for scores.');
   const map = await loadMap(env, request, date, diff);
   if (!map) return bad('Map not found.', 404);
-  const n = map.w * map.w, pour = Number(body.pour);
+  // Water always starts at the map's spring; the score is how many flowers it reaches.
+  const n = map.w * map.w, pour = map.spring;
   const stones = Array.isArray(body.stones) ? body.stones.map(Number) : [];
   const rocks = (map.heights.feat && map.heights.feat.rock) || [];
-  if (!Number.isInteger(pour) || pour < 0 || pour >= n || rocks.includes(pour)) return bad('Bad pour.');
-  if (stones.length > 2 || new Set(stones).size !== stones.length ||
+  if (stones.length > map.stoneMax || new Set(stones).size !== stones.length ||
       stones.some(s => !Number.isInteger(s) || s < 0 || s >= n || s === pour || rocks.includes(s))) return bad('Bad stones.');
-  const count = R.simulate(map.heights, map.w, map.w, pour, stones).count;
+  const count = R.wateredCount(R.simulate(map.heights, map.w, map.w, pour, stones), map.flowers);
 
   let player = await auth(db, body.uid, body.token), fresh = null;
-  if (!player && PREV[diff]) return bad('Win the earlier map first.', 409);
+  if (!player && PREV[diff]) return bad('Water every flower on the earlier map first.', 409);
   if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
-  const used = await db.prepare('SELECT n FROM tries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+  const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
   if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
   if (PREV[diff]) {
     const prevMap = await loadMap(env, request, date, PREV[diff]);
-    const prev = await db.prepare('SELECT count FROM scores WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
-    if (!prevMap || !prev || prev.count < R.winAt(prevMap.par)) return bad('Win the earlier map first.', 409);
+    const prev = await db.prepare('SELECT count FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
+    if (!prevMap || !prev || prev.count < prevMap.par) return bad('Water every flower on the earlier map first.', 409);
   }
-  await db.prepare('INSERT INTO tries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1')
+  await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1')
     .bind(date, diff, player.uid).run();
   await db.prepare(
-    'INSERT INTO scores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
+    'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +
-    'WHERE excluded.count > scores.count'
+    'WHERE excluded.count > gscores.count'
   ).bind(date, diff, player.uid, count, pour, JSON.stringify(stones), Date.now()).run();
   const out = { ok: true, count, par: map.par };
   if (fresh) { out.uid = fresh.uid; out.token = fresh.token; }
@@ -116,43 +116,47 @@ async function getBoard(env, url) {
   if (!['b', 'i', 'p', 't'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
   if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
   const rows = (await db.prepare(
-    'SELECT s.uid, p.name, s.count, s.pour, s.stones FROM scores s JOIN players p ON p.uid = s.uid ' +
-    'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, s.ts ASC LIMIT 50'
+    'SELECT s.uid, p.name, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
+    'LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid ' +
+    'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, tries ASC, s.ts ASC LIMIT 50'
   ).bind(date, diff).all()).results || [];
-  const total = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ?').bind(date, diff).first()).n;
+  const total = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ?').bind(date, diff).first()).n;
   let me = null;
   const uid = url.searchParams.get('uid');
   if (uid) {
-    const mine = await db.prepare('SELECT count, ts FROM scores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, uid).first();
+    const mine = await db.prepare('SELECT count, ts FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, uid).first();
     if (mine) {
-      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ? AND count > ?')
+      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ? AND count > ?')
         .bind(date, diff, mine.count).first()).n;
-      const below = (await db.prepare('SELECT COUNT(*) AS n FROM scores WHERE date = ? AND diff = ? AND count < ?')
+      const below = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ? AND count < ?')
         .bind(date, diff, mine.count).first()).n;
       me = { rank: ahead + 1, count: mine.count, below };
     }
   }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count) + 1, name: r.name || null, me: r.uid === uid, count: r.count, pour: r.pour, stones: JSON.parse(r.stones) }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, me: r.uid === uid, count: r.count, tries: r.tries, pour: r.pour, stones: JSON.parse(r.stones) }))
   });
 }
 
 /* The daily trail: each player's best rivers on all three maps added up */
 async function getTotal(db, date, uid) {
   const rows = (await db.prepare(
-    'SELECT s.uid, p.name, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts FROM scores s JOIN players p ON p.uid = s.uid ' +
-    'WHERE s.date = ? GROUP BY s.uid ORDER BY count DESC, maps DESC, ts ASC LIMIT 50'
+    'SELECT s.uid, p.name, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts, ' +
+    '(SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS tries ' +
+    'FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? GROUP BY s.uid ORDER BY count DESC, tries ASC, ts ASC LIMIT 50'
   ).bind(date).all()).results || [];
-  const all = (await db.prepare('SELECT SUM(count) AS c FROM scores WHERE date = ? GROUP BY uid').bind(date).all()).results || [];
+  // everyone's total, so your rank uses the same order as the board: flowers, then fewest tries
+  const all = (await db.prepare(
+    'SELECT s.uid, SUM(s.count) AS c, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS n ' +
+    'FROM gscores s WHERE s.date = ? GROUP BY s.uid').bind(date).all()).results || [];
+  const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   let me = null;
-  if (uid) {
-    const mine = await db.prepare('SELECT SUM(count) AS c FROM scores WHERE date = ? AND uid = ?').bind(date, uid).first();
-    if (mine && mine.c !== null) me = { rank: all.filter(x => x.c > mine.c).length + 1, count: mine.c, below: all.filter(x => x.c < mine.c).length };
-  }
+  const mine = uid && all.find(x => x.uid === uid);
+  if (mine) me = { rank: all.filter(x => better(x, mine)).length + 1, count: mine.c, tries: mine.n, below: all.filter(x => better(mine, x)).length };
   return json({
     ok: true, date, diff: 't', total: all.length, me,
-    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count) + 1, name: r.name || null, me: r.uid === uid, count: r.count, maps: r.maps }))
+    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
   });
 }
 

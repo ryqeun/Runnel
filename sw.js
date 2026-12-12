@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so players get the new files.
-const VERSION = 'runnel-v27';
+const VERSION = 'runnel-v29';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
 const OPTIONAL = ['icons/logo-light.png', 'icons/logo-dark.png', 'icons/logo-light-48.png', 'icons/logo-dark-48.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 

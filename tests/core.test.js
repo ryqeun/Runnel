@@ -89,8 +89,7 @@ t('next rank and relaxed share', () => {
 t('practice maps are deterministic and gentle', () => {
   const a = R.makePractice(7, 5), b = R.makePractice(7, 5);
   assert.deepStrictEqual([...a.heights], [...b.heights]);
-  assert.ok(a.w === 5 && a.par >= 8 && a.par <= 15);
-  assert.strictEqual(R.simulate(a.heights, 5, 5, a.pour, a.stones).count, a.par);
+  assert.ok(a.w === 5 && a.par === 2 && a.flowers.length === 2);
 });
 t('share card exact output', () => {
   assert.strictEqual(R.shareText(12, [20, 31, 34], 34, 'runnel.pages.dev', 'Pro', 5),
@@ -121,13 +120,12 @@ t('a stone off the river never changes it', () => {
     }
   }
 });
-t('a full year of daily maps pass the filters with valid solutions', () => {
+t('a full year of Map 2 gardens are solvable', () => {
   for (let i = 0; i < 365; i++) {
     const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
     const p = R.makeDaily(k, 'i');
-    assert.ok(!p.fallback && p.par >= 16 && p.par <= 32 && p.bestNoStone <= 0.7 * p.par, k);
-    assert.ok(p.stones.indexOf(p.pour) < 0 && new Set(p.stones).size === p.stones.length, k);
-    assert.strictEqual(R.simulate(p.heights, 7, 7, p.pour, p.stones).count, p.par, k);
+    assert.ok(p.stones.indexOf(p.spring) < 0 && new Set(p.stones).size === p.stones.length, k);
+    assert.strictEqual(R.wateredCount(R.simulate(p.heights, 7, 7, p.spring, p.stones), p.flowers), p.par, k);
   }
 });
 t('River DNA comes from the real flow graph', () => {
@@ -161,29 +159,47 @@ t('flow arrows match the first step of a real pour', () => {
     }
   }
 });
-t('every difficulty makes valid, distinct daily maps', () => {
-  for (let i = 0; i < 60; i++) {
+// Garden maps: Drip at a fixed spring, flowers to water, and stones are always needed.
+function gardenSolutions(p) {
+  const n = p.w, sets = R.stoneSets(p.heights, n * n, p.spring, p.stoneMax);
+  return sets.filter(s => R.wateredCount(R.simulate(p.heights, n, n, p.spring, s), p.flowers) === p.flowers.length);
+}
+t('every daily garden is solvable, needs its stones, and has few answers', () => {
+  for (let i = 0; i < 40; i++) {
     const k = new Date(Date.parse('2026-12-11') + i * 864e5).toISOString().slice(0, 10);
-    const b = R.makeDaily(k, 'b'), m = R.makeDaily(k, 'i'), p = R.makeDaily(k, 'p');
-    assert.ok(b.w === 5 && b.par >= 8 && b.par <= 15 && !b.fallback, 'b ' + k);
-    assert.ok(m.w === 7 && m.par >= 16 && m.par <= 32 && m.heights.feat.rock.length === 2 && !m.fallback, 'i ' + k);
-    assert.ok(p.w === 8 && p.par >= 22 && p.par <= 40 && p.bestNoStone <= 0.6 * p.par && !p.fallback && p.heights.feat.sink.length === 2, 'p ' + k);
-    assert.strictEqual(R.simulate(p.heights, 8, 8, p.pour, p.stones).count, p.par);
+    ['b', 'i', 'p'].forEach(d => {
+      const p = R.makeDaily(k, d), cfg = R.GARDEN[d], n = p.w;
+      assert.strictEqual(p.flowers.length, cfg.flowers, d + k);
+      assert.strictEqual(p.stoneMax, cfg.stones, d + k);
+      assert.strictEqual(p.par, p.flowers.length);
+      assert.strictEqual(p.pour, p.spring);
+      assert.ok(!p.flowers.includes(p.spring));
+      const rocks = (p.heights.feat && p.heights.feat.rock) || [], sinks = (p.heights.feat && p.heights.feat.sink) || [];
+      assert.ok(p.flowers.every(f => !rocks.includes(f) && !sinks.includes(f)));
+      // the stored answer works
+      assert.strictEqual(R.wateredCount(R.simulate(p.heights, n, n, p.spring, p.stones), p.flowers), p.par, 'answer ' + d + k);
+      // no stones never waters every flower, and the plain river misses at least one
+      assert.ok(R.wateredCount(R.simulate(p.heights, n, n, p.spring, []), p.flowers) < p.par, 'needs stones ' + d + k);
+      const sols = gardenSolutions(p);
+      assert.ok(sols.length >= 1 && sols.length <= cfg.maxSol, 'answers ' + d + k + ': ' + sols.length);
+      assert.ok(sols.every(s => s.length === cfg.stones), 'exact stones ' + d + k);
+    });
+    assert.ok(R.makeDaily(k, 'i').heights.feat.rock.length === 2);
+    assert.ok(R.makeDaily(k, 'p').heights.feat.sink.length === 2);
   }
 });
-t('all perfect solutions are found, distinct and correct', () => {
-  ['2026-12-20', '2027-02-02'].forEach(k => ['b', 'i', 'p'].forEach(d => {
-    const p = R.makeDaily(k, d), n = p.w, sols = R.allSolutions(p.heights, n, n, p.par);
-    assert.ok(sols.length >= 1);
-    assert.ok(sols.some(s => s.pour === p.pour && s.stones.join() === p.stones.slice().sort((a, b) => a - b).join()));
-    const keys = new Set(sols.map(s => s.pour + ':' + s.stones.join()));
-    assert.strictEqual(keys.size, sols.length);
-    sols.forEach(s => { assert.ok(!s.stones.includes(s.pour)); assert.strictEqual(R.simulate(p.heights, n, n, s.pour, s.stones).count, p.par); });
-  }));
-  assert.strictEqual(R.setupCount(49), 49 * (1 + 48 + 1128));
-  const p = R.makeDaily('2026-12-20', 'i'), near = R.setupsAtLeast(p.heights, 7, 7, p.par - 2);
-  assert.ok(near.every((x, k) => x.count >= p.par - 2 && (!k || near[k - 1].count >= x.count)));
-  assert.strictEqual(R.cellName(9, 7), 'C2');
+t('garden maps survive packing for the server', () => {
+  const p = R.makeDaily('2026-12-20', 'p'), u = R.unpackMap(R.packMap(p));
+  assert.strictEqual(u.spring, p.spring);
+  assert.deepStrictEqual(u.flowers, p.flowers);
+  assert.strictEqual(u.stoneMax, p.stoneMax);
+  assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, p.stones), u.flowers), u.par);
+});
+t('practice gardens are solvable too', () => {
+  for (let i = 0; i < 6; i++) [5, 7].forEach(n => {
+    const p = R.makePractice(100 + i, n);
+    assert.strictEqual(R.wateredCount(R.simulate(p.heights, n, n, p.spring, p.stones), p.flowers), p.par);
+  });
 });
 t('local date key and next midnight', () => {
   const d = new Date(2026, 11, 31, 23, 59);
@@ -224,7 +240,7 @@ t('rocks block like fixed stones, sinkholes swallow the water', () => {
 });
 t('maps pack and unpack identically; grades and the win line', () => {
   const p = R.makeDaily('2027-03-03', 'p'), u = R.unpackMap(JSON.parse(JSON.stringify(R.packMap(p))));
-  assert.strictEqual(R.simulate(u.heights, 8, 8, p.pour, p.stones).count, p.par);
+  assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, p.stones), u.flowers), p.par);
   assert.strictEqual(R.winAt(20), 13);
   assert.deepStrictEqual([20, 17, 13, 8, 2].map(x => R.grade(x, 20)), ['S', 'A', 'B', 'C', 'D']);
 });

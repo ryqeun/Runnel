@@ -47,10 +47,12 @@ await t('a claimed score cannot be faked: the server recomputes it', async () =>
 await t('bad input is rejected', async () => {
   assert.strictEqual((await call('POST', '/api/score', { diff: 'x', date: today, pour: 0, stones: [] }))[0], 400);
   assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: '2020-01-01', pour: 0, stones: [] }))[0], 400);
-  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, pour: 999, stones: [] }))[0], 400);
-  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, pour: 1, stones: [1] }))[0], 400);
+  // Map 1 allows 1 stone, never on Drip's square, never off the map
+  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [3, 4] }))[0], 400);
+  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [P.spring] }))[0], 400);
+  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [99] }))[0], 400);
   const rock = PI.heights.feat.rock[0];
-  assert.strictEqual((await call('POST', '/api/score', { diff: 'i', date: today, pour: rock, stones: [] }))[0], 400);
+  assert.strictEqual((await call('POST', '/api/score', { diff: 'i', date: today, stones: [rock] }))[0], 400);
 });
 await t('names: choose, reject bad or taken, stay anonymous', async () => {
   let [s, r] = await call('POST', '/api/name', { uid: a.uid, token: a.token, name: 'River Fox' });
@@ -69,7 +71,7 @@ await t('board: best first, names or anonymous, your rank, only better scores re
   assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
   const [, other] = await call('GET', `/api/board?diff=p&date=${today}`); assert.strictEqual(other.total, 0); // each level has its own board
 });
-await t('board: equal rivers share a rank', async () => {
+await t('board: same flowers in the same tries share a rank', async () => {
   const [, c] = await call('POST', '/api/score', { diff: 'b', date: today, pour: P.pour, stones: P.stones });
   const [, r] = await call('GET', `/api/board?diff=b&date=${today}&uid=${c.uid}`);
   assert.strictEqual(r.top[0].rank, 1); assert.strictEqual(r.top[1].rank, 1); assert.strictEqual(r.top[2].rank, 3);
@@ -94,5 +96,13 @@ await t('trail rules: Map 2 needs a Map 1 win, and each map has limited tries', 
   // 4 tries on Map 1: the 5th is refused
   for (let k = 0; k < 3; k++) assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: worst, stones: [] }))[0], 200);
   assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: P.pour, stones: P.stones }))[0], 409);
+});
+await t('board: fewer tries ranks higher', async () => {
+  const [, slow] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
+  await call('POST', '/api/score', { uid: slow.uid, token: slow.token, diff: 'b', date: today, stones: P.stones });
+  await call('POST', '/api/name', { uid: slow.uid, token: slow.token, name: 'Slow Snail' });
+  const [, r] = await call('GET', `/api/board?diff=b&date=${today}`);
+  const i = r.top.findIndex(x => x.name === 'Slow Snail'), fox = r.top.findIndex(x => x.name === 'River Fox');
+  assert.ok(r.top[i].count === P.par && r.top[i].tries === 2 && fox < i && r.top[i].rank > r.top[fox].rank);
 });
 console.log(pass, 'api tests passed');

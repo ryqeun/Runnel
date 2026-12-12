@@ -249,13 +249,72 @@
                 p: { n: 8, min: 22, max: 40, ratio: 0.6, rocks: 3, sinks: 2 } };
   function makeDaily(key, diff) {
     diff = diff || 'i';
-    var d = DIFFS[diff], p = build('runnel-' + diff + ':' + key, d.n, d.min, d.max, d.ratio, d.rocks, d.sinks);
+    var d = DIFFS[diff], p = makeGarden('runnel-' + diff + ':' + key, d.n, GARDEN[diff], d.min, d.max, d.ratio, d.rocks, d.sinks);
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
   }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
   function makePractice(seed, n) {
-    return n === 5 ? build('practice5:' + seed, 5, 8, 15, 0.8) : build('practice7:' + seed, 7, PAR_MIN, PAR_MAX, STONELESS_MAX);
+    return n === 5 ? makeGarden('practice5:' + seed, 5, GARDEN.b, 8, 15, 0.8) : makeGarden('practice7:' + seed, 7, GARDEN.i, PAR_MIN, PAR_MAX, STONELESS_MAX);
+  }
+
+  /*
+   * Garden puzzles: Drip (the spring) sits on a fixed square and a few flowers wait on the map.
+   * You get 1 or 2 stones; water every flower to win. Each map is checked so that:
+   *  - it can't be won without stones, and needs exactly the stones you're given,
+   *  - only a handful of stone placements work (a real puzzle, never a coin flip),
+   *  - flowers are spread out and not right next to the spring.
+   */
+  var GARDEN = { b: { flowers: 2, stones: 1, maxSol: 2 }, i: { flowers: 3, stones: 2, maxSol: 4 }, p: { flowers: 3, stones: 2, maxSol: 3 } };
+  function wateredCount(r, flowers) { var k = 0; for (var i = 0; i < flowers.length; i++) if (r.wet[flowers[i]]) k++; return k; }
+  function stoneSets(h, n, spring, maxStones) {
+    var rock = (h.feat && h.feat.rock) || [], ok = [], sets = [[]];
+    for (var i = 0; i < n; i++) if (i !== spring && rock.indexOf(i) < 0) ok.push(i);
+    for (var a = 0; a < ok.length; a++) sets.push([ok[a]]);
+    if (maxStones >= 2) for (a = 0; a < ok.length; a++) for (var b = a + 1; b < ok.length; b++) sets.push([ok[a], ok[b]]);
+    return sets;
+  }
+  function gardenFor(h, w, rng, cfg) {
+    var n = w * w, feat = h.feat || {}, rock = feat.rock || [], sink = feat.sink || [], best = null;
+    var cand = [];
+    for (var i = 0; i < n; i++) if (rock.indexOf(i) < 0 && sink.indexOf(i) < 0) cand.push(i);
+    cand.sort(function (a, b) { return h[b] - h[a] || rng() - 0.5; });
+    var springs = cand.slice(0, 7), sets = null;
+    for (var si = 0; si < springs.length; si++) {
+      var s = springs[si];
+      sets = stoneSets(h, n, s, cfg.stones);
+      var wets = sets.map(function (st) { return simulate(h, w, w, s, st).wet; }), plain = wets[0];
+      var exact = []; for (var q = 0; q < sets.length; q++) if (sets[q].length === cfg.stones) exact.push(q);
+      for (var t = 0; t < 60; t++) {
+        var sol = exact[(rng() * exact.length) | 0], wet = wets[sol], pool = [];
+        for (i = 0; i < n; i++) if (wet[i] && i !== s && sink.indexOf(i) < 0 && Math.abs(i % w - s % w) + Math.abs((i / w | 0) - (s / w | 0)) >= 2) pool.push(i);
+        if (pool.length < cfg.flowers) continue;
+        var fl = [];
+        while (fl.length < cfg.flowers) { var x = pool[(rng() * pool.length) | 0]; if (fl.indexOf(x) < 0) fl.push(x); }
+        if (fl.every(function (f) { return plain[f]; })) continue;            // must need stones
+        var count = 0, minSt = 9;
+        for (q = 0; q < sets.length; q++) {
+          var ok = true; for (var k = 0; k < fl.length; k++) if (!wets[q][fl[k]]) { ok = false; break; }
+          if (ok) { count++; if (sets[q].length < minSt) minSt = sets[q].length; }
+        }
+        if (minSt !== cfg.stones || count > cfg.maxSol) continue;
+        var spread = 0; for (k = 0; k < fl.length; k++) for (var m = k + 1; m < fl.length; m++) spread += Math.abs(fl[k] % w - fl[m] % w) + Math.abs((fl[k] / w | 0) - (fl[m] / w | 0));
+        var score = spread * 2 - count * 3 + rng();
+        if (!best || score > best.score) best = { score: score, spring: s, flowers: fl.sort(function (a, b) { return a - b; }), stones: sets[sol].slice() };
+      }
+      if (best && si >= 2) break;
+    }
+    return best;
+  }
+  function makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks) {
+    for (var a = 0; a < 40; a++) {
+      var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks);
+      var g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg);
+      if (!g) continue;
+      p.pour = g.spring; p.spring = g.spring; p.flowers = g.flowers; p.stones = g.stones; p.stoneMax = cfg.stones; p.par = g.flowers.length;
+      return p;
+    }
+    throw new Error('no garden for ' + seed);
   }
 
   /* You win the day at 65% of the perfect river (the Stream rank). Grades: S perfect, A, B (win), C, D. */
@@ -265,11 +324,11 @@
     return f >= 1 ? 'S' : f >= 0.85 ? 'A' : f >= 0.65 ? 'B' : f >= 0.4 ? 'C' : 'D';
   }
   /* Compact map form for the published daily-map files (used by the leaderboard server to check scores). */
-  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par }; }
+  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax }; }
   function unpackMap(m) {
     var h = Int8Array.from(m.h.split('').map(Number));
     if ((m.rock && m.rock.length) || (m.sink && m.sink.length)) h.feat = { rock: m.rock || [], sink: m.sink || [] };
-    return { w: m.w, heights: h, par: m.par };
+    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k };
   }
   var RANKS = [
     { name: 'Delta', min: 1 }, { name: 'River', min: 0.85 }, { name: 'Stream', min: 0.65 },
@@ -389,7 +448,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { GARDEN: GARDEN, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
