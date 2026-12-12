@@ -85,7 +85,7 @@ await t('board: the daily trail adds up every map', async () => {
   assert.ok(r.ok); assert.strictEqual(r.top[0].count, P.par + PI.par); assert.strictEqual(r.top[0].maps, 2);
   assert.strictEqual(r.me.rank, 1); assert.strictEqual(r.me.count, P.par + PI.par);
 });
-await t('trail rules: Map 2 needs a Map 1 win, and each map has limited tries', async () => {
+await t('trail rules: Map 2 opens once Map 1 is finished, and each map has limited tries', async () => {
   // a new player can't start on Map 2
   assert.strictEqual((await call('POST', '/api/score', { diff: 'i', date: today, pour: PI.pour, stones: PI.stones }))[0], 409);
   // losing Map 1 doesn't unlock Map 2
@@ -96,6 +96,8 @@ await t('trail rules: Map 2 needs a Map 1 win, and each map has limited tries', 
   // 4 tries on Map 1: the 5th is refused
   for (let k = 0; k < 3; k++) assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: worst, stones: [] }))[0], 200);
   assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: P.pour, stones: P.stones }))[0], 409);
+  // out of tries on Map 1 still finishes it, so Map 2 opens
+  assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'i', date: today, stones: PI.stones }))[0], 200);
 });
 await t('board: fewer tries ranks higher', async () => {
   const [, slow] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });

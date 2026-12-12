@@ -83,7 +83,7 @@
   <p class="legend" id="legend" hidden><span class="lg hi"></span> sandy = high <span class="lg lo"></span> dark green = low <span class="lg ar">&#9662;</span> arrow = where water goes</p>
   <ol class="steps" id="steps" aria-label="Steps">
     <li data-step="1">Stones <small>if you want</small></li>
-    <li data-step="2">Tap a start</li>
+    <li data-step="2">Place stones</li>
     <li data-step="3">Press Pour</li>
   </ol>
   <p class="hint" id="hint" aria-live="polite"></p>
@@ -109,7 +109,7 @@
   </div>
   <aside class="side side2" id="side2" aria-label="More to play">
     <section class="sd-sec sd-rush">
-      <h3>River Rush</h3>
+      <h3>Rush</h3>
       <p class="small">Maps against the clock, one pour each. Putting out every fire doubles the points and adds time.</p>
       <p class="sd-best">Your best: <b id="sdRushBest">none yet</b></p>
       <button class="cta" id="sdRush">Play Rush</button>
@@ -160,7 +160,7 @@
   <button class="close" data-close aria-label="Skip intro">&times;</button>
   <h2>Welcome to Runnel</h2>
   <div id="learnWelcome">
-    <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Help Drip roll downhill and make the longest river you can. One new map every day.</p>
+    <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Put stones in the way so Drip rolls downhill and puts out every fire. New maps every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true"></div>
     <button class="cta" id="lwShow">Show me how (5 quick pictures)</button>
     <button class="cta alt" id="lwTry">Let me try it myself</button>
@@ -185,7 +185,7 @@
     <p class="lead" id="learnEndLead">Pick how you want to start:</p>
     <button class="cta" id="learnBack" hidden>Back to my map</button>
     <button class="cta" data-learn="b">Start today's trail</button>
-    <p class="small">Every day: three maps, from easy to hard. Win one to unlock the next.</p>
+    <p class="small">Every day: three maps, from easy to hard.</p>
   </div>
 </dialog>
 
@@ -197,39 +197,45 @@
     <div class="rmain"><div class="big" id="doneScore"></div><p class="rsub" id="doneSub"></p></div>
   </div>
   <p class="verdict" id="doneVerdict"></p>
-  <div class="reward" id="doneReward"></div>
-  <p class="vsres" id="doneVs" hidden></p>
-  <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See who won today</button></div>
-  <section class="rivers">
-    <div class="fmts" role="group" aria-label="Which river">
-      <button class="dbtn" data-rv="mine">Your try</button><button class="dbtn" data-rv="best">The answer</button>
-    </div>
-    <div class="replay" id="doneReplay"></div>
-    <p class="small rvtext" id="doneRvText"></p>
-    <details class="ways" hidden><summary id="doneWaysSum"></summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
-  </section>
-  <p class="bonusres" id="doneBonus" hidden></p>
   <div class="shareblock" id="shareBlock">
-    <p class="sharelead" id="shareLead"></p>
-    <button class="cta" id="btnShare">Share</button>
-    <div class="tools two"><button class="cta alt" id="btnChallenge">Challenge a friend</button><button class="cta alt" id="btnPerfect">Show on the big map</button></div>
+    <button class="cta big" id="btnShare">Share your result</button>
+    <p class="countdown" id="countdown"></p>
   </div>
-  <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
-  <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> perfect <i class="w-none"></i> missed</p>
-  <p class="countdown" id="countdown"></p>
-  <div class="tools two donebtns"><button class="cta" id="btnRush">Play River Rush</button><button class="cta alt" data-close>Close</button></div>
+  <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See today's leaderboard</button></div>
+  <details class="more">
+    <summary>More: the answer, your stats, rewards</summary>
+    <section class="rivers">
+      <div class="fmts" role="group" aria-label="Which try to show">
+        <button class="dbtn" data-rv="mine">Your try</button><button class="dbtn" data-rv="best">The answer</button>
+      </div>
+      <div class="replay" id="doneReplay"></div>
+      <p class="small rvtext" id="doneRvText"></p>
+      <button class="cta alt" id="btnPerfect">See it on the map</button>
+      <details class="ways" hidden><summary id="doneWaysSum"></summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
+    </section>
+    <div id="doneSpread"></div>
+    <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
+    <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed</p>
+    <div class="reward" id="doneReward"></div>
+    <p class="vsres" id="doneVs" hidden></p>
+    <p class="bonusres" id="doneBonus" hidden></p>
+    <p class="sharelead" id="shareLead" hidden></p>
+    <button class="cta alt" id="btnPicture">Share a picture instead</button>
+    <button class="cta alt" id="btnChallenge" hidden>Challenge</button>
+  </details>
+  <div class="tools two donebtns"><button class="cta alt" id="btnRush">Play Rush</button><button class="cta alt" data-close>Close</button></div>
   <button class="linkbtn" id="btnMorePractice">Or play practice maps</button>
 </dialog>
 
 <dialog id="dlgMenu">
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>Your river log</h2>
+  <h2>Your stats</h2>
   <div class="menu-pills"><span class="pill" id="streak" hidden></span><button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button></div>
   <div class="daysbox">
     <div class="grid4" id="daysGrid"></div>
     <p class="small">Last 4 weeks (any level):</p>
     <div class="cal" id="calGrid" aria-label="Days you played in the last 4 weeks"></div>
-    <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> perfect <i class="w-none"></i> missed <i class="w-today"></i> today</p>
+    <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed <i class="w-today"></i> today</p>
   </div>
   <button class="cta alt" id="menuInstall" hidden>Add Runnel to your home screen</button>
   <button class="cta" id="menuBoard">Today's leaderboards</button>
@@ -237,20 +243,21 @@
   <button class="cta" id="menuCollection">Collection: badges, stones, water</button>
   <h3 id="statsTitle">Stats</h3>
   <div class="grid4" id="statsGrid"></div>
+  <div id="statsSpread"></div>
   <h3>Settings</h3>
   <div class="toggle"><span>Theme<small>Automatic follows your phone</small></span><button data-set="theme" aria-pressed="true">Auto</button></div>
   <div class="toggle"><span>Text size<small>Bigger words everywhere</small></span><button data-set="large" aria-pressed="false">Normal</button></div>
   <div class="toggle"><span>Calm mode<small>No confetti, badge pop-ups or chimes</small></span><button data-set="calm" aria-pressed="false">Off</button></div>
-  <div class="toggle"><span>Sound effects<small>Drips, stones, chimes</small></span><button data-set="sound" aria-pressed="false">Off</button></div>
+  <div class="toggle"><span>Sound effects<small>Stones, water, fires going out</small></span><button data-set="sound" aria-pressed="true">On</button></div>
   <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
   <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and wins. Feel nothing? Some in-app browsers block it: open the game in Chrome.</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
   <div class="toggle"><span>Height numbers<small>1 is low, 9 is high</small></span><button data-set="nums" aria-pressed="true">On</button></div>
-  <div class="toggle"><span>River animation<small>Normal, fast or off: tap the map to skip any time</small></span><button data-set="anim" aria-pressed="true">Normal</button></div>
+  <div class="toggle"><span>Water animation<small>Normal, fast or off: tap the map to skip any time</small></span><button data-set="anim" aria-pressed="true">Normal</button></div>
   
   <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
-  <button class="cta" id="menuAtlas">Your river atlas</button>
-  <button class="cta alt" id="menuYesterday">Yesterday's perfect river</button>
-  <button class="cta" id="menuRush">Play River Rush (90 seconds)</button>
+  <button class="cta" id="menuAtlas" hidden>Atlas</button>
+  <button class="cta alt" id="menuYesterday">Yesterday's answer</button>
+  <button class="cta" id="menuRush">Play Rush (90 seconds)</button>
   <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
   <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them, so back them up.</p>
   <div class="tools"><button class="cta alt" id="menuExport">Back up</button><button class="cta alt" id="menuRestore">Restore</button></div>
@@ -261,8 +268,7 @@
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Collection</h2>
   <div class="lvlbox" id="colLevel"></div>
-  <h3>River shapes found</h3>
-  <div class="dnagrid" id="colDna"></div>
+  <div hidden><div class="dnagrid" id="colDna"></div></div>
   <h3>Stones</h3>
   <div class="skins" id="colStones"></div>
   <h3>Water</h3>
@@ -327,14 +333,14 @@
   <h3>Or a picture</h3>
   <div class="tools">
     <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>River type and stats</span></button>
-    <button class="seg small-seg" data-pc="full" aria-pressed="false">Full river<span>Shows the map</span></button>
+    <button class="seg small-seg" data-pc="full" aria-pressed="false">Full map<span>Shows the answer</span></button>
   </div>
   <div class="fmts" role="group" aria-label="Picture shape">
     <button class="dbtn" data-fmt="post" aria-pressed="true">Post</button>
     <button class="dbtn" data-fmt="square" aria-pressed="false">Square</button>
     <button class="dbtn" data-fmt="story" aria-pressed="false">Story</button>
   </div>
-  <p class="small warn" id="pcWarn" hidden>The full river shows where you poured and placed stones. Consider sharing it tomorrow.</p>
+  <p class="small warn" id="pcWarn" hidden>The full map shows where your stones go. Maybe share it tomorrow.</p>
   <img class="pc" id="pcImg" alt="">
   <button class="cta" id="pcShare">Share picture</button>
 </dialog>
@@ -366,6 +372,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 <div class="topop" id="topop" popover="manual" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
+<script src="vendor/confetti.js" defer></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
 </body>

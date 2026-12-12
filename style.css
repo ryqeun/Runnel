@@ -887,3 +887,37 @@ body.splashing { overflow: hidden; }
 .cell .drip { inset: 12% 22% 16% !important; }
 .cell.spring .fa { z-index: 5; }
 .cell .drip { z-index: 8; } .cell .flw { z-index: 8; }
+
+/* Wordle-style tries chart */
+.spread { display: grid; gap: 6px; margin: 6px 0 4px; }
+.sp-row { display: grid; grid-template-columns: 18px 1fr; align-items: center; gap: 8px; font-weight: 700; }
+.sp-row i { display: block; font-style: normal; background: var(--muted, #7A5A4E); color: #FFF4E6; border-radius: 6px; padding: 3px 8px; text-align: right; min-width: 26px; }
+.sp-row.me i { background: var(--water-deep); }
+#statsSpread h4, #doneSpread h4 { margin: 14px 0 2px; font-size: 15px; }
+
+/* Calmer header: theme and numbers live in settings */
+#btnTheme, #btnNums { display: none !important; }
+/* Results: the result and Share first, everything else folded */
+#dlgDone .shareblock { margin: 14px 0 6px; text-align: center; }
+#dlgDone .shareblock .countdown { margin-top: 10px; }
+#dlgDone details.more { margin: 12px 0; border-top: 2px solid var(--line, #E9D7BD); padding-top: 10px; }
+#dlgDone details.more > summary { cursor: pointer; font-weight: 700; color: var(--water-deep); padding: 8px 0; list-style: none; }
+#dlgDone details.more > summary::-webkit-details-marker { display: none; }
+#dlgDone details.more > summary::after { content: " \25BE"; }
+#dlgDone details.more[open] > summary::after { content: " \25B4"; }
+#dlgDone details.more .cta.alt { width: 100%; margin-top: 10px; }
+/* Days before you started aren't "missed" */
+.cal .w-before, .week .w-before { visibility: hidden; }
+.lg.pit { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; opacity: .7; vertical-align: -1px; }
+/* Landscape phones: the map fits the screen height so Pour stays visible */
+@media (orientation: landscape) and (max-height: 540px) {
+  .board { width: min(100%, calc(100dvh - 205px)); margin-inline: auto; }
+  header { padding-block: 4px; }
+}
+.splash { overflow-y: auto; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .splash { place-items: start center; padding: 12px; }
+  .splash img { width: 56px; height: 56px; }
+  .splash h1 { font-size: 30px; }
+}
+#btnHelp { margin-left: auto; }
