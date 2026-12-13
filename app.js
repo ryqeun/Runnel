@@ -265,7 +265,8 @@
       c.classList.toggle('il', !!(m & 4)); c.classList.toggle('ir', !!(m & 8));
       if (c.dataset.label) {
         var st = c.classList.contains('stone') ? ', stone' : '';
-        var label = c.dataset.label + st + (wet ? ', water' : '') + (i === sel ? ', selected' : '');
+        var way = d === 16 ? ', water stops here' : d ? ', flows ' + [[1, 'up'], [2, 'down'], [4, 'left'], [8, 'right']].filter(function (x) { return d & x[0]; }).map(function (x) { return x[1]; }).join(' and ') : '';   // arrows in words
+        var label = c.dataset.label + st + way + (wet ? ', water' : '') + (i === sel ? ', selected' : '');
         if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
       }
     }
@@ -303,8 +304,8 @@
     tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && !isDone() ? '' : ' disabled') + '>Undo</button>' +
       '<button class="chip small-chip" id="stReset"' + (day.stones.length && !isDone() ? '' : ' disabled') + '>Reset</button></span>';
     $('tray').innerHTML = tray;
-    $('trayLbl').textContent = isDone() ? 'This map is finished' : armed ? 'Now tap a square to place the stone'
-      : free ? 'Tap a square to put a stone there' : 'Tap a stone to pick it up';
+    $('trayLbl').textContent = isDone() ? 'This map is finished' : armed ? 'Now ' + tapWord().toLowerCase() + ' a square to place the stone'
+      : free ? tapWord() + ' a square to put a stone there' : tapWord() + ' a stone to pick it up';
 
     var board = $('board');
     board.classList.toggle('perfect', perfect);
@@ -370,11 +371,12 @@
     renderSide(); renderMood();
   }
 
+  function tapWord() { return window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; }   // say what the player's device does
   function hint(msg) {
     var t = msg;
     if (!t) {
       var sm = stoneMax(), placed = day.stones.length;
-      if (perfect) t = 'This is how every fire gets put out. Tap the map to go back.';
+      if (perfect) t = 'This is how every fire gets put out. ' + tapWord() + ' the map to go back.';
       else if (isDone() && bestPour() && bestPour().c >= P.par) {
         var wl = '<span class="winline"><b>All fires out!</b><small>' + winLine(day.pours.length) + '</small></span>';
         if ($('hint').innerHTML !== wl) $('hint').innerHTML = wl;
@@ -384,7 +386,7 @@
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Place a stone where the water runs, then press Pour.');
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
-      else t = 'Press Pour! Tap a stone to pick it up.';
+      else t = 'Press Pour! ' + tapWord() + ' a stone to pick it up.';
     }
     var el = $('hint');
     if (el.textContent !== t) { el.textContent = t; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
@@ -1121,10 +1123,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
   function manualCopy(text) {
     $('ioText').value = text; $('ioText').readOnly = true;
-    $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.';
+    $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = tapWord() === 'Tap' ? 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.' : 'Your browser blocked automatic copying. The text below is selected: press Ctrl+C (Cmd+C on a Mac) to copy it.';
     $('ioGo').textContent = 'Close'; $('ioGo').dataset.act = 'close'; $('ioConfirm').hidden = true;
     $('ioText').oncopy = function () { $('ioText').oncopy = null; markShared(); };   // reward only once the text is really copied
     openDlg('dlgIO');
+    try { $('ioText').focus(); $('ioText').select(); } catch (e) {}
   }
   /* The sharing reward comes only once something was really shared or copied, not when the share sheet is cancelled. */
   function shareText(text) {
@@ -1714,8 +1717,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     hintCells = add === undefined ? [] : [add];
     if (P.stoneMax === 1 && add !== undefined) {
       // Map 1 has one stone, so don't hand it over: glow the square where the water has to change direction
-      var bare = R.simulate(P.heights, W, W, P.spring, []).wet, nbs = [add - W, add + W, add % W ? add - 1 : -1, add % W < W - 1 ? add + 1 : -1];
-      var turn = nbs.filter(function (c) { return c >= 0 && c < W * W && bare[c]; })[0];
+      var sim0 = R.simulate(P.heights, W, W, P.spring, []), stepOf = {}, nbs = [add - W, add + W, add % W ? add - 1 : -1, add % W < W - 1 ? add + 1 : -1];
+      sim0.steps.forEach(function (layer, i) { layer.forEach(function (c) { if (stepOf[c] === undefined) stepOf[c] = i; }); });
+      var turn, best = -1;   // the square the water reaches just before the answer square, so "right after the glowing one" is true
+      nbs.forEach(function (c) { if (c >= 0 && c < W * W && stepOf[c] !== undefined && (stepOf[add] === undefined || stepOf[c] < stepOf[add]) && stepOf[c] > best) { best = stepOf[c]; turn = c; } });
       if (turn !== undefined) { hintCells = [turn]; hint('Hint: put a stone on the square the water reaches right after the glowing one, so it turns.'); }
       else hint('Hint: the stone belongs on the glowing square.');
     } else hint('Hint: one stone belongs on the glowing square. Work out the rest!');
@@ -1783,19 +1788,19 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function checkBadges(ctx) {
     var have = store.get('badges', {}), got = [];
     var today = Object.keys(have).filter(function (id) { return have[id] === key; }).length;
-    var give = function (id) { if (!have[id] && today < 3) { have[id] = key; got.push(id); today++; } };   // at most 3 a day, so each one means something
+    var want = [], give = function (id) { if (!have[id] && want.indexOf(id) < 0) want.push(id); };   // at most 3 a day, so each one means something
     var dnaN = Object.keys(store.get('dna', {})).length;
-    if (ctx.pour) give('first');
     if (ctx.pour && (ctx.pour.squares || 0) >= 30) give('long30');
     if (ctx.pour && P.heights.feat && P.heights.feat.sink && P.heights.feat.sink.some(function (k) { return ctx.pour.wet[k]; })) give('sinkpro');
-    if (ctx.pour && ctx.first && ctx.pour.count >= P.par) give('firsttry');
-    if (dnaN >= 3) give('dna3');
-    if (dnaN >= 6) give('dna6');
     if (ctx.done) {
       var b = bestPour().c, f = b / P.par, st = stats();
-      give('day1');
+      store.get('badgeQ', []).forEach(function (id) { if (!(id === 'stream' && have.river)) give(id); });
+      give('first'); give('day1');
+      if (day.pours.length && day.pours[0].c >= P.par) give('firsttry');
+      if (dnaN >= 3) give('dna3');
+      if (dnaN >= 6) give('dna6');
       if (b >= P.par) give('river');
-      if (f >= 0.5) give('stream');                   // the bigger badge goes first when only a few fit in a day
+      else if (f >= 0.5 && !have.river) give('stream');   // no "half the fires" after the "every fire" badge
       if (b >= P.par && day.pours.length <= 2) give('delta');
       var deltas = 0; ['b', 'i', 'p'].forEach(function (d) { var h = store.get(hk(d), {}); Object.keys(h).forEach(function (k) { if (h[k].b >= h[k].p) deltas++; }); });
       if (deltas >= 3) give('delta3');
@@ -1816,6 +1821,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (LS.total >= 2 && !LS.set[dayStep(key, -1)]) give('comeback');
       var vsc = vsScore(); if (vsc !== null && b > vsc) give('friend');
     }
+    var PRI = ['river', 'prodelta', 'delta', 'win1', 'pro', 'all3', 'firsttry', 'nohint', 'rocks', 'delta3', 'streak7', 'streak3', 'first', 'day1'];
+    var rank = function (id) { var i = PRI.indexOf(id); return i < 0 ? PRI.length : i; };
+    want.sort(function (x, y) { return rank(x) - rank(y); });
+    want.forEach(function (id) { if (today < 3) { have[id] = key; got.push(id); today++; } });
+    if (ctx.done) store.set('badgeQ', want.filter(function (id) { return !have[id]; }));   // earned but over today's 3: they come next time
     if (got.length) store.set('badges', have);
     return got;
   }
@@ -1881,8 +1891,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var badgesHtml = rw.badges.slice(0, 3).map(function (id) { var bd = badgeName(id); return '<span class="bchip" title="' + esc(bd.d) + '">\u2605 ' + bd.name + '</span>'; }).join('') +
       (rw.badges.length > 3 ? '<span class="bchip more">+' + (rw.badges.length - 3) + ' more in Collection</span>' : '');
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
+    var bw = (store.get('badgeQ', []) || []).length;
     nbEl.hidden = !badgesHtml;
-    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
+    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' +
+      (bw ? '<p class="small">You earned ' + bw + ' more. ' + (bw === 1 ? 'It arrives' : 'They arrive') + ' when you finish a map on another day (3 badges a day).</p>' : '') : '';
     var stk = lifeStats().streak;
     el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>\u00B7 Level ' + (z.lv + 1) + ', ' + z.name + ' (' + z.into + '/' + z.need + ' to the next)' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : stk === 1 ? ' \u00B7 Day 1 of your streak' : '') + '</small></div>' +
       '<div class="lvlbar" aria-hidden="true"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
@@ -1933,7 +1945,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var L = levelOf(store.get('xp', 0));
     return '<div class="lvlrow"><b>Level ' + (L.lv + 1) + ' \u00B7 ' + L.name + '</b><span>' + L.into + '/' + L.need + ' drops' + (L.next ? ' to ' + L.next : '') + '</span></div>' +
       '<div class="lvlbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></div>' +
-      '<p class="small">Earn drops by finishing daily maps: better rivers, later maps and streaks earn more.</p>';
+      '<p class="small">Earn drops by finishing daily maps: more fires out, harder levels and streaks earn more.</p>';
   }
   function openCollection() {
     $('colLevel').innerHTML = levelBox();
@@ -2212,7 +2224,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   ['menuRush', 'btnRush', 'sdRush', 'rushAgain'].forEach(function (id) { $(id).addEventListener('click', startRush); });
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
-    var t = 'Runnel River Rush: ' + $('rushScore').textContent + ' points in 90 seconds (' + $('rushMaps').textContent + ' rivers, ' + $('rushPerf').textContent + ' perfect). Can you beat it?\n' + SHARE_LINK;
+    var t = 'Runnel Rush: ' + $('rushScore').textContent + ' points in 90 seconds (' + $('rushMaps').textContent + ' maps, ' + $('rushPerf').textContent + ' perfect). Can you beat it?\n' + SHARE_LINK;
     if (navigator.share) navigator.share({ text: t }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied! Paste it to a friend.'); }, function () {});
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
@@ -2273,7 +2285,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     ORDER.forEach(function (d) {
       var m = mapInfo(d, k), op = document.querySelector('.diffopt[data-diff="' + d + '"]'), open = mapOpen(d, k);
       op.disabled = !open; op.classList.toggle('locked', !open); op.classList.toggle('current', !practice && d === diff);
-      var proNote = d === 'p' && key && key < R.PRO_FROM ? ' \u00B7 Harder from ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '';
+      var proNote = d === 'p' && key && key < R.PRO_FROM ? ' \u00B7 Pro gets harder from ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) : '';
       $('tstat-' + d).textContent = (!open ? 'Locked: win or use up the tries on ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name :
         m.perfect ? '\u2714 Done in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
         m.tries ? 'In progress: ' + (DIFF[d].pours - m.tries) + ' of ' + DIFF[d].pours + ' tries left' : blurb(d)) + (open && !m.tries ? '' : proNote);   // the Pro date shows on every Pro row until then
