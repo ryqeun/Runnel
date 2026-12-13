@@ -6,7 +6,7 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 - Drip (a water drop) sits on a fixed square. Tap squares to place stones, press **Pour** (or tap Drip). Water rolls to the lowest neighbour, splits on ties, crosses flat ground, never goes uphill. Goal: reach every campfire (put it out).
 - Daily trail, shown to players as Beginner, Intermediate and Pro (internally `b`, `i`, `p`): Beginner (5×5, 1 stone, 2 fires, 4 tries, arrows shown), Intermediate (7×7 + rocks, 2 stones, 3 fires, 4 tries, no arrows), Pro (8×8 + rocks + holes, 3 stones, 4 fires, 3 tries, no arrows; 2 stones and 3 fires before 2026-12-15).
 - The guided intro ends with a second tiny map that shows water splitting on a tie.
-- Clearing a map (every fire out) opens the next. Out of tries ends today's trail there; later levels stay locked until tomorrow (client `mapOpen`/`trailState`, server `PREV` check). Leaderboard: most fires out, then fewest tries.
+- Finishing a map (every fire out, or all its tries used) opens the next. A lost map shows its answer and counts as not cleared, but the later levels still open (owner's call, Dec 14; client `mapOpen`/`trailState`, server `PREV` check). Leaderboard: most fires out, then fewest tries.
 - Share text: Wordle-style squares per try + solve time + 💡 if a hint was used.
 
 ## Menu and settings (v1.1, branch ui/menu-settings-polish)
@@ -22,6 +22,7 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 - From 2026-12-13: Map 1 is guess-resistant (`maxGuess 0.12`); Maps 2–3 are "deep" (long bare path, no stone beside Drip, a stone only the rerouted water reaches) and **anti-greedy** (`greedyWins` must fail: "block what you see" can't win).
 - Intermediate is anti-greedy for every day through **2028-12-31** (`AG_TO` in core.js), the end of `maps/`. An Intermediate map takes about 3 s to build now that Pro has its own faster rule.
 - **Pro from 2026-12-15 (`PRO_FROM`, `PRO` in core.js):** 3 stones, 4 fires, at most 2 answers, a real reroute, and anti-greedy on every day with no end date. Uses `riverSets` (only stone sets that touch the water), so a Pro map takes about 1 s to build. Pro is built through 2028-12: `node tools/build-maps.js 2026-12 2028-12 p` rebuilds only Pro and keeps the other levels from the files.
+- **Harder from 2027-01-01 (`HARD_FROM`, `HARD` in core.js):** Intermediate 4 fires, 3 stones, at most 2 answers (7×7); Pro 5 fires, 4 stones, exactly one answer (8×8). Both are deep and anti-greedy. Beginner is unchanged. Pro also starts mostly dry: with no stones the water reaches at most 2 of the 5 fires; a day that fails tries the next seed (`seed~1`, `~2`, …), so other days keep their maps. Rebuilt with `node tools/build-maps.js 2027-01 2028-12 ip` (about 6 min a month; run 4 ranges in parallel). Phones cache maps as `pz:v4:` (was v3) so no phone keeps an old 2027 map.
 - **To extend past 2028:** raise `AG_TO`, then run `node tools/build-maps.js 2029-01 2029-12` (about 2 min a month; run months in parallel), and commit `maps/` and `core.js`.
 - Phones load ready-made maps from `maps/YYYY-MM.json`; if that fails, `worker-gen.js` builds them off the main thread.
 
@@ -62,7 +63,7 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
 - Tests: `node tests/api.test.mjs` (9 pass), `node tests/core.test.js` (30 pass, slow).
 
 ## Dec 14 update (branch improve/high-80s)
-- Only a win opens the next level (the user's rule); out of tries ends the day and the results open on the answer.
+- A loss no longer blocks the day: the next level opens, the lost one shows ✗ and its answer, and the results open on the answer once every level is finished.
 - Tries are saved before the water animation; scores wait in an outbox and resend when back online; the solve clock pauses on the start screen, dialogs and hidden tabs; rank ties use fewest tries.
 - Saved data is checked on load (wrong kinds fall back, stones on Drip/fires dropped, each try recounted).
 - Stones can't be dragged onto Drip or a fire. Midnight waits until you finish a try. Stats never build maps.

@@ -79,7 +79,7 @@
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
-    <p class="tray-lbl" id="trayLbl">Choose a square to put a stone there</p>
+    <p class="tray-lbl" id="trayLbl">Tap a square to put a stone there</p>
   </div>
   <button class="bonus" id="bonusLine" hidden></button>
   <div class="row" id="chips"></div>
@@ -124,7 +124,7 @@
     <li><b>Pour:</b> press the big blue <b>Pour</b> button.</li>
     <li><b>Win:</b> get water to every fire. You have 4 tries (3 on Pro).</li>
   </ol>
-  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels: Beginner, Intermediate and Pro. Put out every fire on a level to open the next one. Fewer tries puts you higher on the leaderboard.</p>
+  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels: Beginner, Intermediate and Pro. Finish a level to open the next one. Fewer tries puts you higher on the leaderboard.</p>
   <p class="small"><b>Rocks</b> (Intermediate and Pro) are grey blocks: water can't go in and you can't move them. <b>Holes</b> (Pro) swallow the water: it stops there.</p>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
@@ -135,7 +135,7 @@
 <dialog id="dlgDiff">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Today's levels</h2>
-  <p class="small">Three levels every day, from Beginner to Pro. Put out every fire on a level to open the next one.</p>
+  <p class="small">Three levels every day, from Beginner to Pro. Finish a level to open the next one.</p>
   <div class="diffopts" id="trailList">
     <button class="diffopt" data-diff="b"><b>Beginner</b><span class="tstat" id="tstat-b"></span></button>
     <button class="diffopt" data-diff="i"><b>Intermediate</b><span class="tstat" id="tstat-i"></span></button>
@@ -191,9 +191,9 @@
     <button class="linkbtn" id="btnPicture">Share a picture instead</button>
     <p class="countdown" id="countdown"></p>
   </div>
-  <div class="donebadges" id="doneBadges" hidden></div>
   <details class="more">
     <summary>Answer, leaderboard and more</summary>
+    <div class="donebadges" id="doneBadges" hidden></div>
     <div class="reward" id="doneReward"></div>
     <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See today's leaderboard</button></div>
     <section class="rivers">

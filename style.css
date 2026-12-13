@@ -1118,3 +1118,10 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C; }
 .cell.sel, .cell.fog.sel { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623; }
 .cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold); }
+/* ---- Round C: one "selected" colour and readable numbers everywhere ---- */
+.icon[aria-pressed="true"], .seg[aria-pressed="true"], .dbtn[aria-pressed="true"], .segs button[aria-pressed="true"] { background: var(--water-deep); color: #fff; }
+.diffopt[aria-pressed="true"] { border-color: var(--water-deep); box-shadow: inset 0 0 0 2px var(--water-deep); }
+.cell .n { color: #28120A; }
+.cell.darkh .n { color: #FFF4E6; }
+/* On water the number sits on a small dark chip, so it reads on every square (about 8:1) */
+.nums .cell.wet .n, .nums .cell.stone .n { color: #fff; background: rgba(11, 42, 74, .8); border-radius: 4px; padding: 0 3px; text-shadow: none; }

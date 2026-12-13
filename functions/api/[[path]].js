@@ -107,9 +107,10 @@ async function postScore(env, request, body) {
   if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
   if (PREV[diff]) {
     const prevMap = await loadMap(env, request, date, PREV[diff]);
-    // the earlier map must be cleared: every fire out (running out of tries ends the trail there)
+    // the earlier map must be finished: every fire out, or all its tries used (a lost map still opens the next)
     const prev = await db.prepare('SELECT count FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
-    const done = prev && prevMap && prev.count >= prevMap.par;
+    const prevTries = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
+    const done = (prev && prevMap && prev.count >= prevMap.par) || (prevTries && prevTries.n >= TRIES[PREV[diff]]);
     if (!done) return bad('Clear the earlier map first.', 409);
   }
   // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
