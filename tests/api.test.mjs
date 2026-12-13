@@ -97,6 +97,11 @@ await t('trail rules: Map 2 opens once Map 1 is finished (won or out of tries), 
   // 4 tries on Map 1: the 5th is refused
   for (let k = 0; k < 3; k++) assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: worst, stones: [] }))[0], 200);
   assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: P.pour, stones: P.stones }))[0], 409);
+  // a resent try (same try number) is answered but never counted twice
+  const [, rs] = await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'b', date: today, pour: worst, stones: [], t: 4 });
+  assert.ok(rs.repeat);
+  const [, bb] = await call('GET', `/api/board?diff=b&date=${today}&uid=${l.uid}`);
+  assert.strictEqual(bb.me.tries, 4);
   // out of tries on Map 1 still opens Map 2 (the loss stays a loss), but Pro waits for Map 2
   assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'p', date: today, stones: [] }))[0], 409);
   assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'i', date: today, stones: PI.stones }))[0], 200);

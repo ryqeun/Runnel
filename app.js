@@ -1674,7 +1674,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var flushing = false;
   function submitScore(r) {
     var box = store.get('outbox', []);
-    box.push({ diff: diff, date: key, stones: r.stones.slice() });
+    box.push({ diff: diff, date: key, stones: r.stones.slice(), t: day.pours.length });   // t = which try this is, so a resend never counts twice
     store.set('outbox', box.slice(-30));
     flushScores();
   }
@@ -1683,7 +1683,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (flushing || apiDown || !box.length) return;
     var x = box[0], a = acct() || {};
     flushing = true;
-    api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones }).then(function (j) {
+    api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones, t: x.t }).then(function (j) {
       flushing = false;
       if (j && j.ok && j.uid) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
       if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []); b.shift(); store.set('outbox', b); flushScores(); }   // sent, or refused for good (a 4xx)
@@ -1731,6 +1731,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. Tap a level above to watch their tries.'; return; }
         if (!finished) { $('boardHow').textContent = 'Finish this map first, so nothing gets spoiled.'; return; }
         var r = j.top[+b.dataset.row];
+        if (!Array.isArray(r.stones)) { $('boardHow').textContent = 'Their stones show once you finish this map.'; return; }   // the server keeps answers hidden until then
         ensureMaps(k, function () {   // ready-made map file first, so the page never freezes building one
           mountReplay($('boardReplay'), puzzleFor(k, boardDiff), { p: r.pour, s: r.stones, c: r.count });
           $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';

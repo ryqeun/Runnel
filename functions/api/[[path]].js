@@ -104,6 +104,9 @@ async function postScore(env, request, body) {
   if (!player && PREV[diff]) return bad('Clear the earlier map first.', 409);
   if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
   const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+  // A resent try (the phone never got our answer) is already counted: answer again without using another try.
+  const t = Number.isInteger(body.t) && body.t > 0 ? body.t : 0;
+  if (t && used && used.n >= t) return json({ ok: true, repeat: true });   // saves nothing new, so a made-up resend can't dodge the try limit
   if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
   if (PREV[diff]) {
     const prevMap = await loadMap(env, request, date, PREV[diff]);
@@ -153,7 +156,7 @@ async function getBoard(env, url) {
   let reveal = Date.parse(date + 'T00:00:00Z') < Date.now() - 2 * 864e5;
   if (!reveal && me) {
     const map = await loadMap(env, { url: url.href }, date, diff);
-    reveal = me.tries >= ({ b: 4, i: 4, p: 3 })[diff] || !!(map && me.count >= map.par);
+    reveal = me.tries >= TRIES[diff] || !!(map && me.count >= map.par);   // finished = every fire out, or out of tries (a lost map shows its answer too)
   }
   return json({
     ok: true, date, diff, total, me,
