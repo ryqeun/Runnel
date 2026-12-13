@@ -145,7 +145,7 @@
   }
 
   var mapOpenedAt = 0;
-  function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone()) ? Date.now() : 0; }
+  function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone() && !splashOn && !document.querySelector('dialog[open]') && !document.hidden) ? Date.now() : 0; }
   function pauseMapClock() { if (mapOpenedAt && day && !day.ms) { day.acc = (day.acc || 0) + (Date.now() - mapOpenedAt); save(); } mapOpenedAt = 0; }
   document.addEventListener('visibilitychange', function () { if (document.hidden) pauseMapClock(); else startMapClock(); });
   function loadDaily(keep) {
@@ -165,6 +165,7 @@
     if (ts.state !== 'playing' && !store.get('trailSeen:' + key, false)) setTimeout(function () { if (!splashOn && !document.querySelector('dialog[open]')) openDone(); }, 300);
   }
   function loadPractice(want) {
+    pauseMapClock();
     if (rush) stopRush();
     var n = store.get('practiceN', 0) + 1;
     store.set('practiceN', n);
@@ -417,8 +418,8 @@
     var plain = R.simulate(P.heights, W, W, r.pour, []);
     var dryNear = P.flowers.filter(function (f) { return !r.wet[f]; });
     if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in the water\u2019s way. Watch where the water runs and put a stone on one of those squares.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or press Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in the water\u2019s way. Put one on a square the water runs through.');
-    if (!r.stones.length) return 'This try: ' + r.count + ' of ' + P.par + ' fires. Put a stone on the water\u2019s path to turn it.';
-    if (dryNear.length) return 'This try: ' + r.count + ' of ' + P.par + ' fires. Try a stone on a different square.';
+    if (!r.stones.length) return 'Put a stone on the water\u2019s path to turn it.';
+    if (dryNear.length) return 'Try a stone on a different square.';
     return 'Try moving a stone.';
   }
 
@@ -486,6 +487,7 @@
   /* ---------- River Rush: 90 seconds, as many rivers as you can ---------- */
   var rush = null, RUSH_MS = 90000, splashOn = false;
   function startRush() {
+    pauseMapClock();
     document.querySelectorAll('dialog[open]').forEach(closeDlg);
     if (rush) stopRush();
     rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Rush: 90 seconds, one pour per map. 10 points a fire, doubled when every fire is out (plus 5 seconds), and a bonus for wins in a row.' };
@@ -599,7 +601,7 @@
         return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</li>';
       }).join('') : '<li class="sd-empty">Nobody has played yet today. The top spot is yours!</li>';
       if (j.top.length) $('sdTop').insertAdjacentHTML('beforeend', '<li class="sd-empty">Most fires out first, then fewest tries.</li>');
-    }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">Leaderboards appear when the game is played on its website.</li>'; });
+    }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">Couldn\u2019t reach the leaderboard right now.</li>'; });
   }
   function tickSide() {
     if (document.hidden) return;                     // nothing to update while the app is off screen
@@ -720,33 +722,34 @@
       var tl = trainingLeft();
     }
     if (!practice) noteDna(R.riverShape(r, W, W).key);
+    // Commit the result now, so leaving the map mid-animation can never lose a win, a time or a score.
+    var wonNow = false, left = maxPours() - day.pours.length;
+    if (!practice) {
+      var nb = checkBadges({ pour: r, first: day.pours.length === 1 });
+      if (nb.length) day.newBadges = (day.newBadges || []).concat(nb);   // shown with the map's results, not lost
+      if (r.count >= winNeed(P.par) && !day.won) {
+        wonNow = true; day.won = true;
+        if (!day.ms) day.ms = (day.acc || 0) + (mapOpenedAt ? Date.now() - mapOpenedAt : 0);
+        mapOpenedAt = 0;
+      }
+      save();
+      if (isDone()) { awardDay(); pauseMapClock(); }
+      submitScore(r);
+    }
     animate(r, function () {
       if (practice && practice.rush) { rushScored(r); return; }
-      if (!practice) {
-        var nb = checkBadges({ pour: r, first: day.pours.length === 1 });
-        if (nb.length) day.newBadges = (day.newBadges || []).concat(nb);   // shown with the map's results, not lost
-      }
-      if (isDone() && !practice) awardDay();
-      var newBest = prevBest >= 0 && r.count > prevBest, need = winNeed(P.par), g = R.grade(r.count, P.par);
-      var left = maxPours() - day.pours.length;
-      var msg = r.count >= P.par ? 'Every fire is out!' : r.count + ' of ' + P.par + ' fires out' + (practice ? '.' : ' \u00B7 ' + left + (left === 1 ? ' try left' : ' tries left'));
-      if (!practice && r.count >= need && !day.won) {
-        day.won = true; save();
-        setTimeout(function () {
-          celebrateUntil = Date.now() + 1100;
-          if (!practice && !day.ms) { day.ms = (day.acc || 0) + (mapOpenedAt ? Date.now() - mapOpenedAt : 0); save(); }
-          confetti(r.count >= P.par); var bd = $('board'); bd.classList.remove('celebrate'); void bd.offsetWidth; bd.classList.add('celebrate');
-        }, 250);
-      }
-      if (r.count < P.par) toast(msg);
+      if (wonNow) setTimeout(function () {
+        celebrateUntil = Date.now() + 1100;
+        confetti(true); var bd = $('board'); bd.classList.remove('celebrate'); void bd.offsetWidth; bd.classList.add('celebrate');
+      }, 250);
       if (r.count >= P.par) buzz([40, 60, 40]);
-      if (!practice) submitScore(r);
-      if (isDone()) {
+      if (!practice && isDone()) {
         var ts = trailState(key);
         if (ts.state === 'playing' && nextMap()) hint('');
         else setTimeout(function () { afterPops(openDone); }, 1400);
       }
-      else hint(tipFor(r));
+      else if (r.count >= P.par) hint(tipFor(r));
+      else hint(r.count + ' of ' + P.par + ' fires out' + (practice ? '. ' : ', ' + left + (left === 1 ? ' try left. ' : ' tries left. ')) + tipFor(r));
     });
   }
   function replay(n) {
@@ -1008,7 +1011,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var h = d.querySelector('h2'); if (!h || d.hasAttribute('aria-labelledby')) return;
     if (!h.id) h.id = 'dlgh' + i; d.setAttribute('aria-labelledby', h.id);
   });
-  function syncDlg() { document.body.classList.toggle('dlgopen', !!document.querySelector('dialog[open]')); }
+  function syncDlg() {   // the solve clock only runs while the map itself is in front of you
+    var open = !!document.querySelector('dialog[open]');
+    document.body.classList.toggle('dlgopen', open);
+    if (open || splashOn) pauseMapClock(); else if (!mapOpenedAt) startMapClock();
+  }
   document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () {
     ['toast', 'topop'].forEach(function (id) { var el = $(id); if (el && d.contains(el)) { var on = el.matches && el.matches(':popover-open'); liveHost(el); if (on && el.showPopover) try { el.showPopover(); } catch (e) {} } });   // a closing sheet doesn't take the message with it
     setTimeout(syncDlg, 0);
@@ -1618,13 +1625,29 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (apiDown) return Promise.reject(new Error('down'));
     return fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { if (r.status === 503 || r.status === 404 && !j.error) apiDown = true; return j; }); })
-      .catch(function (e) { apiDown = true; throw e; });
+      .catch(function (e) { throw e; });   // a dropped connection is not a dead server: try again later
   }
+  /* Scores go through a saved outbox, in order, so a bad connection or a closed tab never loses a try. */
+  var flushing = false;
   function submitScore(r) {
-    var a = acct() || {};
-    api('score', { uid: a.uid, token: a.token, diff: diff, date: key, pour: r.pour, stones: r.stones })
-      .then(function (j) { if (j && j.ok && j.uid) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null }); }, function () {});
+    var box = store.get('outbox', []);
+    box.push({ diff: diff, date: key, stones: r.stones.slice() });
+    store.set('outbox', box.slice(-30));
+    flushScores();
   }
+  function flushScores() {
+    var box = store.get('outbox', []);
+    if (flushing || apiDown || !box.length) return;
+    var x = box[0], a = acct() || {};
+    flushing = true;
+    api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones }).then(function (j) {
+      flushing = false;
+      if (j && j.ok && j.uid) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
+      if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []); b.shift(); store.set('outbox', b); flushScores(); }   // sent, or refused for good
+    }, function () { flushing = false; });
+  }
+  window.addEventListener('online', flushScores);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) flushScores(); });
   function doneLeaderboard() {
     var box = $('doneLb'), a = acct();
     box.hidden = true;
@@ -1662,11 +1685,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
         var b = e.target.closest('[data-row]'); if (!b) return;
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. Tap a level above to watch their tries.'; return; }
         if (!finished) { $('boardHow').textContent = 'Finish this map first, so nothing gets spoiled.'; return; }
-        var r = j.top[+b.dataset.row], pz = R.makeDaily(k, boardDiff);
-        mountReplay($('boardReplay'), pz, { p: r.pour, s: r.stones, c: r.count });
-        $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
+        var r = j.top[+b.dataset.row];
+        ensureMaps(k, function () {   // ready-made map file first, so the page never freezes building one
+          mountReplay($('boardReplay'), puzzleFor(k, boardDiff), { p: r.pour, s: r.stones, c: r.count });
+          $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
+        });
       };
-    }).catch(function () { $('boardInfo').textContent = 'Leaderboards turn on when the game is live on its website. Your scores are still saved on this phone.'; });
+    }).catch(function () { $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard. Your scores are saved on this phone and are sent when you\u2019re back online.'; });
   }
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
@@ -2379,6 +2404,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   window.addEventListener('hashchange', unlockDev);
   function startApp() {
   loadDaily();
+  setTimeout(flushScores, 1500);
   renderDev();
   /* Start screen for returning players: today at a glance and one big button */
   function showSplash() {
@@ -2404,14 +2430,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var Ls = lifeStats(), yk = dayStep(k, -1), playedToday = !!Ls.set[k];
     var run = playedToday ? Ls.streak : (Ls.set[yk] ? Ls.streak : 0);
     if (run >= 1) $('spStatus').textContent += playedToday ? ' ' + run + (run === 1 ? ' day' : ' days') + ' in a row.' : ' Play today to make it ' + (run + 1) + ' days in a row.';
-    splashOn = true; $('splash').hidden = false; document.body.classList.add('splashing');
+    splashOn = true; pauseMapClock(); $('splash').hidden = false; document.body.classList.add('splashing');
     var mn = document.querySelector('main.app'); if (mn) mn.inert = true;      // keyboard focus stays on the start screen
     setTimeout(function () { try { $('spPlay').focus({ preventScroll: true }); } catch (e) {} }, 50);
   }
   function hideSplash(then) {
     var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing');
     var mn = document.querySelector('main.app'); if (mn) mn.inert = false;
-    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; cascade(); if (then) then(); }, 260);
+    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); cascade(); if (then) then(); }, 260);
   }
   /* The map's squares arrive in a quick wave */
   function cascade() {

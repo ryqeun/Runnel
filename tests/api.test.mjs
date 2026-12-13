@@ -69,14 +69,14 @@ await t('board: best first, names or anonymous, your rank, only better scores re
   assert.strictEqual(r.top[0].name, 'River Fox'); assert.strictEqual(r.top[0].count, P.par); assert.ok(r.top[0].me);
   assert.strictEqual(r.top[1].name, null);
   assert.strictEqual(r.top[0].alias, null); assert.match(r.top[1].alias, /^[A-Z][a-z]+ [A-Z][a-z]+$/); // unnamed players get a stand-in name
-  assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
+  assert.deepStrictEqual(r.me, { rank: 1, count: P.par, tries: 1, below: 1 });
   const [, other] = await call('GET', `/api/board?diff=p&date=${today}`); assert.strictEqual(other.total, 0); // each level has its own board
 });
 await t('board: same flowers in the same tries share a rank', async () => {
   const [, c] = await call('POST', '/api/score', { diff: 'b', date: today, pour: P.pour, stones: P.stones });
   const [, r] = await call('GET', `/api/board?diff=b&date=${today}&uid=${c.uid}`);
   assert.strictEqual(r.top[0].rank, 1); assert.strictEqual(r.top[1].rank, 1); assert.strictEqual(r.top[2].rank, 3);
-  assert.deepStrictEqual(r.me, { rank: 1, count: P.par, below: 1 });
+  assert.deepStrictEqual(r.me, { rank: 1, count: P.par, tries: 1, below: 1 });
 });
 await t('board: the daily trail adds up every map', async () => {
   const [, a] = await call('POST', '/api/score', { diff: 'b', date: today, pour: P.pour, stones: P.stones });
@@ -107,5 +107,13 @@ await t('board: fewer tries ranks higher', async () => {
   const [, r] = await call('GET', `/api/board?diff=b&date=${today}`);
   const i = r.top.findIndex(x => x.name === 'Slow Snail'), fox = r.top.findIndex(x => x.name === 'River Fox');
   assert.ok(r.top[i].count === P.par && r.top[i].tries === 2 && fox < i && r.top[i].rank > r.top[fox].rank);
+});
+await t('board: your rank uses fewest tries too, and bad JSON is a 400', async () => {
+  const [, quick] = await call('POST', '/api/score', { diff: 'b', date: today, stones: P.stones });
+  const [, r] = await call('GET', `/api/board?diff=b&date=${today}&uid=${quick.uid}`);
+  const listed = r.top.find(x => x.me);
+  assert.strictEqual(r.me.rank, listed.rank);
+  const res = await onRequest({ env: { DB, ASSETS }, request: new Request('http://x/api/score', { method: 'POST', body: '{oops' }) });
+  assert.strictEqual(res.status, 400);
 });
 console.log(pass, 'api tests passed');

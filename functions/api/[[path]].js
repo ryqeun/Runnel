@@ -139,13 +139,13 @@ async function getBoard(env, url) {
   let me = null;
   const uid = url.searchParams.get('uid');
   if (uid) {
-    const mine = await db.prepare('SELECT count, ts FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, uid).first();
+    const mine = await db.prepare('SELECT s.count, COALESCE(t.n, 0) AS tries FROM gscores s LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ? AND s.uid = ?').bind(date, diff, uid).first();
     if (mine) {
-      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ? AND count > ?')
-        .bind(date, diff, mine.count).first()).n;
-      const below = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ? AND count < ?')
-        .bind(date, diff, mine.count).first()).n;
-      me = { rank: ahead + 1, count: mine.count, below };
+      // same order as the list: most fires first, then fewest tries
+      const cmp = 'SELECT COUNT(*) AS n FROM gscores s LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ? AND ';
+      const ahead = (await db.prepare(cmp + '(s.count > ? OR (s.count = ? AND COALESCE(t.n, 0) < ?))').bind(date, diff, mine.count, mine.count, mine.tries).first()).n;
+      const below = (await db.prepare(cmp + '(s.count < ? OR (s.count = ? AND COALESCE(t.n, 0) > ?))').bind(date, diff, mine.count, mine.count, mine.tries).first()).n;
+      me = { rank: ahead + 1, count: mine.count, tries: mine.tries, below };
     }
   }
   return json({
@@ -198,7 +198,9 @@ export async function onRequest(context) {
     if (request.method === 'POST') {
       const text = await request.text();
       if (text.length > 2000) return bad('Too large.', 413);
-      const body = JSON.parse(text || '{}');
+      let body;
+      try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad request.'); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'name') return await postName(env, body);
     }
