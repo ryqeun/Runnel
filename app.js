@@ -1123,13 +1123,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('ioText').value = text; $('ioText').readOnly = true;
     $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.';
     $('ioGo').textContent = 'Close'; $('ioGo').dataset.act = 'close'; $('ioConfirm').hidden = true;
+    $('ioText').oncopy = function () { $('ioText').oncopy = null; markShared(); };   // reward only once the text is really copied
     openDlg('dlgIO');
   }
   /* The sharing reward comes only once something was really shared or copied, not when the share sheet is cancelled. */
   function shareText(text) {
     var copy = function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); markShared(); }, function () { manualCopy(text); markShared(); });
-      else { manualCopy(text); markShared(); }
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it anywhere.'); markShared(); }, function () { manualCopy(text); });
+      else manualCopy(text);
     };
     if (navigator.share) navigator.share({ text: text }).then(function () { toast('Shared!'); markShared(); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
@@ -1532,13 +1533,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function doExport() {
     var code = exportCode();
-    $('ioText').value = code; $('ioText').readOnly = true;
+    $('ioText').value = code; $('ioText').readOnly = true; $('ioText').oncopy = null;
     $('ioTitle').textContent = 'Back up your progress'; $('ioHelp').textContent = 'Copy this code and keep it somewhere safe (notes, email). Paste it into Restore on any phone.';
     $('ioGo').textContent = 'Copy code'; $('ioGo').dataset.act = 'copy'; $('ioConfirm').hidden = true;
     closeDlg($('dlgMenu')); openDlg('dlgIO');
   }
   function doRestorePrompt() {
-    $('ioText').value = ''; $('ioText').readOnly = false;
+    $('ioText').value = ''; $('ioText').readOnly = false; $('ioText').oncopy = null;
     $('ioTitle').textContent = 'Restore progress'; $('ioHelp').textContent = 'Paste a backup code. This replaces the progress on this phone.';
     $('ioGo').textContent = 'Restore'; $('ioGo').dataset.act = 'restore'; $('ioConfirm').hidden = false; $('ioAgree').checked = false;
     closeDlg($('dlgMenu')); openDlg('dlgIO');
