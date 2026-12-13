@@ -1112,3 +1112,9 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .bestlbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
 .ico { width: 1em; height: 1em; vertical-align: -0.12em; display: inline-block; }
 .sp-trail i .ico { width: 22px; height: 22px; }
+/* Round B: dark mode outlines reach 3:1, one focus ring that shows in both themes, selection looks different from focus */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line: #8A6A5E; } }
+:root[data-theme="dark"] { --line: #8A6A5E; }
+.board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C; }
+.cell.sel, .cell.fog.sel { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623; }
+.cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold); }

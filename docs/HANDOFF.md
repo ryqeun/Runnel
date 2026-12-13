@@ -1,6 +1,6 @@
 # Runnel: status and next steps (handoff, 2026-12-12)
 
-Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v44`.
+Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v46`.
 
 ## The game now
 - Drip (a water drop) sits on a fixed square. Tap squares to place stones, press **Pour** (or tap Drip). Water rolls to the lowest neighbour, splits on ties, crosses flat ground, never goes uphill. Goal: reach every campfire (put it out).
@@ -38,8 +38,12 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 | 4 | 64 | 73 |
 | 5 | 70 | 78 |
 | 6 | stopped (usage limit) | stopped |
+| A (Dec 14, jsdom only) | 63 | 57 (UI/a11y 61) |
+| B (Dec 14, jsdom only) | 68 | 67 (UI/a11y 64) |
 
 Full history, verbatim tester prompts and all measurements: `docs/PROCESS.md`. Every element/setting/key/function: `docs/REFERENCE.md`.
+
+Rounds A and B ran with a jsdom harness (/home/claude/harness), because a real browser download was blocked in this sandbox; testers could not see pixels, animation or touch. Round B's bugs were fixed after scoring and not re-scored.
 
 Goal is 95+. AI testers solve every map on the first try, which caps "fun and challenge" near 58. Real human testers would give a truer read on difficulty.
 
@@ -56,3 +60,12 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
 - Local server: `node devserver2.mjs` (static + API on node:sqlite), env `ROOT`, `PORT` (default 8767).
 - Playwright scripts: first visit/return (`g_first.py`), full trail (`g_trail.py`), tutorial (`g_tut.py`), layouts (`g_land.py`), sound-while-hidden (`g_hide.py`).
 - Tests: `node tests/api.test.mjs` (9 pass), `node tests/core.test.js` (30 pass, slow).
+
+## Dec 14 update (branch improve/high-80s)
+- Only a win opens the next level (the user's rule); out of tries ends the day and the results open on the answer.
+- Tries are saved before the water animation; scores wait in an outbox and resend when back online; the solve clock pauses on the start screen, dialogs and hidden tabs; rank ties use fewest tries.
+- Saved data is checked on load (wrong kinds fall back, stones on Drip/fires dropped, each try recounted).
+- Stones can't be dragged onto Drip or a fire. Midnight waits until you finish a try. Stats never build maps.
+- Server: others' stones only sent once you've finished that map; bad JSON is a 400.
+- Look: drawn icons instead of emoji on results/start, stronger contrast (arrows, rings, water edge, dark outlines, height-3 numbers), focus vs selection distinct.
+- Still open, by points lost: maps too easy for strong solvers (needs map regeneration); results screen carries too many reward systems (drops, levels, badges, skins); dead code and Round-N CSS layers; no rate limit on player creation.

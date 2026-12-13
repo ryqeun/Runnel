@@ -9,7 +9,13 @@
 
   /* ---------- storage (this device only; failures are harmless) ---------- */
   var store = {
-    get: function (k, d) { try { var v = localStorage.getItem('runnel:v1:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+    get: function (k, d) {
+      try {
+        var v = localStorage.getItem('runnel:v1:' + k); if (!v) return d;
+        var x = JSON.parse(v), kind = function (y) { return y === null ? 'null' : Array.isArray(y) ? 'array' : typeof y; };
+        return d === undefined || d === null || kind(x) === kind(d) ? x : d;   // a damaged value of the wrong kind falls back to the default
+      } catch (e) { return d; }
+    },
     set: function (k, v) {
       try { localStorage.setItem('runnel:v1:' + k, JSON.stringify(v)); }
       catch (e) { if (!store.warned) { store.warned = true; setTimeout(function () { var t = document.getElementById('toast'); if (t) { t.textContent = 'This browser is not saving progress (private mode or full storage).'; t.classList.add('on'); } }, 500); } }
@@ -127,6 +133,7 @@
     if (P.flowers) { r.squares = r.count; r.count = R.wateredCount(r, P.flowers); }
     return r;
   }
+  function canHoldStone(i) { return i >= 0 && i < W * W && i !== P.spring && !isRock(i) && !(P.flowers && P.flowers.indexOf(i) >= 0); }
   function clearSel() { sel = -1; preview = null; lensText = ''; }
   /* Practice: the whole river. Relaxed daily play: only the first few squares, so a preview
      guides beginners without letting anyone test every pour for free. Classic: none. */
@@ -212,6 +219,10 @@
     x.pours = x.pours.filter(function (p) { return p && typeof p === 'object' && typeof p.p === 'number'; })
       .map(function (p) { if (!Array.isArray(p.s)) p.s = []; p.c = +p.c || 0; return p; });
     if (!Array.isArray(x.stones)) x.stones = [];
+    if (P && k === key && d === diff) {   // the map is loaded: trust nothing the map itself can check
+      x.stones = x.stones.filter(function (i, n, a) { return Number.isInteger(i) && canHoldStone(i) && a.indexOf(i) === n; });
+      x.pours.forEach(function (p) { p.s = p.s.filter(function (i) { return Number.isInteger(i) && canHoldStone(i); }); p.c = runPour(p.p, p.s).count; });
+    }
     return x;
   }
   /* Small drawn icons instead of emoji, so they look the same on every phone and never read out as emoji names */
@@ -234,7 +245,7 @@
     var b = document.createElement('button');
     var rock = feat && feat.rock && feat.rock.indexOf(i) >= 0, sink = feat && feat.sink && feat.sink.indexOf(i) >= 0;
     var flower = !!(garden && garden.flowers && garden.flowers.indexOf(i) >= 0), spring = !!(garden && garden.spring === i);
-    b.className = 'cell' + (h <= 3 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
+    b.className = 'cell' + (h <= 2 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
     b.style.setProperty('--c', 'var(--h' + h + ')');
     b.style.setProperty('--hv', h);
     b.dataset.i = i;
@@ -410,7 +421,7 @@
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Place a stone where the water runs, then press Pour.');
-      else if (placed < sm) t = 'Press Pour to see where the water goes' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
+      else if (placed < sm) t = 'Press Pour to see where the water goes (each pour uses a try)' + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'Press Pour! ' + tapWord() + ' a stone to pick it up.';
     }
     var el = $('hint');
@@ -978,6 +989,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (!commit) { render(); return; }
     if (d.over >= 0 && day.stones.indexOf(d.over) >= 0 && d.over !== d.from) { toast('That square already has a stone.'); render(); return; }
     if (d.over >= 0 && isRock(d.over)) { toast('Stones can\u2019t go on a rock.'); render(); return; }
+    if (d.over >= 0 && !canHoldStone(d.over)) { toast(d.over === P.spring ? 'Drip has to stay clear: the water starts there.' : 'Keep the fires clear: the water has to reach them.'); render(); return; }
     if (d.over >= 0 && day.stones.indexOf(d.over) < 0) placeStone(d.over, d.from);
     else if (d.over < 0 && d.from >= 0) {
       pushStones(); day.stones.splice(day.stones.indexOf(d.from), 1); view = null; save(); render(); toast('Stone back in the tray.');
@@ -1199,7 +1211,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
         var m = /^runnel:v1:gd:([bip]):(\d{4}-\d\d-\d\d)$/.exec(localStorage.key(i)); if (!m) continue;
         var rec = JSON.parse(localStorage.getItem(localStorage.key(i))) || {}, ps = rec.pours || [];
         if (!ps.length) continue;
-        var par = puzzleFor(m[2], m[1]).par, k = -1;
+        var hp = (store.get(hk(m[1]), {})[m[2]] || {}).p, sv = store.get('pz:v3:' + m[1] + m[2], null), par = hp || (sv && sv.par), k = -1;
+        if (!par) continue;   // never build a map just to draw a chart
         for (var j = 0; j < ps.length; j++) if (ps[j].c >= par) { k = j + 1; break; }
         var over = k < 0 && (ps.length >= DIFF[m[1]].pours || rec.closed || m[2] < today);
         if (k > 0) { out[Math.min(4, k)]++; out.maps++; } else if (over) { out.x++; out.maps++; }
@@ -1595,7 +1608,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (raw.indexOf('RUNNEL1:') !== 0) throw 0;
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
-      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|acct|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|trailSeen:[\d-]+|bonusN|pz:v3:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
+      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v3:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|acct|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|trailSeen:[\d-]+|bonusN|pz:v3:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
@@ -1644,6 +1657,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   /* ---------- Leaderboards (server checks every score by replaying it) ---------- */
   var API = '/api/', apiDown = false;
+  window.addEventListener('online', function () { apiDown = false; });
   function acct() { return store.get('acct', null); }
   function api(path, body) {
     if (apiDown) return Promise.reject(new Error('down'));
@@ -1944,7 +1958,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       (rw.badges.length > 3 ? '<span class="bchip more">+' + (rw.badges.length - 3) + ' more in Collection</span>' : '');
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
     nbEl.hidden = !badgesHtml;
-    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
+    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : 'New badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
     var stk = lifeStats().streak;
     el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>\u00B7 Level ' + (z.lv + 1) + ', ' + z.name + ' (' + z.into + '/' + z.need + ' to the next)' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : stk === 1 ? ' \u00B7 Day 1 of your streak' : '') + '</small></div>' +
       '<div class="lvlbar" aria-hidden="true"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
@@ -2360,6 +2374,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var refreshSplash = function () {};   // set once the start screen exists
   function checkNewDay() {
     if (!practice && !devOffset && todayKey() !== key) {
+      if (anim || Date.now() < celebrateUntil || (day.stones.length && !isDone() && !splashOn)) {   // mid-try: let them finish this map first
+        if (!checkNewDay.told) { checkNewDay.told = true; toast('New maps are ready. They open when you finish this try.'); }
+        clearTimeout(checkNewDay.t); checkNewDay.t = setTimeout(checkNewDay, 20000); return;
+      }
+      checkNewDay.told = false;
       ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
       ensureMaps(todayKey(), function () { loadDaily(); if (splashOn) refreshSplash(); });   // a start screen left open overnight shows the new day
       toast('A new map is here.');
