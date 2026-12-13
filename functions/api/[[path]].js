@@ -117,9 +117,14 @@ async function postScore(env, request, body) {
     if (!done) return bad('Clear the earlier map first.', 409);
   }
   // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
-  const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? RETURNING n')
-    .bind(date, diff, player.uid, TRIES[diff]).first();
-  if (!took) return bad('No tries left on this map today.', 409);
+  // with a try number, count it only if that try isn't counted yet, so two copies sent at once use one try
+  const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? AND (? = 0 OR n < ?) RETURNING n')
+    .bind(date, diff, player.uid, TRIES[diff], t, t).first();
+  if (!took) {
+    const now = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+    if (t && now && now.n >= t && now.n <= TRIES[diff]) return json({ ok: true, repeat: true });
+    return bad('No tries left on this map today.', 409);
+  }
   await db.prepare(
     'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +

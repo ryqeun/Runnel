@@ -266,8 +266,11 @@
     // From HARD_FROM, Pro starts mostly dry: the water reaches at most 2 of the 5 fires before any stone, so you must reroute it.
     // A day that fails simply tries the next seed (other days keep their maps).
     if (diff === 'p' && key >= HARD_FROM) {
-      for (var r2 = 1; r2 < 40 && wateredCount(simulate(p.heights, p.w, p.w, p.spring, []), p.flowers) > 2; r2++) {
-        try { p = makeDailySeed(seed + '~' + r2, cfg, d, tries); } catch (e) { }
+      // keep the driest map seen, so even the last reroll is checked (the first map with at most 2 wet fires wins)
+      var wetNow = function (m) { return wateredCount(simulate(m.heights, m.w, m.w, m.spring, []), m.flowers); };
+      var bestW = wetNow(p);
+      for (var r2 = 1; r2 < 40 && bestW > 2; r2++) {
+        try { var q = makeDailySeed(seed + '~' + r2, cfg, d, tries), wq = q ? wetNow(q) : 99; if (wq < bestW) { p = q; bestW = wq; } } catch (e) { }
       }
     }
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;

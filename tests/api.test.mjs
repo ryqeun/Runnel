@@ -12,7 +12,7 @@ const DB = {
     let args = [];
     const st = {
       bind(...a) { args = a; return st; },
-      async first() { return sql.prepare(q).get(...args) || null; },
+      async first() { await new Promise(r => setImmediate(r)); return sql.prepare(q).get(...args) || null; },   // yield like a real database, so requests sent at once interleave
       async all() { return { results: sql.prepare(q).all(...args) }; },
       async run() { sql.prepare(q).run(...args); return { success: true }; }
     };
@@ -110,7 +110,15 @@ await t('board: other players\u2019 answers stay hidden until you finish the map
   const [, anon] = await call('GET', `/api/board?diff=b&date=${today}`);
   assert.ok(anon.top.length && anon.top.every(x => x.stones === null && x.pour === null));
   const [, done] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // a cleared Map 1
-  assert.ok(done.top.some(x => Array.isArray(x.stones)));
+  assert.ok(done.top.some(x => !x.me && Array.isArray(x.stones)), 'another player\u2019s answer shows once you finish');
+});
+await t('score: two copies of one try sent at once use one try', async () => {
+  const [, f] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
+  const send = () => call('POST', '/api/score', { uid: f.uid, token: f.token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  const [x, y] = await Promise.all([send(), send()]);
+  assert.strictEqual(x[0], 200); assert.strictEqual(y[0], 200);
+  const [, bb] = await call('GET', `/api/board?diff=b&date=${today}&uid=${f.uid}`);
+  assert.strictEqual(bb.me.tries, 2);
 });
 await t('board: fewer tries ranks higher', async () => {
   const [, slow] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
