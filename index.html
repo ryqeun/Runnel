@@ -6,7 +6,7 @@
 <title>Runnel</title>
 <meta name="description" content="A daily water puzzle. Place stones, pour, and put out every fire.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1E1412" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#1E0F0C" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-light-48.png" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="icons/logo-dark-48.png" type="image/png" media="(prefers-color-scheme: dark)">
@@ -41,18 +41,14 @@
     <img class="logo logo-l" src="icons/logo-light.png" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png" alt="" width="34" height="34">
     <h1 class="mark">RUNNEL</h1>
     <span class="num" id="num"></span>
-    <button class="icon" id="btnTheme" aria-label="Theme: automatic"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor"/></svg></button>
-    <button class="icon" id="btnNums" aria-pressed="true" aria-label="Height numbers on or off">123</button>
     <button class="icon" id="btnHelp" aria-label="How to play: watch or try the tutorial again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.9 6.6a4.2 4.2 0 0 1 8.3.9c0 2.7-4.2 3-4.2 5.7" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="17.3" r="1.95" fill="currentColor"/></svg></button>
-    <button class="icon" id="btnMenu" aria-label="Stats and settings"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></button>
+    <button class="icon" id="btnMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </header>
 
   <aside class="side" id="side" aria-label="Today">
     <section class="sd-sec">
       <h3>Today</h3>
       <p class="sd-count">New maps in <b id="sdCount">--:--:--</b></p>
-      <div class="sd-week" id="sdWeek" aria-label="Your last 7 days"></div>
-      <div class="sd-stats"><span><b id="sdStreak">0</b> day streak</span><span><b id="sdDays">0</b> days played</span></div>
     </section>
     <section class="sd-sec sd-grow">
       <h3 id="sdTopTitle">Today's best</h3>
@@ -80,15 +76,10 @@
     <button class="cta big" id="pourGo">Pour</button>
     <button class="cta alt" id="pourCancel" hidden>Cancel</button>
   </div>
-  <ol class="steps" id="steps" aria-label="Steps">
-    <li data-step="1">Stones <small>if you want</small></li>
-    <li data-step="2">Place stones</li>
-    <li data-step="3">Press Pour</li>
-  </ol>
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
-    <p class="tray-lbl" id="trayLbl">Tap a square to put a stone there</p>
+    <p class="tray-lbl" id="trayLbl">Choose a square to put a stone there</p>
   </div>
   <button class="bonus" id="bonusLine" hidden></button>
   <div class="row" id="chips"></div>
@@ -114,11 +105,9 @@
       <button class="cta" id="sdRush">Play Rush</button>
     </section>
     <section class="sd-sec">
-      <h3>Collection</h3>
-      <p class="sd-lv"><b id="sdLv">Lv 1</b> <span id="sdLvName"></span></p>
-      <div class="lvbar"><i id="sdLvFill"></i></div>
-      <p class="small"><b id="sdBadges">0</b> badges earned</p>
-      <button class="linkbtn" id="sdCol">Open collection</button>
+      <h3>Practice</h3>
+      <p class="small">Fresh maps whenever you like. Unlimited tries, nothing scored.</p>
+      <button class="cta alt" id="sdPractice">Play practice maps</button>
     </section>
   </aside>
 </main>
@@ -131,11 +120,11 @@
   <div class="demo"><div class="mini" id="demo2"></div><p><b>2. A stone blocks it.</b> Water can't go into a stone square, so it turns the next lowest way.</p></div>
   <div class="demo"><div class="mini" id="demo3"></div><p><b>3. Ties split it.</b> If two squares are equally low, the water goes both ways.</p></div>
   <ol class="howto">
-    <li><b>Stones:</b> tap a square to put a stone there. Tap it again to pick it up.</li>
+    <li><b>Stones:</b> choose a square to put a stone there. Choose it again to pick it up.</li>
     <li><b>Pour:</b> press the big blue <b>Pour</b> button.</li>
     <li><b>Win:</b> get water to every fire. You have 4 tries (3 on Pro).</li>
   </ol>
-  <p class="small"><b>Each day:</b> 3 levels. Beginner has 1 stone, Intermediate 2, Pro 3. Finish a level to open the next. Fewer tries puts you higher on the board.</p>
+  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels: Beginner, Intermediate and Pro. Win a level, or use up its tries, to open the next. Fewer tries puts you higher on the leaderboard.</p>
   <p class="small"><b>Rocks</b> (Intermediate and Pro) are grey blocks: water can't go in and you can't move them. <b>Holes</b> (Pro) swallow the water: it stops there.</p>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
@@ -145,8 +134,8 @@
 
 <dialog id="dlgDiff">
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>Today's trail</h2>
-  <p class="small">Three levels every day, from Beginner to Pro. Finish a level to unlock the next one.</p>
+  <h2>Today's levels</h2>
+  <p class="small">Three levels every day, from Beginner to Pro. Win a level, or use up its tries, to open the next.</p>
   <div class="diffopts" id="trailList">
     <button class="diffopt" data-diff="b"><b>Beginner</b><span class="tstat" id="tstat-b"></span></button>
     <button class="diffopt" data-diff="i"><b>Intermediate</b><span class="tstat" id="tstat-i"></span></button>
@@ -184,7 +173,7 @@
   <div id="learnEnd" hidden>
     <p class="lead" id="learnEndLead">You're ready.</p>
     <button class="cta" id="learnBack" hidden>Back to my map</button>
-    <button class="cta" data-learn="b">Start today's trail</button>
+    <button class="cta" data-learn="b">Start today's levels</button>
     <p class="small">Every day: three levels, Beginner, Intermediate and Pro. 4 tries each, 3 on Pro.</p>
   </div>
 </dialog>
@@ -199,11 +188,14 @@
   <p class="verdict" id="doneVerdict"></p>
   <div class="shareblock" id="shareBlock">
     <button class="cta big" id="btnShare">Share your result</button>
+    <button class="linkbtn" id="btnPicture">Share a picture instead</button>
     <p class="countdown" id="countdown"></p>
   </div>
-  <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See today's leaderboard</button></div>
+  <div class="donebadges" id="doneBadges" hidden></div>
+  <div class="reward" id="doneReward"></div>
   <details class="more">
-    <summary>See the answer and your stats</summary>
+    <summary>Answer, leaderboard and more</summary>
+    <div class="donelb" id="doneLb" hidden><span id="doneLbText"></span><button class="chip" id="doneLbBtn">See today's leaderboard</button></div>
     <section class="rivers">
       <div class="fmts" role="group" aria-label="Which try to show">
         <button class="dbtn" data-rv="mine">Your try</button><button class="dbtn" data-rv="best">The answer</button>
@@ -211,57 +203,82 @@
       <div class="replay" id="doneReplay"></div>
       <p class="small rvtext" id="doneRvText"></p>
       <button class="cta alt" id="btnPerfect">See it on the map</button>
-      <details class="ways" hidden><summary id="doneWaysSum"></summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
+      <details class="ways" hidden><summary id="doneWaysSum">Other ways to solve it</summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
     </section>
-    <div id="doneSpread"></div>
-    <div class="week" id="doneWeek" aria-label="Your last 7 days"></div>
+    <div class="week" id="doneWeek" role="img" aria-label="Your last 7 days"></div>
     <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed</p>
-    <div class="reward" id="doneReward"></div>
     <p class="vsres" id="doneVs" hidden></p>
     <p class="bonusres" id="doneBonus" hidden></p>
     <p class="sharelead" id="shareLead" hidden></p>
-    <button class="cta alt" id="btnPicture">Share a picture instead</button>
     <button class="cta alt" id="btnChallenge" hidden>Challenge</button>
+    <div class="tools two donebtns"><button class="cta alt" id="btnRush">Play Rush</button><button class="cta alt" id="btnMorePractice">Practice maps</button></div>
   </details>
-  <div class="tools two donebtns"><button class="cta alt" id="btnRush">Play Rush</button><button class="cta alt" data-close>Close</button></div>
-  <button class="linkbtn" id="btnMorePractice">Or play practice maps</button>
+  <button class="cta donebtns" data-close>Close</button>
 </dialog>
 
 <dialog id="dlgMenu">
+  <button class="mback" id="menuBack" hidden aria-label="Back to menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <h2 id="menuTitle" tabindex="-1">Menu</h2>
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>Your stats</h2>
-  <div class="menu-pills" hidden><span class="pill" id="streak" hidden></span><button class="pill lvl" id="lvlPill" aria-label="Your level and collection"></button></div>
-  <div class="daysbox">
+  <section class="mpanel" data-panel="home">
+    <nav class="mlist" aria-label="Menu">
+      <button class="mrow" id="menuStats"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></span><span class="mrow-t">Stats<small>Streaks and your days</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuBoard"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6 3h8v4a4 4 0 0 1-8 0zM3 4h3v2a3 3 0 0 1-3-2zM17 4h-3v2a3 3 0 0 0 3-2zM8.5 11h3v3h-3zM6 15h8v2H6z" fill="currentColor"/></svg></span><span class="mrow-t">Leaderboard<small>Today’s best players</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuCollection"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2l2.4 5 5.4.7-4 3.8 1 5.4L10 14.3 5.2 16.9l1-5.4-4-3.8 5.4-.7z" fill="currentColor"/></svg></span><span class="mrow-t">Collection<small>Badges, stones and water</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuMore"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 6.5l5.5 3.5L8 13.5z" fill="currentColor"/></svg></span><span class="mrow-t">More to play<small>Rush, practice, yesterday</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </nav>
+    <nav class="mlist" aria-label="Help and settings">
+      <button class="mrow" id="menuSettings"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 6h9M15 6h2M3 14h2M8 14h9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="13.5" cy="6" r="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="6.5" cy="14" r="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></span><span class="mrow-t">Settings</span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuHelp"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.4 7a3.7 3.7 0 0 1 7.3.8c0 2.4-3.7 2.6-3.7 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="16.3" r="1.6" fill="currentColor"/></svg></span><span class="mrow-t">How to play</span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </nav>
+    <button class="mrow solo" id="menuInstall" hidden><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 3v10M6 9l4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Add to home screen<small>Opens like an app, works offline</small></span></button>
+    <p class="mfoot">Runnel by Spry · No sign-up, no ads, no tracking</p>
+  </section>
+  <section class="mpanel" data-panel="stats" hidden>
     <div class="grid4" id="daysGrid"></div>
-    <p class="small">Your days:</p>
-    <div class="cal" id="calGrid" aria-label="Days you played in the last 4 weeks"></div>
-    <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed <i class="w-today"></i> today</p>
-  </div>
-  <button class="cta alt" id="menuInstall" hidden>Add Runnel to your home screen</button>
-  <button class="cta" id="menuBoard">Today's leaderboards</button>
-  <div class="toggle"><span>Your name on leaderboards<small id="nameNote">You appear as Anonymous</small></span><button id="btnName">Choose</button></div>
-  <button class="cta alt" id="menuCollection">Collection: badges, stones, water</button>
-  <h3 id="statsTitle">Stats</h3>
-  <div class="grid4" id="statsGrid"></div>
-  <div id="statsSpread"></div>
-  <h3>Settings</h3>
-  <div class="toggle"><span>Theme<small>Automatic follows your phone</small></span><button data-set="theme" aria-pressed="true">Auto</button></div>
-  <div class="toggle"><span>Text size<small>Bigger words everywhere</small></span><button data-set="large" aria-pressed="false">Normal</button></div>
-  <div class="toggle"><span>Calm mode<small>No confetti, badge pop-ups or chimes</small></span><button data-set="calm" aria-pressed="false">Off</button></div>
-  <div class="toggle"><span>Sound effects<small>Stones, water, fires going out</small></span><button data-set="sound" aria-pressed="true">On</button></div>
-  <div class="toggle"><span>Music<small>Soft generated water tones</small></span><button data-set="music" aria-pressed="false">Off</button></div>
-  <div class="toggle"><span>Vibration<small id="hapticNote">Taps, stones and wins. Feel nothing? Some in-app browsers block it: open the game in Chrome.</small></span><button data-set="haptics" aria-pressed="true">On</button></div>
-  <div class="toggle"><span>Height numbers<small>1 is low, 9 is high</small></span><button data-set="nums" aria-pressed="true">On</button></div>
-  <div class="toggle"><span>Water animation<small>Normal, fast or off: tap the map to skip any time</small></span><button data-set="anim" aria-pressed="true">Normal</button></div>
-  
-  <div class="toggle"><span>High contrast<small>Bold outlines, stripes on water</small></span><button data-set="contrast" aria-pressed="false">Off</button></div>
-  <button class="cta" id="menuAtlas" hidden>Atlas</button>
-  <button class="cta alt" id="menuYesterday">Yesterday's answer</button>
-  <button class="cta alt" id="menuRush">Play Rush (90 seconds)</button>
-  <button class="cta alt" id="menuPractice">Practice maps (unlimited, not scored)</button>
-  <p class="small">Your stats live on this phone only. Clearing browser data or switching phones erases them, so back them up.</p>
-  <div class="tools"><button class="cta alt" id="menuExport">Back up</button><button class="cta alt" id="menuRestore">Restore</button></div>
-  <p class="small">Runnel v1.0 is made by Spry. No accounts, no ads, no tracking cookies.</p>
+    <div class="daysbox">
+      <p class="small">Last 4 weeks</p>
+      <div class="cal" id="calGrid" aria-label="Days you played in the last 4 weeks"></div>
+      <p class="weeklegend"><i class="w-good"></i> played <i class="w-gold"></i> every fire out <i class="w-none"></i> missed <i class="w-today"></i> today</p>
+    </div>
+    <p class="small statsempty" id="statsEmpty" hidden>Finish a map and your results show up here.</p>
+    <h3 id="statsTitle">All maps</h3>
+    <div class="grid4" id="statsGrid"></div>
+    <div id="statsSpread"></div>
+  </section>
+  <section class="mpanel" data-panel="more" hidden>
+    <nav class="mlist" aria-label="More to play">
+      <button class="mrow" id="menuRush"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 6.5l5.5 3.5L8 13.5z" fill="currentColor"/></svg></span><span class="mrow-t">Rush<small id="rushNote">90 seconds, one pour per map</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuPractice"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 6.5l5.5 3.5L8 13.5z" fill="currentColor"/></svg></span><span class="mrow-t">Practice maps<small>Unlimited, not scored</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="mrow" id="menuYesterday"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.4 7a3.7 3.7 0 0 1 7.3.8c0 2.4-3.7 2.6-3.7 5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="16.3" r="1.6" fill="currentColor"/></svg></span><span class="mrow-t">Yesterday’s answer</span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </nav>
+  </section>
+  <section class="mpanel" data-panel="settings" hidden>
+    <h3 class="sgh">Sound and touch</h3>
+    <div class="sgroup">
+      <div class="srow"><span class="srow-t"><span id="lbl-sound">Sound effects</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-sound" data-set="sound"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-music">Music</span><small id="desc-music">Soft water tones</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-music" aria-describedby="desc-music" data-set="music"><i></i></button></div>
+      <div class="srow" id="rowHaptics"><span class="srow-t"><span id="lbl-haptics">Vibration</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-haptics" data-set="haptics"><i></i></button></div>
+    </div>
+    <h3 class="sgh">Display</h3>
+    <div class="sgroup">
+      <div class="srow col"><span class="srow-t" id="lbl-theme">Theme</span><div class="segs" role="group" aria-labelledby="lbl-theme"><button data-set="theme" data-val="auto" aria-pressed="false">Auto</button><button data-set="theme" data-val="light" aria-pressed="false">Light</button><button data-set="theme" data-val="dark" aria-pressed="false">Dark</button></div></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-nums">Height numbers</span><small id="numsNote">1 is low, 9 is high</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-nums" aria-describedby="numsNote" data-set="nums"><i></i></button></div>
+      <div class="srow col"><span class="srow-t" id="lbl-anim">Water speed</span><div class="segs" role="group" aria-labelledby="lbl-anim"><button data-set="anim" data-val="normal" aria-pressed="false">Normal</button><button data-set="anim" data-val="fast" aria-pressed="false">Fast</button><button data-set="anim" data-val="off" aria-pressed="false">Instant</button></div></div>
+    </div>
+    <h3 class="sgh">Comfort</h3>
+    <div class="sgroup">
+      <div class="srow"><span class="srow-t"><span id="lbl-large">Larger text</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-large" data-set="large"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-contrast">High contrast</span><small id="desc-contrast">Bold outlines, striped water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-contrast" aria-describedby="desc-contrast" data-set="contrast"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, badge pop-ups or win chimes</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
+    </div>
+    <h3 class="sgh">Your data</h3>
+    <div class="sgroup">
+      <div class="srow"><span class="srow-t">Leaderboard name<small id="nameNote">Others see a nickname until you choose one</small></span><button class="sbtn" id="btnName" aria-describedby="nameNote">Choose</button></div>
+      <div class="srow"><span class="srow-t">Back up your progress<small>It lives on this device only</small></span><span class="sbtns"><button class="sbtn" id="menuExport">Back up</button><button class="sbtn" id="menuRestore">Restore</button></span></div>
+    </div>
+    <p class="mfoot">Runnel v1.1 by Spry</p>
+  </section>
 </dialog>
 
 <dialog id="dlgCollection">
@@ -281,7 +298,7 @@
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Leaderboard</h2>
   <div class="fmts lv" role="group" aria-label="Level">
-    <button class="dbtn" data-bd="t">Trail total</button><button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
+    <button class="dbtn" data-bd="t">Day total</button><button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
   </div>
   <div class="fmts" role="group" aria-label="Day"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button></div>
   <p class="small" id="boardInfo"></p>
@@ -293,11 +310,11 @@
 <dialog id="dlgName">
   <button class="close" data-close aria-label="Close">&times;</button>
   <h2>Your name</h2>
-  <p class="small">This is how you appear on leaderboards. No email or password: your account lives on this phone. Use Back up in the menu to move it to another phone.</p>
+  <p class="small">This is how you appear on leaderboards. No email or password: your account lives on this phone. Back up in Settings moves your progress to another phone.</p>
   <input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. River Fox" aria-label="Your name">
   <p class="small warn" id="nameErr"></p>
   <button class="cta" id="nameSave">Save name</button>
-  <button class="cta alt" id="nameAnon">Stay anonymous</button>
+  <button class="cta alt" id="nameAnon">Use a nickname instead</button>
 </dialog>
 
 <dialog id="dlgRush">
@@ -332,7 +349,7 @@
   </div>
   <h3>Or a picture</h3>
   <div class="tools">
-    <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>River type and stats</span></button>
+    <button class="seg small-seg" data-pc="safe" aria-pressed="true">Spoiler-free<span>Water shape and stats</span></button>
     <button class="seg small-seg" data-pc="full" aria-pressed="false">Full map<span>Shows the answer</span></button>
   </div>
   <div class="fmts" role="group" aria-label="Picture shape">
@@ -347,7 +364,7 @@
 
 <dialog id="dlgAtlas">
   <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>River atlas</h2>
+  <h2>Your month</h2>
   <div class="atlas-nav"><button class="chip" id="atlasPrev" aria-label="Previous month">&larr;</button><b id="atlasTitle"></b><button class="chip" id="atlasNext" aria-label="Next month">&rarr;</button></div>
   <div class="atlas-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
   <div class="atlas" id="atlasGrid"></div>
@@ -370,7 +387,7 @@
   <button class="cta" id="ioGo"></button>
 </dialog>
 
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 <div class="topop" id="topop" popover="manual" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
 <script src="core.js"></script>
 <script src="app.js"></script>

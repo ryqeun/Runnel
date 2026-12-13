@@ -1,6 +1,6 @@
 # Runnel: status and next steps (handoff, 2026-12-12)
 
-Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v39`.
+Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v40` (on branch `ui/menu-settings-polish`, not yet merged; `main` is v39).
 
 ## The game now
 - Drip (a water drop) sits on a fixed square. Tap squares to place stones, press **Pour** (or tap Drip). Water rolls to the lowest neighbour, splits on ties, crosses flat ground, never goes uphill. Goal: reach every campfire (put it out).
@@ -8,6 +8,14 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 - The guided intro ends with a second tiny map that shows water splitting on a tie.
 - Finishing a map (win or out of tries) opens the next. Leaderboard: most fires out, then fewest tries.
 - Share text: Wordle-style squares per try + solve time + 💡 if a hint was used.
+
+## Menu and settings (v1.1, branch ui/menu-settings-polish)
+- The header's right button is **Menu** (three lines). It opens a short list: Stats, Leaderboard, Collection, More to play, Settings, How to play. Stats and Settings open only when tapped (sub-screens in the same sheet, with a back arrow; Escape goes back).
+- Settings: 7 real switches (`role="switch"`) in three groups (Sound and touch, Display, Comfort) plus Auto/Light/Dark and Normal/Fast/Instant option buttons; leaderboard name and back up/restore under Your data. Every change applies at once.
+- Desktop side panels no longer show stats (countdown + today's best; Rush + practice).
+- Results: new badges show under the verdict; tries distribution moved to Stats. Win line varies by map and tries (`winLine`).
+- Leaderboard rows read "8 fires · 3 tries"; unnamed players show a stand-in like "Swift Otter" (`aliasFor` in the API, from the player id). Top ten badge needs 10+ players.
+- Toast is a popover at the top, so it shows above sheets and never covers bottom buttons.
 
 ## Map generation (core.js)
 - `GARDEN` config, `gardenFor`, `makeGarden`, `makeDaily`.

@@ -10,14 +10,14 @@ For how and why things were built, see `docs/PROCESS.md`. For status and next st
 | `404.html` | 0.6 KB | Not-found page. |
 | `README.md` | 2.4 KB | Project overview, rules and how it is built. |
 | `_headers` | 0.3 KB | Static response headers (caching). |
-| `app.js` | 155.3 KB | The game app: rendering, input, pouring, trail, results, sharing, stats, settings, sound, haptics, Rush, practice, tutorial, leaderboard UI. |
+| `app.js` | 156.2 KB | The game app: rendering, input, pouring, trail, results, sharing, stats, settings, sound, haptics, Rush, practice, tutorial, leaderboard UI. |
 | `core.js` | 28.9 KB | Shared engine (browser, server, tests, worker): water simulation, map generator, scoring, packing. |
-| `docs/HANDOFF.md` | 4.3 KB | Documentation. |
+| `docs/HANDOFF.md` | 5.3 KB | Documentation. |
 | `docs/PROCESS.md` | 18.2 KB | Documentation. |
-| `docs/REFERENCE.md` | 49.1 KB | Documentation. |
+| `docs/REFERENCE.md` | 49.8 KB | Documentation. |
 | `fonts/OFL-LICENSE.txt` | 4.3 KB | Licence for the Fredoka font (SIL Open Font License). |
 | `fonts/fredoka.woff2` | 29.0 KB | Self-hosted font file. |
-| `functions/api/[[path]].js` | 11.4 KB | Leaderboard API (D1): players, scores, tries, names, boards. |
+| `functions/api/[[path]].js` | 12.2 KB | Leaderboard API (D1): players, scores, tries, names, boards. |
 | `icons/apple-touch-icon.png` | 39.0 KB | App icon / logo image. |
 | `icons/icon-192.png` | 43.6 KB | App icon / logo image. |
 | `icons/icon-512.png` | 241.1 KB | App icon / logo image. |
@@ -26,13 +26,13 @@ For how and why things were built, see `docs/PROCESS.md`. For status and next st
 | `icons/logo-dark.png` | 27.7 KB | App icon / logo image. |
 | `icons/logo-light-48.png` | 5.7 KB | App icon / logo image. |
 | `icons/logo-light.png` | 27.2 KB | App icon / logo image. |
-| `index.html` | 21.8 KB | The whole page: header, board, controls, every dialog (markup only). |
+| `index.html` | 27.9 KB | The whole page: header, board, controls, every dialog (markup only). |
 | `manifest.webmanifest` | 0.8 KB | PWA manifest (name, icons, colours, standalone). |
 | `maps/2026-12.json` | 13.9 KB | Ready-made daily maps for one month. |
 | `og.png` | 206.8 KB | Social share preview image. |
-| `style.css` | 75.2 KB | All styles, themes (light/dark/high contrast), layouts for phone/tablet/landscape/desktop. |
+| `style.css` | 79.4 KB | All styles, themes (light/dark/high contrast), layouts for phone/tablet/landscape/desktop. |
 | `sw.js` | 1.9 KB | Service worker: offline cache, network-first with timeout. VERSION must be bumped every release. |
-| `tests/api.test.mjs` | 7.3 KB | API tests against the local dev server. |
+| `tests/api.test.mjs` | 7.4 KB | API tests against the local dev server. |
 | `tests/core.test.js` | 15.2 KB | Engine tests (node). |
 | `tools/build-maps.js` | 1.4 KB | Pre-builds daily maps into maps/YYYY-MM.json (run per month range). |
 | `tools/dev/devserver.mjs` | 1.8 KB | Local test tool (see PROCESS.md). |
@@ -84,7 +84,7 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | `button` | `btnTheme` | icon | [aria-label: Theme: automatic] |  |
 | `button` | `btnNums` | icon | 123 [aria-label: Height numbers on or off] |  |
 | `button` | `btnHelp` | icon | [aria-label: How to play: watch or try the tutorial again] |  |
-| `button` | `btnMenu` | icon | [aria-label: Stats and settings] |  |
+| `button` | `btnMenu` | icon | [aria-label: Menu] |  |
 
 ### aside #side
 
@@ -97,9 +97,6 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | Element | id | class | Text | Starts hidden |
 |---|---|---|---|---|
 | `b` | `sdCount` |  | --:--:-- |  |
-| `div` | `sdWeek` | sd-week | [aria-label: Your last 7 days] |  |
-| `b` | `sdStreak` |  | 0 |  |
-| `b` | `sdDays` |  | 0 |  |
 | `h3` | `sdTopTitle` |  | Today's best |  |
 | `ol` | `sdTop` | sd-top |  |  |
 | `button` | `sdAll` | linkbtn | See full leaderboard |  |
@@ -133,18 +130,13 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | `span` | `devDay` |  |  |  |
 | `b` | `sdRushBest` |  | none yet |  |
 | `button` | `sdRush` | cta | Play Rush |  |
-| `b` | `sdLv` |  | Lv 1 |  |
-| `span` | `sdLvName` |  |  |  |
-| `i` | `sdLvFill` |  |  |  |
-| `b` | `sdBadges` |  | 0 |  |
-| `button` | `sdCol` | linkbtn | Open collection |  |
+| `button` | `sdPractice` | cta alt | Play practice maps |  |
 | `div` | `doneReplay` | replay |  |  |
 | `p` | `doneRvText` | small rvtext |  |  |
 | `button` | `btnPerfect` | cta alt | See it on the map |  |
 | `summary` | `doneWaysSum` |  |  |  |
 | `p` | `doneOdds` | small |  |  |
 | `ol` | `doneWays` | waylist |  |  |
-| `div` | `doneSpread` |  |  |  |
 | `div` | `doneWeek` | week | [aria-label: Your last 7 days] |  |
 | `div` | `doneReward` | reward |  |  |
 | `p` | `doneVs` | vsres |  | yes |
@@ -154,6 +146,35 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | `button` | `btnChallenge` | cta alt | Challenge | yes |
 | `button` | `btnRush` | cta alt | Play Rush |  |
 | `button` | `btnMorePractice` | linkbtn | Or play practice maps |  |
+| `button` | `menuStats` | mrow |  |  |
+| `button` | `menuBoard` | mrow |  |  |
+| `button` | `menuCollection` | mrow |  |  |
+| `button` | `menuMore` | mrow |  |  |
+| `button` | `menuSettings` | mrow |  |  |
+| `button` | `menuHelp` | mrow |  |  |
+| `button` | `menuInstall` | mrow solo |  | yes |
+| `div` | `daysGrid` | grid4 |  |  |
+| `div` | `calGrid` | cal | [aria-label: Days you played in the last 4 weeks] |  |
+| `h3` | `statsTitle` |  | All maps |  |
+| `div` | `statsGrid` | grid4 |  |  |
+| `div` | `statsSpread` |  |  |  |
+| `button` | `menuRush` | mrow |  |  |
+| `button` | `menuPractice` | mrow |  |  |
+| `button` | `menuYesterday` | mrow |  |  |
+| `span` | `lbl-sound` | srow-t | Sound effects |  |
+| `span` | `lbl-music` | srow-t | Music Soft water tones |  |
+| `span` | `lbl-haptics` | srow-t | Vibration |  |
+| `small` | `hapticNote` |  |  | yes |
+| `span` | `lbl-theme` | srow-t | Theme |  |
+| `span` | `lbl-nums` | srow-t | Height numbers 1 is low, 9 is high |  |
+| `span` | `lbl-anim` | srow-t | Water speed |  |
+| `span` | `lbl-large` | srow-t | Larger text |  |
+| `span` | `lbl-contrast` | srow-t | High contrast Bold outlines, striped water |  |
+| `span` | `lbl-calm` | srow-t | Calm mode No confetti or chimes |  |
+| `small` | `nameNote` |  | Others see a nickname until you choose one |  |
+| `button` | `btnName` | sbtn | Choose |  |
+| `button` | `menuExport` | sbtn | Back up |  |
+| `button` | `menuRestore` | sbtn | Restore |  |
 
 ### footer #foot
 
@@ -232,6 +253,7 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | `div` | `doneScore` | big |  |  |
 | `p` | `doneSub` | rsub |  |  |
 | `p` | `doneVerdict` | verdict |  |  |
+| `div` | `doneBadges` | donebadges |  | yes |
 | `div` | `shareBlock` | shareblock |  |  |
 | `button` | `btnShare` | cta big | Share your result |  |
 | `p` | `countdown` | countdown |  |  |
@@ -239,30 +261,13 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | `span` | `doneLbText` |  |  |  |
 | `button` | `doneLbBtn` | chip | See today's leaderboard |  |
 
-### dialog #dlgMenu — "Your stats"
+### dialog #dlgMenu — "Menu"
 
 | Element | id | class | Text | Starts hidden |
 |---|---|---|---|---|
 | `dialog` | `dlgMenu` |  |  |  |
-| `span` | `streak` | pill |  | yes |
-| `button` | `lvlPill` | pill lvl | [aria-label: Your level and collection] |  |
-| `div` | `daysGrid` | grid4 |  |  |
-| `div` | `calGrid` | cal | [aria-label: Days you played in the last 4 weeks] |  |
-| `button` | `menuInstall` | cta alt | Add Runnel to your home screen | yes |
-| `button` | `menuBoard` | cta | Today's leaderboards |  |
-| `small` | `nameNote` |  | You appear as Anonymous |  |
-| `button` | `btnName` |  | Choose |  |
-| `button` | `menuCollection` | cta alt | Collection: badges, stones, water |  |
-| `h3` | `statsTitle` |  | Stats |  |
-| `div` | `statsGrid` | grid4 |  |  |
-| `div` | `statsSpread` |  |  |  |
-| `small` | `hapticNote` |  | Taps, stones and wins. Feel nothing? Some in-app browsers block it: open the game in Chro… |  |
-| `button` | `menuAtlas` | cta | Atlas | yes |
-| `button` | `menuYesterday` | cta alt | Yesterday's answer |  |
-| `button` | `menuRush` | cta alt | Play Rush (90 seconds) |  |
-| `button` | `menuPractice` | cta alt | Practice maps (unlimited, not scored) |  |
-| `button` | `menuExport` | cta alt | Back up |  |
-| `button` | `menuRestore` | cta alt | Restore |  |
+| `button` | `menuBack` | mback | [aria-label: Back to menu] | yes |
+| `h2` | `menuTitle` |  | Menu |  |
 
 ### dialog #dlgCollection — "Collection"
 
@@ -368,7 +373,7 @@ Grouped by the dialog or section it lives in. "Text" is the visible text or labe
 | `b` | `topopTitle` |  |  |  |
 | `small` | `topopText` |  |  |  |
 
-Total elements with an id: 205.
+Total elements with an id: 210.
 
 ## 3. Game configuration (app.js)
 
@@ -552,7 +557,7 @@ var CARDS = [
 | `vs:` | set, get |  |
 | `vsHide:` | get, set |  |
 | `waterSkin` | get | Chosen water colour. |
-| `xp` | get, set | Drops (XP) total (levels hidden from results). |
+| `xp` | set, get | Drops (XP) total (levels hidden from results). |
 
 Per-map day records and history keys:
 
@@ -607,162 +612,168 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | 239 | `paint(list, w, river, stones, shown, ghostStones, dirs)` |  |
 | 274 | `firstDay()` |  |
 | 276 | `render()` |  |
-| 382 | `hint(msg)` |  |
-| 402 | `bump(el)` |  |
-| 406 | `lensFor(i)` |  |
-| 418 | `tipFor(r)` | Friendly, spoiler-free coaching after each pour. |
-| 430 | `animate(river, done)` | ---------- animation ---------- |
-| 438 | `tick()` |  |
-| 456 | `stopAnim()` |  |
-| 457 | `finishAnim()` |  |
-| 471 | `splash(cell)` | ---------- Fun: splashes, Drip's mood ---------- |
-| 482 | `renderMood()` | Drip (the water drop at the start) smiles when your river wins and beams when it's perfect |
-| 492 | `startRush()` |  |
-| 509 | `rushMap()` |  |
-| 517 | `rushTick()` |  |
-| 526 | `rushScored(r)` |  |
-| 544 | `countUp(el, to)` |  |
-| 548 | `floatText(t, cls)` |  |
-| 552 | `stopRush()` |  |
-| 556 | `endRush()` |  |
-| 579 | `renderSide()` |  |
-| 598 | `loadSideBoard(lvl)` |  |
-| 608 | `tickSide()` |  |
-| 616 | `sizeBoard()` | Bigger maps (desktop) get bigger numbers and arrows |
-| 623 | `onCell(i)` | ---------- input ---------- |
-| 642 | `fogOn()` |  |
-| 643 | `fogSeed(str)` |  |
-| 644 | `revealed()` |  |
-| 663 | `paintFog()` |  |
-| 682 | `fogPct()` |  |
-| 684 | `paintPast()` | Earlier pours stay on the map as faint trails, with a numbered drop where each one started |
-| 697 | `isRock(i)` |  |
-| 699 | `pushStones()` |  |
-| 700 | `undoStones()` |  |
-| 701 | `resetStones()` |  |
-| 702 | `placeStone(i, from)` |  |
-| 709 | `pour(i)` |  |
-| 756 | `replay(n)` |  |
-| 771 | `iosHaptic(el)` | iPhone haptics: Safari has no vibrate(), but its native switch control taps the Taptic Engine. A hidden <label><input type=checkbox switch>… |
-| 783 | `iosHapticsOn(root)` |  |
-| 785 | `applyTheme()` |  |
+| 379 | `hint(msg)` |  |
+| 399 | `bump(el)` |  |
+| 403 | `lensFor(i)` |  |
+| 415 | `tipFor(r)` | Friendly, spoiler-free coaching after each pour. |
+| 427 | `animate(river, done)` | ---------- animation ---------- |
+| 435 | `tick()` |  |
+| 453 | `stopAnim()` |  |
+| 454 | `finishAnim()` |  |
+| 468 | `splash(cell)` | ---------- Fun: splashes, Drip's mood ---------- |
+| 479 | `renderMood()` | Drip (the water drop at the start) smiles when your river wins and beams when it's perfect |
+| 489 | `startRush()` |  |
+| 506 | `rushMap()` |  |
+| 514 | `rushTick()` |  |
+| 523 | `rushScored(r)` |  |
+| 541 | `countUp(el, to)` |  |
+| 545 | `floatText(t, cls)` |  |
+| 549 | `stopRush()` |  |
+| 553 | `endRush()` |  |
+| 576 | `winLine(n)` |  |
+| 587 | `renderSide()` |  |
+| 595 | `loadSideBoard(lvl)` |  |
+| 605 | `tickSide()` |  |
+| 613 | `sizeBoard()` | Bigger maps (desktop) get bigger numbers and arrows |
+| 620 | `onCell(i)` | ---------- input ---------- |
+| 639 | `fogOn()` |  |
+| 640 | `fogSeed(str)` |  |
+| 641 | `revealed()` |  |
+| 660 | `paintFog()` |  |
+| 679 | `fogPct()` |  |
+| 681 | `paintPast()` | Earlier pours stay on the map as faint trails, with a numbered drop where each one started |
+| 694 | `isRock(i)` |  |
+| 696 | `pushStones()` |  |
+| 697 | `undoStones()` |  |
+| 698 | `resetStones()` |  |
+| 699 | `placeStone(i, from)` |  |
+| 706 | `pour(i)` |  |
+| 753 | `replay(n)` |  |
+| 768 | `iosHaptic(el)` | iPhone haptics: Safari has no vibrate(), but its native switch control taps the Taptic Engine. A hidden <label><input type=checkbox switch>… |
+| 780 | `iosHapticsOn(root)` |  |
+| 782 | `applyTheme()` |  |
+| 797 | `setTheme(v)` |  |
 | 800 | `cycleTheme()` |  |
-| 805 | `buzz(ms)` | phones can't feel pulses under ~20 ms, so taps get 25+ ms |
-| 812 | `tone(freq, start, dur, vol, soft)` |  |
-| 825 | `audioCtx()` | Sound effects: ZzFX micro synth by Frank Force (MIT, github.com/KilledByAPixel/ZzFX), sharing our one AudioContext. |
-| 844 | `sfx(name)` |  |
-| 848 | `drip(k, n)` |  |
-| 849 | `chime(quiet)` |  |
-| 850 | `thock()` |  |
-| 852 | `applySettings()` |  |
-| 870 | `setSetting(k, v)` |  |
-| 873 | `playedDays()` | Days played across all levels: the friendly streak (any finished or attempted map counts). |
-| 879 | `dayStep(k, n)` |  |
-| 880 | `lifeStats()` |  |
-| 888 | `stats()` |  |
-| 903 | `renderFoot()` |  |
-| 921 | `cellAt(x, y)` |  |
-| 926 | `canEdit()` |  |
-| 953 | `endDrag(commit)` |  |
-| 973 | `openYesterday()` |  |
-| 987 | `toast(msg)` |  |
-| 994 | `openDlg(id)` | ---------- dialogs ---------- |
-| 1006 | `closeDlg(d)` |  |
-| 1007 | `syncDlg()` |  |
-| 1011 | `openDone()` |  |
-| 1067 | `viewMap(d)` | Look at another map of today's trail (behind the results, or from the trail sheet) |
-| 1079 | `wayThumb(x)` |  |
-| 1087 | `showBestWays(b, won)` |  |
-| 1105 | `markShared()` | Sharing is rewarded once a day (small, never pushy). |
-| 1116 | `manualCopy(text)` |  |
-| 1122 | `shareText(text)` |  |
-| 1131 | `shareChallenge()` |  |
-| 1134 | `clock(ms)` |  |
-| 1135 | `share()` |  |
-| 1155 | `triesSpread()` | Wordle-style record: how many tries each finished map took (1, 2, 3, 4, or out of tries). |
-| 1170 | `spreadHtml(mark)` |  |
-| 1178 | `renderDays()` |  |
-| 1192 | `openMenu()` |  |
-| 1212 | `openHelp()` |  |
-| 1245 | `emblem(key)` |  |
-| 1250 | `mountReplay(el, puz, pour)` | ---------- Flow Replay: play, pause and step through any river ---------- |
-| 1262 | `show()` |  |
-| 1269 | `stop()` |  |
-| 1270 | `play()` |  |
-| 1290 | `drawPostcard(full)` |  |
-| 1368 | `drawLogo(g, x, y, s, frame)` | The Runnel logo, drawn for pictures: tile frame, 3x3 map, river |
-| 1378 | `shaped(cv, fmt)` | Picture shapes: Post (4:5), Square (1:1) and Story (9:16), all built from the same card. |
-| 1391 | `vsLine()` |  |
-| 1392 | `openPostcard()` |  |
-| 1404 | `sharePostcard()` |  |
-| 1421 | `savePacked(k, d, m)` | Daily maps come ready-made from maps/YYYY-MM.json (the same files the leaderboard checks against). If that download fails, a background wor… |
-| 1426 | `savedMap(d, k)` | A map saved on this phone, unless it is an older Pro map for a day that now has the harder Pro map. |
-| 1430 | `missingMaps(k)` |  |
-| 1431 | `ensureMaps(k, done)` |  |
-| 1452 | `puzzleFor(k, d)` |  |
-| 1466 | `fingerprint(k, rec)` |  |
-| 1476 | `openAtlas(shift)` |  |
-| 1497 | `openDay(k)` |  |
-| 1508 | `exportCode()` | ---------- Export / restore progress (a copyable code) ---------- |
-| 1513 | `doExport()` |  |
-| 1520 | `doRestorePrompt()` |  |
-| 1526 | `ioGo()` |  |
-| 1553 | `bonusFor()` |  |
-| 1554 | `bonusForOld()` |  |
-| 1566 | `readChallenge()` |  |
-| 1576 | `vsScore()` |  |
-| 1577 | `renderVs()` |  |
-| 1582 | `challengeUrl()` |  |
-| 1588 | `acct()` |  |
-| 1589 | `api(path, body)` |  |
-| 1595 | `submitScore(r)` |  |
-| 1600 | `doneLeaderboard()` |  |
-| 1614 | `openBoard(d)` |  |
-| 1619 | `loadBoard()` |  |
-| 1643 | `esc(t)` |  |
-| 1644 | `renderName()` |  |
-| 1645 | `saveName(name)` |  |
-| 1657 | `setDiff(d, announce)` | ---------- Difficulty ---------- |
-| 1668 | `useHint()` | ---------- Hints (Beginner): first the best place to pour, then a helpful stone ---------- |
-| 1690 | `renderKeepHint()` |  |
-| 1695 | `levelOf(xp)` |  |
-| 1747 | `noteDna(k)` |  |
-| 1748 | `checkBadges(ctx)` |  |
-| 1786 | `badgeName(id)` |  |
-| 1787 | `badgeToast()` |  |
-| 1788 | `badgeToastOld(id)` |  |
-| 1790 | `afterPops(cb)` |  |
-| 1791 | `clearPops()` |  |
-| 1792 | `topPop(title, text, icon)` |  |
-| 1797 | `nextPop()` |  |
-| 1806 | `awardDay()` |  |
-| 1824 | `unlocksBetween(l0, l1)` |  |
-| 1829 | `trailReward(k)` |  |
-| 1839 | `markRewardsSeen(k)` |  |
-| 1840 | `showReward()` |  |
-| 1860 | `confetti(gold)` |  |
-| 1886 | `applyCosmetics()` |  |
-| 1891 | `unlocked(u)` |  |
-| 1895 | `levelBox()` |  |
-| 1901 | `openCollection()` |  |
-| 1925 | `startMusic()` |  |
-| 1935 | `stopMusic()` |  |
-| 1951 | `learnPanel(id)` |  |
-| 1963 | `miniBoard(el, stones, river, arrows, animate, opt)` | Draws a tiny map; with animate, the stone drops in first, then the water rolls square by square, then it loops. |
-| 2010 | `showCard()` |  |
-| 2020 | `openLearn()` |  |
-| 2037 | `learnMap(M)` |  |
-| 2043 | `startTry()` |  |
-| 2050 | `learnShow(river, shown)` |  |
-| 2063 | `learnTap(i)` |  |
-| 2253 | `checkNewDay()` |  |
-| 2261 | `armMidnight()` |  |
-| 2267 | `hushAudio()` | Leaving the app (other tab, home screen, lock screen) silences everything at once; coming back restores music if it was on. |
-| 2268 | `wakeAudio()` |  |
-| 2317 | `startApp()` |  |
-| 2321 | `showSplash()` | Start screen for returning players: today at a glance and one big button |
-| 2348 | `hideSplash(then)` |  |
-| 2354 | `cascade()` | The map's squares arrive in a quick wave |
+| 801 | `buzz(ms)` | phones can't feel pulses under ~20 ms, so taps get 25+ ms |
+| 808 | `tone(freq, start, dur, vol, soft)` |  |
+| 821 | `audioCtx()` | Sound effects: ZzFX micro synth by Frank Force (MIT, github.com/KilledByAPixel/ZzFX), sharing our one AudioContext. |
+| 840 | `sfx(name)` |  |
+| 844 | `drip(k, n)` |  |
+| 845 | `chime(quiet)` |  |
+| 846 | `thock()` |  |
+| 848 | `applySettings()` |  |
+| 864 | `setSetting(k, v)` |  |
+| 867 | `playedDays()` | Days played across all levels: the friendly streak (any finished or attempted map counts). |
+| 873 | `dayStep(k, n)` |  |
+| 874 | `lifeStats()` |  |
+| 882 | `stats()` |  |
+| 897 | `renderFoot()` |  |
+| 915 | `cellAt(x, y)` |  |
+| 920 | `canEdit()` |  |
+| 947 | `endDrag(commit)` |  |
+| 967 | `openYesterday()` |  |
+| 981 | `toast(msg)` |  |
+| 993 | `openDlg(id)` | ---------- dialogs ---------- |
+| 1005 | `closeDlg(d)` |  |
+| 1006 | `syncDlg()` |  |
+| 1010 | `openDone()` |  |
+| 1065 | `viewMap(d)` | Look at another map of today's trail (behind the results, or from the trail sheet) |
+| 1077 | `wayThumb(x)` |  |
+| 1085 | `showBestWays(b, won)` |  |
+| 1103 | `markShared()` | Sharing is rewarded once a day (small, never pushy). |
+| 1114 | `manualCopy(text)` |  |
+| 1120 | `shareText(text)` |  |
+| 1129 | `shareChallenge()` |  |
+| 1132 | `clock(ms)` |  |
+| 1133 | `share()` |  |
+| 1153 | `triesSpread()` | Wordle-style record: how many tries each finished map took (1, 2, 3, 4, or out of tries). |
+| 1168 | `spreadHtml(mark)` |  |
+| 1176 | `renderDays()` |  |
+| 1192 | `menuPanel(name)` |  |
+| 1205 | `openMenu()` |  |
+| 1209 | `renderStats()` |  |
+| 1226 | `openHelp()` |  |
+| 1259 | `emblem(key)` |  |
+| 1264 | `mountReplay(el, puz, pour)` | ---------- Flow Replay: play, pause and step through any river ---------- |
+| 1276 | `show()` |  |
+| 1283 | `stop()` |  |
+| 1284 | `play()` |  |
+| 1304 | `drawPostcard(full)` |  |
+| 1382 | `drawLogo(g, x, y, s, frame)` | The Runnel logo, drawn for pictures: tile frame, 3x3 map, river |
+| 1392 | `shaped(cv, fmt)` | Picture shapes: Post (4:5), Square (1:1) and Story (9:16), all built from the same card. |
+| 1405 | `vsLine()` |  |
+| 1406 | `openPostcard()` |  |
+| 1418 | `sharePostcard()` |  |
+| 1435 | `savePacked(k, d, m)` | Daily maps come ready-made from maps/YYYY-MM.json (the same files the leaderboard checks against). If that download fails, a background wor… |
+| 1440 | `savedMap(d, k)` | A map saved on this phone, unless it is an older Pro map for a day that now has the harder Pro map. |
+| 1444 | `missingMaps(k)` |  |
+| 1445 | `ensureMaps(k, done)` |  |
+| 1466 | `puzzleFor(k, d)` |  |
+| 1480 | `fingerprint(k, rec)` |  |
+| 1490 | `openAtlas(shift)` |  |
+| 1511 | `openDay(k)` |  |
+| 1522 | `exportCode()` | ---------- Export / restore progress (a copyable code) ---------- |
+| 1527 | `doExport()` |  |
+| 1534 | `doRestorePrompt()` |  |
+| 1540 | `ioGo()` |  |
+| 1567 | `bonusFor()` |  |
+| 1568 | `bonusForOld()` |  |
+| 1580 | `readChallenge()` |  |
+| 1590 | `vsScore()` |  |
+| 1591 | `renderVs()` |  |
+| 1596 | `challengeUrl()` |  |
+| 1602 | `acct()` |  |
+| 1603 | `api(path, body)` |  |
+| 1609 | `submitScore(r)` |  |
+| 1614 | `doneLeaderboard()` |  |
+| 1628 | `openBoard(d)` |  |
+| 1633 | `loadBoard()` |  |
+| 1658 | `lbName(r)` | Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. |
+| 1659 | `lbScore(r)` |  |
+| 1662 | `esc(t)` |  |
+| 1663 | `renderName()` |  |
+| 1664 | `saveName(name)` |  |
+| 1676 | `setDiff(d, announce)` | ---------- Difficulty ---------- |
+| 1687 | `useHint()` | ---------- Hints (Beginner): first the best place to pour, then a helpful stone ---------- |
+| 1709 | `renderKeepHint()` |  |
+| 1714 | `levelOf(xp)` |  |
+| 1766 | `noteDna(k)` |  |
+| 1767 | `checkBadges(ctx)` |  |
+| 1805 | `badgeName(id)` |  |
+| 1806 | `badgeToast()` |  |
+| 1807 | `badgeToastOld(id)` |  |
+| 1809 | `afterPops(cb)` |  |
+| 1810 | `clearPops()` |  |
+| 1811 | `topPop(title, text, icon)` |  |
+| 1816 | `nextPop()` |  |
+| 1825 | `awardDay()` |  |
+| 1843 | `unlocksBetween(l0, l1)` |  |
+| 1848 | `trailReward(k)` |  |
+| 1858 | `markRewardsSeen(k)` |  |
+| 1859 | `showReward()` |  |
+| 1882 | `confetti(gold)` |  |
+| 1908 | `applyCosmetics()` |  |
+| 1913 | `unlocked(u)` |  |
+| 1917 | `levelBox()` |  |
+| 1923 | `openCollection()` |  |
+| 1947 | `startMusic()` |  |
+| 1957 | `stopMusic()` |  |
+| 1973 | `learnPanel(id)` |  |
+| 1985 | `miniBoard(el, stones, river, arrows, animate, opt)` | Draws a tiny map; with animate, the stone drops in first, then the water rolls square by square, then it loops. |
+| 2032 | `showCard()` |  |
+| 2042 | `openLearn()` |  |
+| 2059 | `learnMap(M)` |  |
+| 2065 | `startTry()` |  |
+| 2072 | `learnShow(river, shown)` |  |
+| 2085 | `learnTap(i)` |  |
+| 2279 | `checkNewDay()` |  |
+| 2287 | `armMidnight()` |  |
+| 2293 | `hushAudio()` | Leaving the app (other tab, home screen, lock screen) silences everything at once; coming back restores music if it was on. |
+| 2294 | `wakeAudio()` |  |
+| 2344 | `startApp()` |  |
+| 2348 | `showSplash()` | Start screen for returning players: today at a glance and one big button |
+| 2375 | `hideSplash(then)` |  |
+| 2381 | `cascade()` | The map's squares arrive in a quick wave |
 
 ### core.js
 
@@ -809,8 +820,8 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 
 | Line | Function | Note (comment above it) |
 |---|---|---|
-| 27 | `cleanName(raw)` |  |
-| 74 | `dateOk(date)` |  |
+| 35 | `cleanName(raw)` |  |
+| 82 | `dateOk(date)` |  |
 
 ## 6. What each control does (event listeners in app.js)
 
@@ -832,7 +843,6 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | `helpLearn` | click | `function () { closeDlg($('dlgHelp')); openLearn(); });` |
 | `chips` | click | `function (e) {` |
 | `menuYesterday` | click | `openYesterday);` |
-| `menuAtlas` | click | `function () { openAtlas(0); });` |
 | `atlasPrev` | click | `function () { openAtlas(-1); });` |
 | `atlasNext` | click | `function () { openAtlas(1); });` |
 | `atlasGrid` | click | `function (e) { var b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });` |
@@ -842,6 +852,9 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | `ioGo` | click | `ioGo);` |
 | `btnHelp` | click | `function () { if (store.get('seenHelp', false)) openHelp(); else openLearn(); });` |
 | `btnMenu` | click | `openMenu);` |
+| `menuBack` | click | `function () { menuPanel('home'); });` |
+| `dlgMenu` | cancel | `function (e) { if ($('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); menuPanel('home'); …` |
+| `menuHelp` | click | `function () { closeDlg($('dlgMenu')); if (store.get('seenHelp', false)) openHelp(); else openLearn(…` |
 | `btnShare` | click | `function () { if (Date.now() - (window.__doneAt \|\| 0) > 600) share(); }); // ignore a tap that on…` |
 | `btnPicture` | click | `openPostcard);` |
 | `btnChallenge` | click | `shareChallenge);` |
@@ -852,7 +865,7 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | `rushBack` | click | `function () { closeDlg($('dlgRush')); });` |
 | `rushShare` | click | `function () {` |
 | `sdAll` | click | `function () { openBoard(diff); });` |
-| `sdCol` | click | `openCollection);` |
+| `sdPractice` | click | `function () { loadPractice(); });` |
 | `menuBoard` | click | `function () { openBoard(diff); });` |
 | `doneLbBtn` | click | `function () { openBoard('t'); });` |
 | `btnName` | click | `function () { var a = acct(); $('nameInput').value = (a && a.name) \|\| ''; $('nameErr').textConten…` |
@@ -873,7 +886,6 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | `menuPractice` | click | `function () { closeDlg($('dlgMenu')); loadPractice(); });` |
 | `btnDiff` | click | `function () {` |
 | `nextBox` | click | `function (e) {` |
-| `lvlPill` | click | `openCollection);` |
 | `menuCollection` | click | `function () { closeDlg($('dlgMenu')); openCollection(); });` |
 | `board` | keydown | `function (e) {` |
 | `dlgCollection` | click | `function (e) {` |
@@ -938,10 +950,10 @@ var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was bu
 - `(prefers-color-scheme: dark)` (7×)
 - `(max-width: 600px)` (1×)
 - `(max-width: 360px)` (3×)
-- `(prefers-reduced-motion: reduce)` (13×)
+- `(prefers-reduced-motion: reduce)` (14×)
 - `phone sheet: repeat the animation here so it wins over the default */
 @media (max-width: 600px)` (1×)
-- `(max-width: 380px)` (1×)
+- `(max-width: 380px)` (2×)
 - `(max-width: 420px)` (2×)
 - `(max-width: 345px)` (1×)
 - `(max-width: 340px)` (2×)
@@ -955,6 +967,7 @@ var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was bu
 - `(orientation: landscape) and (max-height: 540px)` (3×)
 - `(orientation: portrait)` (1×)
 - `(orientation: portrait) and (min-width: 700px)` (1×)
+- `(hover: hover)` (1×)
 
 ### Animations (@keyframes)
 
@@ -990,7 +1003,7 @@ const TRIES = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' };
 
 ```js
 // Offline cache. Bump VERSION on every release so players get the new files.
-const VERSION = 'runnel-v39';
+const VERSION = 'runnel-v40';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
 const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png', 'icons/logo-dark.png', 'icons/logo-light-48.png', 'icons/logo-dark-48.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
   e.waitUntil(caches.open(VERSION).then(async c => {
@@ -1052,9 +1065,9 @@ const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png',
 
 ## 12. Size of the code
 
-- `index.html`: 379 lines
-- `style.css`: 1029 lines
-- `app.js`: 2402 lines
+- `index.html`: 402 lines
+- `style.css`: 1084 lines
+- `app.js`: 2429 lines
 - `core.js`: 531 lines
-- `functions/api/[[path]].js`: 203 lines
+- `functions/api/[[path]].js`: 211 lines
 - `sw.js`: 42 lines

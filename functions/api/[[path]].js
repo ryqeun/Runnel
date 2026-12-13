@@ -16,6 +16,14 @@ const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', '
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
 });
+// Players who haven't chosen a name get a friendly stand-in made from their id (same every day, reveals nothing).
+const ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
+const ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
+export function aliasFor(uid) {
+  let h = 2166136261;
+  for (const c of String(uid)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
+}
 const bad = (msg, status = 400) => json({ ok: false, error: msg }, status);
 
 async function sha(text) {
@@ -143,7 +151,7 @@ async function getBoard(env, url) {
   }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, me: r.uid === uid, count: r.count, tries: r.tries, pour: r.pour, stones: JSON.parse(r.stones) }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: r.pour, stones: JSON.parse(r.stones) }))
   });
 }
 
@@ -164,7 +172,7 @@ async function getTotal(db, date, uid) {
   if (mine) me = { rank: all.filter(x => better(x, mine)).length + 1, count: mine.c, tries: mine.n, below: all.filter(x => better(mine, x)).length };
   return json({
     ok: true, date, diff: 't', total: all.length, me,
-    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
+    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
   });
 }
 
