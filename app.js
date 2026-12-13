@@ -18,7 +18,7 @@
     },
     set: function (k, v) {
       try { localStorage.setItem('runnel:v1:' + k, JSON.stringify(v)); }
-      catch (e) { if (!store.warned) { store.warned = true; setTimeout(function () { var t = document.getElementById('toast'); if (t) { t.textContent = 'This browser is not saving progress (private mode or full storage).'; t.classList.add('on'); } }, 500); } }
+      catch (e) { if (!store.warned) { store.warned = true; setTimeout(function () { if (typeof toast === 'function') toast('This browser is not saving progress (private mode or full storage).'); }, 500); } }
     }
   };
 
@@ -186,6 +186,7 @@
     toast(size === 5 ? 'Practice map: small and gentle. Nothing is scored.' : 'Practice map: full size. Nothing is scored.');
   }
   function startBoard() {
+    stoneHist = [];   // undo never reaches back into another map
     startMapClock();
     if (!practice && P.heights.feat) store.set('seenRocks:' + diff, store.get('seenRocks:' + diff, 0) + (store.get('seenRocksDay:' + diff, '') === key ? 0 : 1)), store.set('seenRocksDay:' + diff, key);
     stopAnim();
@@ -220,6 +221,7 @@
     x.pours = x.pours.filter(function (p) { return p && typeof p === 'object' && typeof p.p === 'number'; })
       .map(function (p) { if (!Array.isArray(p.s)) p.s = []; p.c = +p.c || 0; return p; });
     if (!Array.isArray(x.stones)) x.stones = [];
+    ['hints', 'ms', 'acc'].forEach(function (f) { if (f in x) x[f] = Math.max(0, +x[f] || 0); });   // damaged counters read as 0, never NaN
     if (P && k === key && d === diff) {   // the map is loaded: trust nothing the map itself can check
       x.stones = x.stones.filter(function (i, n, a) { return Number.isInteger(i) && canHoldStone(i) && a.indexOf(i) === n; });
       x.pours.forEach(function (p) { p.s = p.s.filter(function (i) { return Number.isInteger(i) && canHoldStone(i); }); p.c = runPour(p.p, p.s).count; });
@@ -728,7 +730,7 @@
   function isRock(i) { var f = P.heights.feat; return !!(f && f.rock && f.rock.indexOf(i) >= 0); }
   var stoneHist = [];
   function pushStones() { stoneHist.push(day.stones.slice()); if (stoneHist.length > 30) stoneHist.shift(); }
-  function undoStones() { if (!stoneHist.length || !canEdit()) return; day.stones = stoneHist.pop(); view = null; clearSel(); save(); render(); thock(); }
+  function undoStones() { if (!stoneHist.length || !canEdit()) return; day.stones = stoneHist.pop().filter(function (i, n, a) { return canHoldStone(i) && a.indexOf(i) === n; }).slice(0, stoneMax()); view = null; clearSel(); save(); render(); thock(); }
   function resetStones() { if (!day.stones.length || !canEdit()) return; pushStones(); day.stones = []; view = null; clearSel(); save(); render(); thock(); }
   function placeStone(i, from) {
     pushStones();

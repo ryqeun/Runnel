@@ -41,10 +41,14 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 | 6 | stopped (usage limit) | stopped |
 | A (Dec 14, jsdom only) | 63 | 57 (UI/a11y 61) |
 | B (Dec 14, jsdom only) | 68 | 67 (UI/a11y 64) |
+| C (Dec 14, jsdom only) | 67 | 68 (UI/a11y 66) |
+| D (Dec 14, jsdom only) | 60 | 71 (UI/a11y 65) |
 
 Full history, verbatim tester prompts and all measurements: `docs/PROCESS.md`. Every element/setting/key/function: `docs/REFERENCE.md`.
 
-Rounds A and B ran with a jsdom harness (/home/claude/harness), because a real browser download was blocked in this sandbox; testers could not see pixels, animation or touch. Round B's bugs were fixed after scoring and not re-scored.
+Rounds A and B ran with a jsdom harness (/home/claude/harness), because a real browser download was blocked in this sandbox; testers could not see pixels, animation or touch. Rounds C and D used fresh testers each time. Scores stalled in the mid 60s, so work stopped there.
+
+Still open from round D (not fixed): water path contrast on mid heights (under 3:1), focus not moved after the start screen, no "See the answer" button on the board after a loss, Yesterday building Pro on the main thread, the countdown wrapping to 23:59 with results open at midnight, a tap on Drip pours at once, the "water skips wet squares" rule isn't taught, and the CSS override layers / dead features. A tester also found Beginner's live arrows give the answer away.
 
 Goal is 95+. AI testers solve every map on the first try, which caps "fun and challenge" near 58. Real human testers would give a truer read on difficulty.
 
