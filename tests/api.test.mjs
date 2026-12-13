@@ -100,6 +100,12 @@ await t('trail rules: Map 2 opens only once Map 1 is cleared, and each map has l
   // out of tries on Map 1 ends the trail: Map 2 stays locked
   assert.strictEqual((await call('POST', '/api/score', { uid: l.uid, token: l.token, diff: 'i', date: today, stones: PI.stones }))[0], 409);
 });
+await t('board: other players\u2019 answers stay hidden until you finish the map', async () => {
+  const [, anon] = await call('GET', `/api/board?diff=b&date=${today}`);
+  assert.ok(anon.top.length && anon.top.every(x => x.stones === null && x.pour === null));
+  const [, done] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // a cleared Map 1
+  assert.ok(done.top.some(x => Array.isArray(x.stones)));
+});
 await t('board: fewer tries ranks higher', async () => {
   const [, slow] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
   await call('POST', '/api/score', { uid: slow.uid, token: slow.token, diff: 'b', date: today, stones: P.stones });

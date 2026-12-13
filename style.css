@@ -1088,3 +1088,27 @@ html, body { overflow-x: clip; }   /* nothing scrolls sideways */
 @media (prefers-reduced-motion: reduce) { .cta.big { animation: none; } }
 #dlgDone > .cta.donebtns { width: 100%; margin-top: 12px; }
 html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5px; } html.large .cta { font-size: 21px; }
+
+/* ===== v45: easier to see for everyone (fresh-tester round A) ===== */
+/* Flow arrows and pool rings: solid enough to read at a glance on every height */
+.cell .fu { border-bottom-color: rgba(58, 26, 18, .85); }
+.cell .fd { border-top-color: rgba(58, 26, 18, .85); }
+.cell .fl { border-right-color: rgba(58, 26, 18, .85); }
+.cell .fr { border-left-color: rgba(58, 26, 18, .85); }
+.cell.darkh .fu { border-bottom-color: #FFF4E6; } .cell.darkh .fd { border-top-color: #FFF4E6; }
+.cell.darkh .fl { border-right-color: #FFF4E6; } .cell.darkh .fr { border-left-color: #FFF4E6; }
+.cell .pool { border-color: rgba(58, 26, 18, .8); } .cell.darkh .pool { border-color: #FFF4E6; }
+/* The water stream gets a cream edge so it stands out on green as well as on sand */
+.cell .w, .cell .b { box-shadow: 0 0 0 2px #FFF4E6; }
+/* Focus and selection: a two-tone ring that shows on light and dark squares */
+.board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); }
+.cell.sel, .cell.fog.sel { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); }
+.rsub { color: var(--ink); }
+/* The hint line keeps its height, so the board doesn't jump when the text changes */
+.hint { min-height: 66px; }
+/* Trail dots: shape as well as colour (square = out of tries, diamond = every fire out) */
+.trail i.lost { border-radius: 2px; }
+.trail i.perf, .trail i.won { border-radius: 2px; transform: rotate(45deg) scale(.85); }
+.bestlbl { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.ico { width: 1em; height: 1em; vertical-align: -0.12em; display: inline-block; }
+.sp-trail i .ico { width: 22px; height: 22px; }

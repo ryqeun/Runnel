@@ -86,7 +86,7 @@
   function mapInfo(d, k) {
     k = k || key;
     var st = store.get(dk(k, d), null), h = store.get(hk(d), {})[k];
-    var tries = st ? st.pours.length : 0, best = h ? h.b : -1, par = h ? h.p : 0;
+    var tries = st && Array.isArray(st.pours) ? st.pours.length : 0, best = h ? h.b : -1, par = h ? h.p : 0;
     var won = !!h && best >= winNeed(par), perf = !!h && best >= par;
     return { tries: tries, best: best, par: par, won: won, perfect: perf, closed: !!(st && (st.closed || tries >= DIFF[d].pours)) || perf, hints: st ? st.hints || 0 : 0 };
   }
@@ -157,7 +157,7 @@
     if (!mapOpen(diff, key)) diff = trailState(key).at;
     P = puzzleFor(key); missNote = 0;
     W = P.w;
-    day = store.get(dk(key), { pours: [], stones: [] }); dayOf = { k: key, d: diff };
+    day = readDay(key, diff); dayOf = { k: key, d: diff };
     hintCells = [];
     startBoard();
     if (isDone() && !day.reward) awardDay();
@@ -203,6 +203,26 @@
     }
   }
 
+  /* A saved day that got damaged (old version, full storage, hand-edited) is repaired, never trusted blindly,
+     so one bad record can't blank the board. */
+  function readDay(k, d) {
+    var x = store.get(dk(k, d), null);
+    if (!x || typeof x !== 'object') x = {};
+    if (!Array.isArray(x.pours)) x.pours = [];
+    x.pours = x.pours.filter(function (p) { return p && typeof p === 'object' && typeof p.p === 'number'; })
+      .map(function (p) { if (!Array.isArray(p.s)) p.s = []; p.c = +p.c || 0; return p; });
+    if (!Array.isArray(x.stones)) x.stones = [];
+    return x;
+  }
+  /* Small drawn icons instead of emoji, so they look the same on every phone and never read out as emoji names */
+  function ico(path, fill) { return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="' + path + '" fill="' + (fill || 'none') + '" stroke="currentColor" stroke-width="' + (fill ? 1.5 : 3) + '" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
+  var ICO = {
+    star: ico('M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z', 'currentColor'),
+    ok: ico('M5 12.5l4.5 4.5L19 7.5'),
+    no: ico('M6.5 6.5l11 11M17.5 6.5l-11 11'),
+    lock: ico('M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z'),
+    dash: ico('M7 12h10')
+  };
   /* ---------- board ---------- */
   var FIRE_ICON = '<svg class="ficon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg>';
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
@@ -222,7 +242,7 @@
       '<span class="fa fu"></span><span class="fa fd"></span><span class="fa fl"></span><span class="fa fr"></span><span class="pool"></span>' +
       (rock ? '<span class="rk" aria-hidden="true"></span>' : '') + (sink ? '<span class="sk" aria-hidden="true"></span>' : '') + '<span class="fg" aria-hidden="true"></span>' +
       (flower ? '<span class="flw" aria-hidden="true">' + FIRE_SVG + '</span>' : '') + (spring ? '<span class="drip" aria-hidden="true">' + DRIP_SVG + '</span>' : '');
-    b.dataset.label = 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + (spring ? ', Drip: the water starts here' : flower ? ', fire' : rock ? ', rock' : sink ? ', sinkhole, height ' + h : ', height ' + h);
+    b.dataset.label = 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + (spring ? ', Drip: the water starts here, height ' + h : flower ? ', fire, height ' + h : rock ? ', rock' : sink ? ', sinkhole, height ' + h : ', height ' + h);
     b.setAttribute('aria-label', b.dataset.label);
     return b;
   }
@@ -270,7 +290,7 @@
       if (c.dataset.label) {
         var st = c.classList.contains('stone') ? ', stone' : '';
         var way = d === 16 ? ', water stops here' : d ? ', flows ' + [[1, 'up'], [2, 'down'], [4, 'left'], [8, 'right']].filter(function (x) { return d & x[0]; }).map(function (x) { return x[1]; }).join(' and ') : '';   // arrows in words
-        var label = c.dataset.label + st + way + (wet ? ', water' : '') + (i === sel ? ', selected' : '');
+        var label = c.dataset.label + st + way + (wet ? ', water' : '') + (list === cells && hintCells.indexOf(i) >= 0 ? ', hint' : '') + (i === sel ? ', selected' : '');
         if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
       }
     }
@@ -284,7 +304,7 @@
     $('sdRush').textContent = rush ? 'Restart Rush' : 'Play Rush';
     var best = day.pours.length ? bestPour().c : 0;
     var need = winNeed(P.par);
-    var parTxt = parHtml(best);
+    var parTxt = (day.pours.length > 1 && best < P.par ? '<small class="bestlbl">Best</small> ' : '') + parHtml(best);   // the count is your best try, so say so
     if (!anim && !holdPar && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
     if (practice) $('diffName').textContent = practice.rush ? 'Rush' : 'Practice';
     else $('diffName').innerHTML = DIFF[diff].name + ' <span class="trail" aria-hidden="true">' + ORDER.map(function (d) {
@@ -328,7 +348,7 @@
     var lg = '<span class="li"><span class="lg hi"></span>sandy = high</span><span class="li"><span class="lg lo"></span>dark green = low</span>';
     if (arrowsShown) lg += '<span class="li"><span class="lg ar">&#9662;</span>arrow = where water goes</span><span class="li"><span class="lg pit"></span>circle = water pools and stops</span>';
     if (f.rock && f.rock.length) lg += '<span class="li"><span class="lg rkl"></span>rock = blocked</span>';
-    if (f.sink && f.sink.length) lg += '<span class="li"><span class="lg skl"></span>hole = water falls in and stops</span>';
+    if (f.sink && f.sink.length) lg += '<span class="li"><span class="lg skl"></span>sinkhole = water falls in and stops</span>';
     $('legend').innerHTML = lg;
     $('legend').hidden = (!newbie && !(((f.rock && f.rock.length) || (f.sink && f.sink.length)) && store.get('seenRocks:' + diff, 0) < 3)) || isDone();
     $('howLink').hidden = isDone() || perfect;
@@ -350,7 +370,7 @@
     var chips = '', b = bestPour(), nx = practice ? null : nextMap(), wonMap = !!b && b.c >= winNeed(P.par), next = '';
     if (!practice) {
       if (isDone()) {
-        next = nx && wonMap && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + ' \u279C</button>' : '<button class="cta big" id="chipResult">See today\u2019s results</button>';
+        next = nx && wonMap && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>' : '<button class="cta big" id="chipResult">See today\u2019s results</button>';
         if (!b || b.c < P.par) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
       }
     }
@@ -430,6 +450,7 @@
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     anim = { done: done, timer: 0, river: river };
     var count = 0, hintEl = $('hint');
+    hintEl.setAttribute('aria-live', 'off');   // screen readers hear the result, not every step of the water
     cells.forEach(function (c) { c.classList.remove('end'); });
     if (cells[river.pour]) cells[river.pour].classList.add('end');
     function tick() {
@@ -450,11 +471,11 @@
     }
     tick();
   }
-  function stopAnim() { if (anim) { clearTimeout(anim.timer); anim = null; } cells.forEach(function (c) { c.classList.remove('pop'); }); }
+  function stopAnim() { if (anim) { clearTimeout(anim.timer); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
   function finishAnim() {
     if (!anim) return;
     var cb = anim.done, river = anim.river;
-    stopAnim(); holdPar = false; $('hint').classList.remove('count'); render();
+    stopAnim(); holdPar = false; $('hint').classList.remove('count'); $('hint').setAttribute('aria-live', 'polite'); render();
     var last = river.steps[river.steps.length - 1] || [];
     last.forEach(function (i) { cells[i].classList.add('end'); splash(cells[i]); });
     if (cb && river.count >= P.par && !practice) {
@@ -866,7 +887,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function playedDays() {
     var set = {};
     ['', ':b', ':p'].forEach(function (sfx) { Object.keys(store.get('hist' + sfx, {})).forEach(function (k) { set[k] = (set[k] || 0) | 1; }); });
-    ['', ':b', ':p'].forEach(function (sfx) { var hh = store.get('hist' + sfx, {}); Object.keys(hh).forEach(function (k) { if (hh[k].b >= hh[k].p) set[k] = 3; }); });
+    var won = {};   // gold only when every fire is out on all three levels that day
+    ['', ':b', ':p'].forEach(function (sfx) { var hh = store.get('hist' + sfx, {}); Object.keys(hh).forEach(function (k) { if (hh[k].b >= hh[k].p) won[k] = (won[k] || 0) + 1; }); });
+    Object.keys(won).forEach(function (k) { if (won[k] >= 3) set[k] = 3; });
     return set;
   }
   function dayStep(k, n) { var d = new Date(Date.parse(k + 'T12:00:00')); d.setDate(d.getDate() + n); return R.dateKeyLocal(d); }
@@ -1030,19 +1053,20 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var m = mapInfo(d, k), open = mapOpen(d, k), g = m.perfect ? (m.tries === 1 ? 'S' : m.tries === 2 ? 'A' : 'B') : m.closed ? 'D' : '';
       if (m.tries) tot += m.best; if (m.perfect) { won++; perf++; }
       tiles += '<button class="tmap' + (d === diff ? ' on' : '') + (open && m.tries ? '' : ' off') + '" data-mapv="' + d + '"' + (m.tries ? '' : ' disabled') + '>' +
-        '<span class="tg g' + (g || 'x') + '">' + (m.perfect ? (m.tries === 1 ? '\u2B50' : '\u2714') : m.closed ? '\u2716' : open ? '\u2013' : '\uD83D\uDD12') + '</span>' +
+        '<span class="tg g' + (g || 'x') + '">' + (m.perfect ? (m.tries === 1 ? ICO.star : ICO.ok) : m.closed ? ICO.no : open ? ICO.dash : ICO.lock) + '</span>' +
         '<b>' + DIFF[d].name + '</b><small>' + (m.perfect ? (m.tries === 1 ? 'first try' : 'in ' + m.tries + ' tries') + ((store.get(dk(k, d), {}).ms) ? ' \u00B7 ' + clock(store.get(dk(k, d), {}).ms) : '') : m.tries ? m.best + ' of ' + m.par + ' fires' : open ? 'not played' : 'locked') + '</small></button>';
     });
     $('doneMaps').innerHTML = tiles;
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'That\u2019s it for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
-    $('doneSub').textContent = won + ' of 3 maps done \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
+    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
     var stuck = ts.state === 'over' ? mapInfo(ts.at, k) : null;
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries puts you higher on the leaderboard.') :
-      stuck ? 'Out of tries on ' + DIFF[ts.at].name + (nextMapOf(ts.at) ? ', so ' + DIFF[nextMapOf(ts.at)].name + ' stays locked today' : '') + '. Press ' + DIFF[ts.at].name + ' above to see the answer. New maps at midnight.' :
+      stuck ? 'Out of tries on ' + DIFF[ts.at].name + (nextMapOf(ts.at) ? ', so ' + DIFF[nextMapOf(ts.at)].name + ' stays locked today' : '') + '. The answer is below. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
+    var fold = document.querySelector('#dlgDone details.more'); if (fold && ts.state === 'over') fold.open = true;   // after a loss the answer is the first thing you want
     showReward();
     var b = bestPour(); if (b) showBestWays(b, b.c >= P.par);
     $('doneMaps').onclick = function (e) {
@@ -1083,7 +1107,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     pauseMapClock();
     diff = d; settings.nums = numsPref(); applySettings();
     P = puzzleFor(key); W = P.w; missNote = 0;
-    day = store.get(dk(key), { pours: [], stones: [] }); dayOf = { k: key, d: diff };
+    day = readDay(key, diff); dayOf = { k: key, d: diff };
     hintCells = []; perfectSol = null;
     startBoard();
   }
@@ -1161,7 +1185,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE9' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
       return (sq || '\u2796') + ' ' + DIFF[d].name + (rec.ms ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');
     });
-    var text = 'Runnel #' + P.number + ' \uD83D\uDD25 ' + tot + '/' + all + ' fires\n' + lines.join('\n') + '\n' + SHARE_URL;
+    var text = 'Runnel #' + R.puzzleNumber(key) + ' \uD83D\uDD25 ' + tot + '/' + all + ' fires\n' + lines.join('\n') + '\n' + SHARE_URL;
     text = text.replace(SHARE_URL, HOWTO + '\n' + SHARE_LINK);
     shareText(text);
   }
@@ -1245,7 +1269,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var demoTimer = 0;
   function openHelp() {
     var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
-    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Win a level, or use up its tries, to open the next. Fewer tries puts you higher on the leaderboard.';
+    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Put out every fire on a level to open the next one. Fewer tries puts you higher on the leaderboard.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -1781,7 +1805,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { id: 'day1', name: 'Day one', d: 'Finish a daily map' },
     { id: 'stream', name: 'Getting warm', d: 'Put out at least half the fires on a map' },
     { id: 'river', name: 'Fire fighter', d: 'Put out every fire on a map' },
-    { id: 'delta', name: 'Steady hand', d: 'Finish a map in 2 tries or fewer' },
+    { id: 'delta', name: 'Steady hand', d: 'Put out every fire on a map in 2 tries or fewer' },
     { id: 'delta3', name: 'Fire chief', d: 'Put out every fire on 3 maps (unlocks the gold stone)' },
     { id: 'firsttry', name: 'First try', d: 'Put out every fire on your first try' },
     { id: 'streak3', name: 'Three days flowing', d: 'A 3-day streak' },
@@ -1817,13 +1841,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function checkBadges(ctx) {
     var have = store.get('badges', {}), got = [];
     var today = Object.keys(have).filter(function (id) { return have[id] === key; }).length;
-    var want = [], give = function (id) { if (!have[id] && want.indexOf(id) < 0) want.push(id); };   // at most 3 a day, so each one means something
+    var want = [], give = function (id) { if (!have[id] && want.indexOf(id) < 0) want.push(id); };
     var dnaN = Object.keys(store.get('dna', {})).length;
     if (ctx.pour && (ctx.pour.squares || 0) >= 30) give('long30');
     if (ctx.pour && P.heights.feat && P.heights.feat.sink && P.heights.feat.sink.some(function (k) { return ctx.pour.wet[k]; })) give('sinkpro');
     if (ctx.done) {
       var b = bestPour().c, f = b / P.par, st = stats();
-      store.get('badgeQ', []).forEach(function (id) { if (!(id === 'stream' && have.river)) give(id); });
       give('first'); give('day1');
       if (day.pours.length && day.pours[0].c >= P.par) give('firsttry');
       if (dnaN >= 3) give('dna3');
@@ -1853,8 +1876,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var PRI = ['river', 'prodelta', 'delta', 'win1', 'pro', 'all3', 'firsttry', 'nohint', 'rocks', 'delta3', 'streak7', 'streak3', 'first', 'day1'];
     var rank = function (id) { var i = PRI.indexOf(id); return i < 0 ? PRI.length : i; };
     want.sort(function (x, y) { return rank(x) - rank(y); });
-    want.forEach(function (id) { if (today < 3) { have[id] = key; got.push(id); today++; } });
-    if (ctx.done) store.set('badgeQ', want.filter(function (id) { return !have[id]; }));   // earned but over today's 3: they come next time
+    want.forEach(function (id) { have[id] = key; got.push(id); });   // a badge arrives the moment it's earned, never a day late
+    if (ctx.done) store.set('badgeQ', []);
     if (got.length) store.set('badges', have);
     return got;
   }
@@ -1920,10 +1943,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var badgesHtml = rw.badges.slice(0, 3).map(function (id) { var bd = badgeName(id); return '<span class="bchip" title="' + esc(bd.d) + '">\u2605 ' + bd.name + '</span>'; }).join('') +
       (rw.badges.length > 3 ? '<span class="bchip more">+' + (rw.badges.length - 3) + ' more in Collection</span>' : '');
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
-    var bw = (store.get('badgeQ', []) || []).length;
     nbEl.hidden = !badgesHtml;
-    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' +
-      (bw ? '<p class="small">More badges are waiting for your next day of play.</p>' : '') : '';
+    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : rw.badges.length + ' new badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
     var stk = lifeStats().streak;
     el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>\u00B7 Level ' + (z.lv + 1) + ', ' + z.name + ' (' + z.into + '/' + z.need + ' to the next)' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : stk === 1 ? ' \u00B7 Day 1 of your streak' : '') + '</small></div>' +
       '<div class="lvlbar" aria-hidden="true"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
@@ -2022,7 +2043,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { t: 'Arrows show the way', say: 'Every square has an arrow showing where water rolls next. Stones don\u2019t change the arrows: you work out where the water turns. Read the numbers: it always goes to the lowest free square.', stones: [], river: false, arrows: true },
     { t: 'A stone turns the water', say: 'Water can\u2019t go through a stone. Put a stone on its path and it must find another way down. Now it reaches both fires!', stones: [1], river: true, arrows: false, count: true },
     { t: 'Equal squares split the water', say: 'If two squares next to the water are equally low, the water goes both ways at once. Water also rolls across flat ground (2 to 2), but never uphill.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
-    { t: 'Put out every fire', say: 'That\u2019s the whole game: place your stones, press Pour, and get water to every fire. 3 maps a day, 3 or 4 tries each.', stones: [1], river: true, arrows: false, big: true },
+    { t: 'Put out every fire', say: 'That\u2019s the whole game: place your stones, press Pour, and get water to every fire. 3 levels a day: clear one to open the next.', stones: [1], river: true, arrows: false, big: true },
     { t: 'Rocks and holes', say: 'Later maps add grey rocks (water can\u2019t go there) and holes (water falls in and stops).', stones: [], river: true, arrows: false, feat: { rock: [1], sink: [10] } }
   ];
   var cardN = 0;
@@ -2245,7 +2266,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('btnPicture').addEventListener('click', openPostcard);
   $('btnChallenge').addEventListener('click', shareChallenge);
   $('shText').addEventListener('click', share);
-  $('shChallenge').addEventListener('click', shareChallenge);
   $('shLink').addEventListener('click', function () { shareText('Runnel: a new water puzzle every day. ' + HOWTO + ' ' + SHARE_LINK); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
@@ -2315,8 +2335,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var m = mapInfo(d, k), op = document.querySelector('.diffopt[data-diff="' + d + '"]'), open = mapOpen(d, k);
       op.disabled = !open; op.classList.toggle('locked', !open); op.classList.toggle('current', !practice && d === diff);
       var proNote = d === 'p' && key && key < R.PRO_FROM ? ' \u00B7 ' + proSoon() : '';
-      $('tstat-' + d).textContent = (!open ? 'Locked: win or use up the tries on ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name :
-        m.perfect ? '\u2714 Done in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
+      $('tstat-' + d).textContent = (!open ? (mapInfo(ORDER[ORDER.indexOf(d) - 1], k).closed ? 'Locked today: out of tries on ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name : 'Locked: put out every fire on ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first') :
+        m.perfect ? 'Done in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
         m.tries ? 'In progress: ' + (DIFF[d].pours - m.tries) + ' of ' + DIFF[d].pours + ' tries left' : blurb(d)) + (open && !m.tries ? '' : proNote);   // the Pro date shows on every Pro row until then
     });
     $('diffBlurb').textContent = practice ? 'You are on a practice map. Press a map to go back to today\u2019s levels.' : '';
@@ -2337,10 +2357,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('dialog').forEach(function (d) {
     d.addEventListener('click', function (e) { if (e.target === d) closeDlg(d); });
   });
+  var refreshSplash = function () {};   // set once the start screen exists
   function checkNewDay() {
     if (!practice && !devOffset && todayKey() !== key) {
       ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
-      ensureMaps(todayKey(), loadDaily);
+      ensureMaps(todayKey(), function () { loadDaily(); if (splashOn) refreshSplash(); });   // a start screen left open overnight shows the new day
       toast('A new map is here.');
     }
   }
@@ -2413,10 +2434,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('spDate').textContent = 'No. ' + R.puzzleNumber(k) + ' \u00B7 ' + days[d.getDay()];
     var yest = dayStep(k, -1), streak = L.streak;
     $('spHello').textContent = (hr < 5 ? 'Up late?' : hr < 12 ? 'Good morning!' : hr < 18 ? 'Good afternoon!' : 'Good evening!') +
-      (streak >= 2 ? ' ' + streak + ' days in a row.' : L.total && !L.set[k] && !L.set[yest] ? ' Welcome back!' : '');
+      (L.total && !L.set[k] && !L.set[yest] ? ' Welcome back!' : '');   // the streak line lives under the levels, once
     $('spTrail').innerHTML = ORDER.map(function (dd) {
       var m = mapInfo(dd, k), c = m.perfect ? 'perf' : m.won && m.closed ? 'won' : m.closed ? 'lost' : !mapOpen(dd, k) ? 'lock' : 'open';
-      return '<span class="' + c + '"><i>' + (m.perfect ? '\u2605' : m.won && m.closed ? '\u2714' : m.closed ? '\u2715' : '') + '</i>' + DIFF[dd].name + '</span>';
+      return '<span class="' + c + '"><i>' + (m.perfect ? ICO.star : m.won && m.closed ? ICO.ok : m.closed ? ICO.no : !mapOpen(dd, k) ? ICO.lock : '') + '</i>' + DIFF[dd].name + '</span>';
     }).join('');
     var cur = mapInfo(ts.at, k), left = DIFF[ts.at].pours - cur.tries;
     if (ts.state === 'playing') {
@@ -2434,6 +2455,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var mn = document.querySelector('main.app'); if (mn) mn.inert = true;      // keyboard focus stays on the start screen
     setTimeout(function () { try { $('spPlay').focus({ preventScroll: true }); } catch (e) {} }, 50);
   }
+  refreshSplash = showSplash;
   function hideSplash(then) {
     var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing');
     var mn = document.querySelector('main.app'); if (mn) mn.inert = false;

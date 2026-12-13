@@ -148,9 +148,15 @@ async function getBoard(env, url) {
       me = { rank: ahead + 1, count: mine.count, tries: mine.tries, below };
     }
   }
+  // Other players' stones are the answer, so they are only sent once you have finished this map (or the day is long past).
+  let reveal = Date.parse(date + 'T00:00:00Z') < Date.now() - 2 * 864e5;
+  if (!reveal && me) {
+    const map = await loadMap(env, { url: url.href }, date, diff);
+    reveal = me.tries >= ({ b: 4, i: 4, p: 3 })[diff] || !!(map && me.count >= map.par);
+  }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: r.pour, stones: JSON.parse(r.stones) }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: reveal ? r.pour : null, stones: reveal ? JSON.parse(r.stones) : null }))
   });
 }
 
