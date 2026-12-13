@@ -101,17 +101,16 @@ async function postScore(env, request, body) {
   const count = R.wateredCount(R.simulate(map.heights, map.w, map.w, pour, stones), map.flowers);
 
   let player = await auth(db, body.uid, body.token), fresh = null;
-  if (!player && PREV[diff]) return bad('Finish the earlier map first.', 409);
+  if (!player && PREV[diff]) return bad('Clear the earlier map first.', 409);
   if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
   const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
   if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
   if (PREV[diff]) {
     const prevMap = await loadMap(env, request, date, PREV[diff]);
-    // the earlier map must be finished: every fire out, or all its tries used
+    // the earlier map must be cleared: every fire out (running out of tries ends the trail there)
     const prev = await db.prepare('SELECT count FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
-    const prevTries = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
-    const done = prev && prevMap && (prev.count >= prevMap.par || (prevTries && prevTries.n >= TRIES[PREV[diff]]));
-    if (!done) return bad('Finish the earlier map first.', 409);
+    const done = prev && prevMap && prev.count >= prevMap.par;
+    if (!done) return bad('Clear the earlier map first.', 409);
   }
   // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
   const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? RETURNING n')

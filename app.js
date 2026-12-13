@@ -80,8 +80,8 @@
     loadDaily(); renderDev();
   }
 
-  /* The daily trail: Beginner, Intermediate, Pro. Win a map to unlock the next.
-     A map closes when it's perfect, when its tries run out, or when you move on after a win. */
+  /* The daily trail: Beginner, Intermediate, Pro. Put out every fire on a map to unlock the next.
+     Running out of tries ends today's trail on that map (like a lost Wordle). */
   var ORDER = ['b', 'i', 'p'];
   function mapInfo(d, k) {
     k = k || key;
@@ -90,16 +90,17 @@
     var won = !!h && best >= winNeed(par), perf = !!h && best >= par;
     return { tries: tries, best: best, par: par, won: won, perfect: perf, closed: !!(st && (st.closed || tries >= DIFF[d].pours)) || perf, hints: st ? st.hints || 0 : 0 };
   }
-  function mapOpen(d, k) { var i = ORDER.indexOf(d); if (i <= 0) return true; return mapInfo(ORDER[i - 1], k).closed; }   // finished (won or out of tries) opens the next
+  function mapOpen(d, k) { var i = ORDER.indexOf(d); if (i <= 0) return true; return mapInfo(ORDER[i - 1], k).won; }   // only a win opens the next level
   function trailState(k) {
     for (var i = 0; i < ORDER.length; i++) {
       var m = mapInfo(ORDER[i], k);
       if (!m.closed) return { state: 'playing', at: ORDER[i] };
+      if (!m.won) return { state: 'over', at: ORDER[i] };   // out of tries: the later levels stay locked today
     }
-    for (i = 0; i < ORDER.length; i++) if (!mapInfo(ORDER[i], k).won) return { state: 'over', at: ORDER[i] };
     return { state: 'cleared', at: 'p' };
   }
-  function nextMap() { var i = ORDER.indexOf(diff); return i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null; }
+  function nextMapOf(d) { var i = ORDER.indexOf(d); return i >= 0 && i < ORDER.length - 1 ? ORDER[i + 1] : null; }
+  function nextMap() { return nextMapOf(diff); }
   function moveOn() {
     var nx = nextMap();
     if (!isDone()) { day.closed = true; save(); }
@@ -348,7 +349,7 @@
     var chips = '', b = bestPour(), nx = practice ? null : nextMap(), wonMap = !!b && b.c >= winNeed(P.par), next = '';
     if (!practice) {
       if (isDone()) {
-        next = nx && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + ' \u279C</button>' : '<button class="cta big" id="chipResult">See today\u2019s results</button>';
+        next = nx && wonMap && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + ' \u279C</button>' : '<button class="cta big" id="chipResult">See today\u2019s results</button>';
         if (!b || b.c < P.par) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
       }
     }
@@ -742,7 +743,7 @@
       if (!practice) submitScore(r);
       if (isDone()) {
         var ts = trailState(key);
-        if (ts.state === 'playing' && nextMap()) hint(day.won ? '' : 'Out of tries. ' + DIFF[nextMap()].name + ' is next.');
+        if (ts.state === 'playing' && nextMap()) hint('');
         else setTimeout(function () { afterPops(openDone); }, 1400);
       }
       else hint(tipFor(r));
@@ -1032,7 +1033,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('doneSub').textContent = won + ' of 3 maps done \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
     var stuck = ts.state === 'over' ? mapInfo(ts.at, k) : null;
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries puts you higher on the leaderboard.') :
-      stuck ? 'Out of tries on ' + DIFF[ts.at].name + '. Press it above to see the answer. New maps at midnight.' :
+      stuck ? 'Out of tries on ' + DIFF[ts.at].name + (nextMapOf(ts.at) ? ', so ' + DIFF[nextMapOf(ts.at)].name + ' stays locked today' : '') + '. Press ' + DIFF[ts.at].name + ' above to see the answer. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
     showReward();
@@ -1697,7 +1698,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* ---------- Difficulty ---------- */
   function setDiff(d, announce) {
     if (!DIFF[d]) return;
-    if (!mapOpen(d, todayKey())) { toast('Finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first.'); return; }
+    if (!mapOpen(d, todayKey())) { toast('Put out every fire on ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' to unlock ' + DIFF[d].name + '.'); return; }
     diff = d; store.set('diff', d);
     settings.nums = numsPref(); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });

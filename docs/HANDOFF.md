@@ -1,12 +1,12 @@
 # Runnel: status and next steps (handoff, 2026-12-12)
 
-Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v40` (on branch `ui/menu-settings-polish`, not yet merged; `main` is v39).
+Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v44`.
 
 ## The game now
 - Drip (a water drop) sits on a fixed square. Tap squares to place stones, press **Pour** (or tap Drip). Water rolls to the lowest neighbour, splits on ties, crosses flat ground, never goes uphill. Goal: reach every campfire (put it out).
 - Daily trail, shown to players as Beginner, Intermediate and Pro (internally `b`, `i`, `p`): Beginner (5×5, 1 stone, 2 fires, 4 tries, arrows shown), Intermediate (7×7 + rocks, 2 stones, 3 fires, 4 tries, no arrows), Pro (8×8 + rocks + holes, 3 stones, 4 fires, 3 tries, no arrows; 2 stones and 3 fires before 2026-12-15).
 - The guided intro ends with a second tiny map that shows water splitting on a tie.
-- Finishing a map (win or out of tries) opens the next. Leaderboard: most fires out, then fewest tries.
+- Clearing a map (every fire out) opens the next. Out of tries ends today's trail there; later levels stay locked until tomorrow (client `mapOpen`/`trailState`, server `PREV` check). Leaderboard: most fires out, then fewest tries.
 - Share text: Wordle-style squares per try + solve time + 💡 if a hint was used.
 
 ## Menu and settings (v1.1, branch ui/menu-settings-polish)

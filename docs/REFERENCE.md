@@ -588,7 +588,7 @@ var settings = { sound: store.get('sound', true), haptics: store.get('haptics', 
 | 60 | `renderDev()` |  |
 | 66 | `devAction(a)` |  |
 | 86 | `mapInfo(d, k)` |  |
-| 93 | `mapOpen(d, k)` | finished (won or out of tries) opens the next |
+| 93 | `mapOpen(d, k)` | only a win opens the next level |
 | 94 | `trailState(k)` |  |
 | 102 | `nextMap()` |  |
 | 103 | `moveOn()` |  |
