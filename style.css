@@ -1117,6 +1117,7 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 :root[data-theme="dark"] { --line: #8A6A5E; }
 .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C; }
 .cell.sel, .cell.fog.sel { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623; }
+.board .cell.sel:focus-visible, .board .cell.fog.sel:focus-visible { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623, inset 0 0 0 9px #fff; }   /* a focused pick keeps its pick style, plus a white focus ring */
 .cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold); }
 /* ---- Round C: one "selected" colour and readable numbers everywhere ---- */
 .icon[aria-pressed="true"], .seg[aria-pressed="true"], .dbtn[aria-pressed="true"], .segs button[aria-pressed="true"] { background: var(--water-deep); color: #fff; }
