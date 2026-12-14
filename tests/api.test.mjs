@@ -132,8 +132,18 @@ await t('board: your rank uses fewest tries too, and bad JSON is a 400', async (
   const [, quick] = await call('POST', '/api/score', { diff: 'b', date: today, stones: P.stones });
   const [, r] = await call('GET', `/api/board?diff=b&date=${today}&uid=${quick.uid}`);
   const listed = r.top.find(x => x.me);
+  assert.ok(listed, 'the player shows in the top list');
   assert.strictEqual(r.me.rank, listed.rank);
   const res = await onRequest({ env: { DB, ASSETS }, request: new Request('http://x/api/score', { method: 'POST', body: '{oops' }) });
   assert.strictEqual(res.status, 400);
+  assert.strictEqual((await res.json()).error, 'Bad JSON.');
+});
+await t('score: a counted try whose score was never saved is saved on resend, without another try', async () => {
+  const [, g] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
+  sql.prepare('DELETE FROM gscores WHERE date = ? AND diff = ? AND uid = ?').run(today, 'b', g.uid);   // as if the score write failed
+  const [s, r] = await call('POST', '/api/score', { uid: g.uid, token: g.token, diff: 'b', date: today, stones: [], t: 1 });
+  assert.strictEqual(s, 200); assert.ok(!r.repeat);
+  const [, bb] = await call('GET', `/api/board?diff=b&date=${today}&uid=${g.uid}`);
+  assert.strictEqual(bb.me.tries, 1); assert.ok(bb.me.count >= 0);
 });
 console.log(pass, 'api tests passed');

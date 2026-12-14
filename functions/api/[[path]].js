@@ -106,8 +106,14 @@ async function postScore(env, request, body) {
   const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
   // A resent try (the phone never got our answer) is already counted: answer again without using another try.
   const t = Number.isInteger(body.t) && body.t > 0 ? body.t : 0;
-  if (t && used && used.n >= t) return json({ ok: true, repeat: true });   // saves nothing new, so a made-up resend can't dodge the try limit
-  if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
+  let resend = false;
+  if (t && used && used.n >= t) {
+    // the try is counted; answer again, unless its score never got saved (then save it now, still without using a try)
+    const saved = await db.prepare('SELECT 1 AS x FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+    if (saved) return json({ ok: true, repeat: true });
+    resend = true;
+  }
+  if (!resend && used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
   if (PREV[diff]) {
     const prevMap = await loadMap(env, request, date, PREV[diff]);
     // the earlier map must be finished: every fire out, or all its tries used (a lost map still opens the next)
@@ -117,13 +123,15 @@ async function postScore(env, request, body) {
     if (!done) return bad('Clear the earlier map first.', 409);
   }
   // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
-  // with a try number, count it only if that try isn't counted yet, so two copies sent at once use one try
-  const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? AND (? = 0 OR n < ?) RETURNING n')
-    .bind(date, diff, player.uid, TRIES[diff], t, t).first();
-  if (!took) {
-    const now = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
-    if (t && now && now.n >= t && now.n <= TRIES[diff]) return json({ ok: true, repeat: true });
-    return bad('No tries left on this map today.', 409);
+  if (!resend) {
+    // with a try number, count it only if that try isn't counted yet, so two copies sent at once use one try
+    const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? AND (? = 0 OR n < ?) RETURNING n')
+      .bind(date, diff, player.uid, TRIES[diff], t, t).first();
+    if (!took) {
+      const now = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+      if (t && now && now.n >= t && now.n <= TRIES[diff]) return json({ ok: true, repeat: true });
+      return bad('No tries left on this map today.', 409);
+    }
   }
   await db.prepare(
     'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
@@ -214,7 +222,7 @@ export async function onRequest(context) {
       const text = await request.text();
       if (text.length > 2000) return bad('Too large.', 413);
       let body;
-      try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad request.'); }
+      try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'name') return await postName(env, body);

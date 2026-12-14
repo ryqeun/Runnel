@@ -1286,7 +1286,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var demoTimer = 0;
   function openHelp() {
     var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
-    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Finish a level to open the next one. Fewer tries puts you higher on the leaderboard.';
+    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Win a level or use up its tries to open the next one. Fewer tries puts you higher on the leaderboard.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -1675,7 +1675,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function submitScore(r) {
     var box = store.get('outbox', []);
     box.push({ diff: diff, date: key, stones: r.stones.slice(), t: day.pours.length });   // t = which try this is, so a resend never counts twice
-    store.set('outbox', box.slice(-30));
+    store.set('outbox', box.slice(-100));   // a whole week of tries fits
     flushScores();
   }
   function flushScores() {
@@ -1686,7 +1686,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones, t: x.t }).then(function (j) {
       flushing = false;
       if (j && j.ok && j.uid) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
-      if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []); b.shift(); store.set('outbox', b); flushScores(); }   // sent, or refused for good (a 4xx)
+      if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []), sx = JSON.stringify(x), at = -1; for (var q = 0; q < b.length; q++) if (JSON.stringify(b[q]) === sx) { at = q; break; } if (at >= 0) b.splice(at, 1); store.set('outbox', b); flushScores(); }   // remove the score this request sent (another tab may have sent it already)   // sent, or refused for good (a 4xx)
       else retryFlush();   // a server hiccup: keep the score and try again later
     }, function () { flushing = false; retryFlush(); });
   }
