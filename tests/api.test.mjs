@@ -69,7 +69,7 @@ await t('board: best first, names or anonymous, your rank, only better scores re
   assert.strictEqual(s, 200); assert.strictEqual(r.total, 2);
   assert.strictEqual(r.top[0].name, 'River Fox'); assert.strictEqual(r.top[0].count, P.par); assert.ok(r.top[0].me);
   assert.strictEqual(r.top[1].name, null);
-  assert.strictEqual(r.top[0].alias, null); assert.match(r.top[1].alias, /^[A-Z][a-z]+ [A-Z][a-z]+$/); // unnamed players get a stand-in name
+  assert.strictEqual(r.top[0].alias, null); assert.match(r.top[1].alias, /^[A-Z][a-z]+ [A-Z][a-z]+ [1-9][0-9]$/); // unnamed players get a stand-in name
   assert.deepStrictEqual(r.me, { rank: 1, count: P.par, tries: 1, below: 1 });
   const [, other] = await call('GET', `/api/board?diff=p&date=${today}`); assert.strictEqual(other.total, 0); // each level has its own board
 });
@@ -110,8 +110,11 @@ await t('trail rules: Map 2 opens once Map 1 is finished (won or out of tries), 
 await t('board: other players\u2019 answers stay hidden until you finish the map', async () => {
   const [, anon] = await call('GET', `/api/board?diff=b&date=${today}`);
   assert.ok(anon.top.length && anon.top.every(x => x.stones === null && x.pour === null));
-  const [, done] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // a cleared Map 1
-  assert.ok(done.top.some(x => !x.me && Array.isArray(x.stones)), 'another player\u2019s answer shows once you finish');
+  const [, fresh] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // finished, but a brand-new account
+  assert.ok(fresh.top.every(x => x.me || x.stones === null), 'a throwaway account can\u2019t burn tries to peek');
+  for (const d of ['2026-01-01', '2026-01-02', '2026-01-03']) sql.prepare('INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, 1, 0, ?, 0)').run(d, 'b', a.uid, '[]');
+  const [, done] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // finished, and has played on 3 earlier days
+  assert.ok(done.top.some(x => !x.me && Array.isArray(x.stones)), 'another player\u2019s answer shows once a real player finishes');
 });
 await t('score: two copies of one try sent at once use one try', async () => {
   const [, f] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
@@ -221,5 +224,31 @@ await t('Cloudflare’s own counter turns a flood away before the database', asy
   // if the counter itself fails, the game still works
   const broken = { async limit() { throw new Error('down'); } };
   assert.strictEqual((await onRequest({ env: { DB, ASSETS, RL: broken }, request: new Request(`https://x/api/board?diff=b&date=${today}`) })).status, 200);
+});
+await t('a move code works once, expires, and never carries the secret key', async () => {
+  const uid = 'feedfacecafe0001', token = 'f'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Mover' }))[0], 200);
+  const [s1, tk] = await call('POST', '/api/transfer', { uid, token });
+  assert.strictEqual(s1, 200); assert.match(tk.code, /^[0-9a-f]{24}$/); assert.ok(!JSON.stringify(tk).includes(token));
+  assert.strictEqual((await call('POST', '/api/transfer', { uid, token: '0'.repeat(32) }))[0], 401);   // a wrong key can't make one
+  const next = 'a'.repeat(32), [s2, cl] = await call('POST', '/api/claim', { code: tk.code, next });
+  assert.strictEqual(s2, 200); assert.strictEqual(cl.uid, uid); assert.strictEqual(cl.name, 'Mover'); assert.ok(!cl.token);
+  assert.strictEqual((await call('POST', '/api/claim', { code: tk.code, next }))[0], 200);           // the same phone retrying after a lost reply
+  assert.strictEqual((await call('POST', '/api/claim', { code: tk.code, next: 'b'.repeat(32) }))[0], 410);   // anyone else: once only
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Mover' }))[0], 401);       // the old phone's key stops working
+  const [, t2] = await call('POST', '/api/transfer', { uid, token: next });
+  sql.prepare('UPDATE transfers SET exp = 1').run();
+  assert.strictEqual((await call('POST', '/api/claim', { code: t2.code, next: 'c'.repeat(32) }))[0], 410);   // expired
+  assert.strictEqual((await call('POST', '/api/claim', { code: 'zz', next }))[0], 400);
+});
+await t('rotating a key retires every older copy of it', async () => {
+  const uid = 'feedfacecafe0002', token = 'e'.repeat(32);
+  await call('POST', '/api/name', { uid, token, name: 'Rotor' });
+  const nx = 'd'.repeat(32), [s] = await call('POST', '/api/rotate', { uid, token, next: nx });
+  assert.strictEqual(s, 200);
+  assert.strictEqual((await call('POST', '/api/rotate', { uid, token, next: nx }))[0], 200);         // retry after a lost reply
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Rotor' }))[0], 401);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token: nx, name: 'Rotor' }))[0], 200);
+  assert.deepStrictEqual((await call('POST', '/api/rotate', { uid: 'feedfacecafe0003', token }))[1].fresh, true);   // unknown phone: nothing to rotate
 });
 console.log(pass, 'api tests passed');

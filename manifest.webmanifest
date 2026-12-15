@@ -1,22 +1,24 @@
 {
   "name": "Runnel",
   "short_name": "Runnel",
-  "description": "A daily river puzzle. Two stones, three pours, the longest river wins.",
+  "description": "A daily water puzzle. Place stones so the water rolls downhill to every fire. 3 new maps every day.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FFF4E6",
-  "theme_color": "#6B1E2E",
+  "background_color": "#731D27",
+  "theme_color": "#FFF4E6",
   "icons": [
     {
-      "src": "icons/icon-192.png",
+      "src": "icons/icon-any-192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "icons/icon-512.png",
+      "src": "icons/icon-any-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icons/icon-maskable-512.png",
@@ -27,8 +29,7 @@
   ],
   "categories": [
     "games",
-    "puzzle",
-    "education"
+    "puzzle"
   ],
   "shortcuts": [
     {
