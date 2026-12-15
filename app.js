@@ -1345,7 +1345,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     r.pour = pour.p;
     var n = r.steps.length, k = n, timer = 0;
     var dna = R.riverShape(r, w, w);
-    el.innerHTML = '<div class="mini rp-board" style="grid-template-columns:repeat(' + w + ',1fr)"></div>' +
+    el.innerHTML = '<div class="mini rp-board" aria-hidden="true" style="grid-template-columns:repeat(' + w + ',1fr)"></div>' +
       '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
       '<button data-rp="play" class="rp-play" aria-label="Play">&#9654;</button><button data-rp="fwd" aria-label="Step forward">&rsaquo;</button>' +
       '<span class="rp-step" aria-live="polite"></span></div>' +
@@ -1889,8 +1889,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (day.pours.length && day.pours[0].c >= P.par) give('firsttry');
       if (dnaN >= 3) give('dna3');
       if (dnaN >= 6) give('dna6');
+      if (f >= 0.5) give('stream');                         // half the fires: also earned on the way to every fire
       if (b >= P.par) give('river');
-      else if (f >= 0.5 && !have.river) give('stream');   // no "half the fires" after the "every fire" badge
       if (b >= P.par && day.pours.length <= 2) give('delta');
       var deltas = 0; ['b', 'i', 'p'].forEach(function (d) { var h = store.get(hk(d), {}); Object.keys(h).forEach(function (k) { if (h[k].b >= h[k].p) deltas++; }); });
       if (deltas >= 3) give('delta3');
