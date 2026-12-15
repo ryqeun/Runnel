@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 63;
+  var BUILD = 64;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -412,7 +412,7 @@
       $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
     renderFoot();
-    $('trayBox').hidden = !practice && isDone();
+    $('trayBox').hidden = (!practice && isDone()) || !!(practice && !practice.rush && practice.won);
     var free = isDone() ? 0 : stoneMax() - day.stones.length, tray = '';
     for (var t = 0; t < free; t++) tray += '<button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '" aria-label="Stone: drag it onto the map, or press it and then press a square"></button>';
     tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && !isDone() ? '' : ' disabled') + '>Undo</button>' +
@@ -500,6 +500,11 @@
     if (!t) {
       var sm = stoneMax(), placed = day.stones.length;
       if (perfect) t = 'This is how every fire gets put out. ' + tapWord() + ' the map to go back.';
+      else if (practice && !practice.rush && practice.won) {   // a won practice map stays won: no "press Pour" nudges
+        var pw = '<span class="winline"><b>All fires out!</b><small>Practice win ' + store.get('practiceWins', 0) + '. Your next map is ready.</small></span>';
+        if ($('hint').innerHTML !== pw) $('hint').innerHTML = pw;
+        return;
+      }
       else if (isDone() && bestPour() && bestPour().c >= P.par) {
         var wl = '<span class="winline"><b>All fires out!</b><small>' + winLine(day.pours.length) + '</small></span>';
         if ($('hint').innerHTML !== wl) $('hint').innerHTML = wl;
@@ -507,7 +512,7 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows here: water takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Water rolls downhill. Put a stone in its way so it reaches every fire, then Pour.');
+      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows here: water takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Read the numbers: water rolls to the lowest square next to it. Put a stone in its way so it reaches every fire, then Pour.');
       else if (placed < sm) t = 'Pour to see where the water goes' + (practice ? '' : ' (uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'All stones are down. Press Pour!';
     }
@@ -541,7 +546,12 @@
     if (r.stones.length && R.wateredCount(r, P.flowers) < R.wateredCount(before, P.flowers)) return 'That made it worse: with no stones the water reaches more fires. Try another square.';
     if (gained && r.stones.length < stoneMax()) return 'Closer! That stone helped. You still have ' + (stoneMax() - r.stones.length === 1 ? 'another stone' : (stoneMax() - r.stones.length) + ' stones') + ' to use.';
     if (gained) return 'Closer! That turned the water. Now find where it goes wrong next.';
-    if (dryNear.length) return 'The water still misses ' + (dryNear.length === 1 ? 'a fire' : dryNear.length + ' fires') + '. Watch where it turns away.';
+    if (dryNear.length) {   // name the missed fire, so the player knows where to look
+      var f0 = dryNear[0], fx = f0 % W, fy = f0 / W | 0, third = function (v) { return v < W / 3 ? 0 : v < 2 * W / 3 ? 1 : 2; };
+      var where = (['top', 'middle', 'bottom'][third(fy)] + ' ' + ['left', '', 'right'][third(fx)]).trim().replace('middle ', '').replace(/^middle$/, 'middle');
+      var nearWet = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var nx = fx + d[0], ny = fy + d[1]; return nx >= 0 && ny >= 0 && nx < W && ny < W && r.wet[ny * W + nx]; });
+      return 'The fire at the ' + where + ' is still burning' + (dryNear.length > 1 ? ' (and ' + (dryNear.length - 1) + ' more)' : '') + '. ' + (nearWet ? 'The water passed right next to it: find the square that turns it away.' : 'Follow the water back and find where it turns the other way.');
+    }
     return 'Try moving a stone.';
   }
 
@@ -900,7 +910,8 @@
       if (!practice && isDone()) {
         var ts = trailState(key);
         if (ts.state === 'playing' && nextMap()) hint(r.count >= P.par ? '' : 'Out of tries on this map. You can see the answer, or go on to ' + DIFF[nextMap()].name + '.');
-        else setTimeout(function () { afterPops(openDone); }, 2300);   // time to enjoy the win before the results
+        else { var go = function () { if (!opened) { opened = true; document.removeEventListener('pointerdown', go, true); afterPops(openDone); } }, opened = false;   // the win lands: results after 4 s, or sooner with a tap
+          setTimeout(function () { document.addEventListener('pointerdown', go, true); }, 900); setTimeout(go, 4000); }
       }
       else if (r.count >= P.par) hint(tipFor(r));
       else hint(r.count + ' of ' + P.par + ' fires out. ' + (!practice && left === 1 ? 'Last try! ' : '') + tipFor(r));   // tries left are on the dots
@@ -1094,7 +1105,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var c = el && el.closest && el.closest('#board .cell');
     return c ? +c.dataset.i : -1;
   }
-  function arrowsHere() {   // arrows teach; Rush (from map 5) and Practice (after 3 wins) then make you read the heights
+  function arrowsHere() {   // arrows explain the first pour; before it you read the heights yourself. Rush (from map 5) and Practice (after 3 wins) drop them.
+    if (!day || !day.pours || !day.pours.length) return false;
     if (!practice) return diff === 'b';
     if (practice.rush) return !rush || rush.maps < 4;
     return (practice.k || 1) <= 3;

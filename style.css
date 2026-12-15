@@ -1223,7 +1223,7 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 
 /* Height numbers scale with the square (about 30% of it), plain on wet squares too */
 .board.svgriver .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .3), 28px); left: calc(var(--cs, 44px) * .08); top: calc(var(--cs, 44px) * .05); }
-.board.svgriver.board-8 .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .33), 26px); }
+.board.svgriver.board-8 .cell .n { font-size: clamp(15px, calc(var(--cs, 44px) * .37), 26px); }
 .mini.svgriver .cell .n { font-size: clamp(11px, calc(var(--cs, 40px) * .26), 22px); left: calc(var(--cs, 40px) * .07); top: calc(var(--cs, 40px) * .04); }   /* tutorial and help boards */
 .nums .board .cell.wet .n, .nums .board .cell.stone .n { background: none; padding: 0; color: rgba(40, 18, 10, .92); text-shadow: 0 0 2px #FFF4E6, 0 0 3px #FFF4E6; }
 .nums .board .cell.darkh.wet .n, .nums .board .cell.darkh.stone .n, .nums .board .cell.sink .n { color: #FFF4E6; text-shadow: 0 0 2px #0B2A4A, 0 0 3px #0B2A4A; }
