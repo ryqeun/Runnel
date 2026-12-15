@@ -1,4 +1,8 @@
-# Runnel: status and next steps (handoff, 2026-12-12)
+# Runnel: status and next steps
+
+> **New chat? Read `docs/WORKFLOW.md` first** (how we ship, test and run the strict tester rounds), then the newest dated section at the bottom of this file (latest status, now `runnel-v64`). The sections below it are older history.
+
+## Handoff, 2026-12-12
 
 Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v46`.
 
@@ -138,3 +142,9 @@ Done on this branch:
 - **Splash/PWA:** manifest background #731D27 (matches the icon plate), transparent board icon for "any".
 - Tests: 21 API tests (move codes, rotation), 34 core tests.
 Still open (from testers): split app.js and dedupe CSS layers; shared radius/type tokens; graded hints that name the missed fire; share picture covering all three levels.
+
+## Next up (Dec 16)
+1. **Deeper daily puzzles** (puzzle 70, player 72): Pro reads like a harder Intermediate, and Beginner is still read at a glance. Rework the `PRO`/`CURVE` rules in `core.js` so stones have to work together, rebuild `maps/` (`tools/build-maps.js`), and keep old days unchanged.
+2. **A share picture of the whole day**, covering all three levels (`drawPostcard`).
+3. **Code health:** split `app.js` into modules and merge the CSS patch layers into shared radius and type tokens.
+Then run a blind review round (docs/WORKFLOW.md) and aim for every tester in the high 80s.
