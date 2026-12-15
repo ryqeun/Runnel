@@ -26,7 +26,7 @@
   var perfectSol = null;
   var key, P, W, day, armed = false, view = null, anim = null, perfect = false, cells = [];
   var practice = null;          // { n: practice number, size: 5 or 7 } while practising
-  var sel = -1, preview = null; // two-tap pour: selected square and its preview river
+  var sel = -1, preview = null, fullArrows = true; // two-tap pour: selected square and its preview river; fullArrows: every square shows its arrow
   /* Three difficulties, each with its own daily map, streak and records. */
   var DIFF = {
     b: { name: 'Beginner', lvl: 'Beginner', pours: 4, preview: 'none', arrows: true, hints: 1, mult: 1, extra: '' },
@@ -281,7 +281,7 @@
       if (d && d !== 16 && stones.length) {                          // drop arrows that point into a stone
         if ((d & 1) && stones.indexOf(i - w) >= 0) d &= ~1; if ((d & 2) && stones.indexOf(i + w) >= 0) d &= ~2;
         if ((d & 4) && stones.indexOf(i - 1) >= 0) d &= ~4; if ((d & 8) && stones.indexOf(i + 1) >= 0) d &= ~8;
-        if (!d && list === cells && P) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way, so it never looks like a dead end
+        if (!d && list === cells && P && fullArrows) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way (learning tries only), so it never looks like a dead end
       }
       c.classList.toggle('au', !!(d & 1)); c.classList.toggle('ad', !!(d & 2));
       c.classList.toggle('al', !!(d & 4)); c.classList.toggle('ar', !!(d & 8)); c.classList.toggle('pit', d === 16);
@@ -373,6 +373,11 @@
     var showStones = view ? view.stones : day.stones;
     var arrowsOn = practice || diff === 'b';      // Map 1 shows arrows; Maps 2 and 3: read the numbers
     var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview && preview.live ? day.stones : []) : null;   // arrows = the bare land; stones don't change them
+    fullArrows = !!practice || training();
+    if (dirs && !fullArrows) {                    // after the first tries, arrows mark only where the water runs before any stone: you work out the detour
+      var bare = runPour(P.spring !== undefined ? P.spring : P.pour, []);
+      dirs = Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });
+    }
     curDirs = dirs;
     var ps = perfectSol || { pour: P.pour, stones: P.stones };
     if (perfect) paint(cells, W, runPour(ps.pour, ps.stones), ps.stones, null, true);
@@ -659,7 +664,7 @@
     if (perfect) { perfect = false; render(); return; }
     if (isDone()) { toast('Come back tomorrow, or play practice maps from the menu.'); return; }
     var at = day.stones.indexOf(i);
-    if (i === P.spring) { $('pourGo').click(); return; }
+    if (i === P.spring) { toast('That\u2019s Drip: the water starts here. Place your stones, then press Pour.'); return; }   // a tap never uses a try
     if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there and it can\u2019t be moved.'); return; }
     if (P.flowers && P.flowers.indexOf(i) >= 0) { toast('Keep the fires clear: the water has to reach them.'); return; }
     if (at >= 0) {
@@ -937,9 +942,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (practice && practice.rush) { var rb = store.get('rushBest', 0); f.textContent = off + 'Rush' + (rb ? ' \u00B7 your best ' + rb : ''); return; }
     if (practice) { f.textContent = off + 'Practice map \u00B7 not scored'; return; }
     if (!isDone()) { f.textContent = off ? off.replace(' \u00B7 ', '') : ''; return; }
+    var fEnd = R.nextLocalMidnight();   // fixed, so it stops at 0 instead of wrapping to 23:59
     var tick = function () {
-      var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
+      var s = Math.max(0, (fEnd - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
+      if (!s) { f.textContent = off + 'New maps are ready'; clearInterval(footTimer); return; }
       f.textContent = off + 'New maps in ' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60);
     };
     tick(); footTimer = setInterval(tick, 1000);
@@ -1108,9 +1115,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (ts.state !== 'playing') store.set('trailSeen:' + k, true);
     openDlg('dlgDone');
     clearInterval(cdTimer);
+    var cdEnd = R.nextLocalMidnight();   // fixed when the results open, so it stops at 0 instead of wrapping to 23:59
     var tick = function () {
-      var s = Math.max(0, (R.nextLocalMidnight() - Date.now()) / 1000 | 0);
+      var s = Math.max(0, (cdEnd - Date.now()) / 1000 | 0);
       var pad = function (v) { return (v < 10 ? '0' : '') + v; };
+      if (!s) { $('countdown').textContent = 'New maps are ready. Close this to play them.'; clearInterval(cdTimer); return; }
       $('countdown').innerHTML = 'New maps in <b>' + pad(s / 3600 | 0) + ':' + pad(s % 3600 / 60 | 0) + ':' + pad(s % 60) + '</b>';
       if (!$('dlgDone').open) clearInterval(cdTimer);
     };
@@ -2064,7 +2073,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { t: 'Help Drip put out the fires', say: 'Drip is a water drop. When you press Pour, the water rolls downhill from Drip. Here it reaches only 1 of the 2 fires.', stones: [], river: true, arrows: false, count: true },
     { t: 'Arrows show the way', say: 'Every square has an arrow showing where water rolls next. Stones don\u2019t change the arrows: you work out where the water turns. Read the numbers: it always goes to the lowest free square.', stones: [], river: false, arrows: true },
     { t: 'A stone turns the water', say: 'Water can\u2019t go through a stone. Put a stone on its path and it must find another way down. Now it reaches both fires!', stones: [1], river: true, arrows: false, count: true },
-    { t: 'Equal squares split the water', say: 'If two squares next to the water are equally low, the water goes both ways at once. Water also rolls across flat ground (2 to 2), but never uphill.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
+    { t: 'Equal squares split the water', say: 'If two squares next to the water are equally low, the water goes both ways at once. Water also rolls across flat ground (2 to 2), but never uphill, and never back over squares it already covered.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
     { t: 'Put out every fire', say: 'That\u2019s the whole game: place your stones, press Pour, and get water to every fire. 3 levels a day: clear one to open the next.', stones: [1], river: true, arrows: false, big: true },
     { t: 'Rocks and holes', say: 'Later maps add grey rocks (water can\u2019t go there) and holes (water falls in and stops).', stones: [], river: true, arrows: false, feat: { rock: [1], sink: [10] } }
   ];
@@ -2488,7 +2497,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function hideSplash(then) {
     var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing');
     var mn = document.querySelector('main.app'); if (mn) mn.inert = false;
-    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); cascade(); if (then) then(); }, 260);
+    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); cascade(); if (then) then(); if (!document.querySelector('dialog[open]')) { var f = document.querySelector('#board .cell[tabindex="0"]') || $('pourGo'); try { f.focus({ preventScroll: true }); } catch (e) {} } }, 260);   // keyboard and screen reader users land on the map
   }
   /* The map's squares arrive in a quick wave */
   function cascade() {

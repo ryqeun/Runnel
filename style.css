@@ -1126,3 +1126,9 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .cell.darkh .n { color: #FFF4E6; }
 /* On water the number sits on a small dark chip, so it reads on every square (about 8:1) */
 .nums .cell.wet .n, .nums .cell.stone .n { color: #fff; background: rgba(11, 42, 74, .8); border-radius: 4px; padding: 0 3px; text-shadow: none; }
+
+/* Round E: the water path reads on every height. A navy stream (3:1+ on mid and light squares) with a cream edge (3:1+ on dark squares) */
+.cell .w, .cell .b { background: #123F7A; }
+.cell .w { box-shadow: 0 0 0 2px rgba(255, 244, 230, .92); }
+.cell .bu, .cell .bd { box-shadow: -2px 0 0 rgba(255, 244, 230, .92), 2px 0 0 rgba(255, 244, 230, .92); }   /* edges on the long sides only, so joins stay seamless */
+.cell .bl, .cell .br { box-shadow: 0 -2px 0 rgba(255, 244, 230, .92), 0 2px 0 rgba(255, 244, 230, .92); }
