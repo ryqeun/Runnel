@@ -12,7 +12,7 @@ h1 { font-size: 118px; line-height: .9; margin: 0; font-weight: 700; letter-spac
 .tag { font-size: 50px; font-weight: 600; color: #F5A623; margin: 30px 0 18px; line-height: 1.05; }
 .sub { font-size: 29px; font-weight: 500; line-height: 1.35; color: #F3DCCB; margin: 0; }
 .pill { display: inline-block; margin-top: 30px; background: #FFF4E6; color: #6B1E2E; font-weight: 700; font-size: 25px; padding: 10px 22px; border-radius: 999px; }
-.b { position: absolute; right: 78px; top: 56px; width: 518px; height: 518px; transform: rotate(3deg); filter: drop-shadow(0 18px 26px rgba(0,0,0,.35)); }
+.b { position: absolute; right: 86px; top: 76px; width: 478px; height: 478px; transform: rotate(3deg); filter: drop-shadow(0 18px 26px rgba(0,0,0,.35)); }
 </style></head><body>
 <div class="l">
   <div class="mark"><svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="#3D8FE0" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><h1>RUNNEL</h1></div>
@@ -44,9 +44,8 @@ var st = xy(stone);
 out += '<ellipse cx="' + st[0] + '" cy="' + (st[1] + 4) + '" rx="32" ry="26" fill="#8E8178" stroke="#3A1A12" stroke-width="5"/><ellipse cx="' + (st[0] - 9) + '" cy="' + (st[1] - 6) + '" rx="11" ry="6" fill="#B5A99F"/>';
 fires.forEach(function (f) {
   var q = xy(f);
-  out += '<g transform="translate(' + (q[0] - 30) + ' ' + (q[1] - 36) + ') scale(1.5)"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round" opacity=".35"/></g>';
-  out += '<g fill="#FFF" opacity=".92"><circle cx="' + (q[0] - 10) + '" cy="' + (q[1] - 26) + '" r="11"/><circle cx="' + (q[0] + 6) + '" cy="' + (q[1] - 34) + '" r="13"/><circle cx="' + (q[0] + 18) + '" cy="' + (q[1] - 22) + '" r="9"/></g>';
-  out += '<g transform="translate(' + (q[0] + 14) + ' ' + (q[1] + 8) + ')"><circle r="17" fill="#F5A623" stroke="#3A1A12" stroke-width="3.5"/><path d="M-8 0l5 6 10-12" stroke="#3A1A12" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>';
+  out += '<g transform="translate(' + (q[0] - 30) + ' ' + (q[1] - 36) + ') scale(1.5)"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></g>';
+  out += '<g transform="translate(' + (q[0] + 24) + ' ' + (q[1] + 22) + ')"><circle r="17" fill="#F5A623" stroke="#3A1A12" stroke-width="3.5"/><path d="M-8 0l5 6 10-12" stroke="#3A1A12" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>';
 });
 var dq = xy(drip);
 out += '<g transform="translate(' + (dq[0] - 27) + ' ' + (dq[1] - 38) + ') scale(1.35)"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="#3D8FE0" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>';
