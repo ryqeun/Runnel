@@ -1138,7 +1138,7 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 :root[data-theme="dark"] .warn { color: #F4A3B1; }
 :root[data-theme="dark"] .mrow-ic { color: var(--title); }
 /* A slimmer stream that leaves the height numbers and arrows readable */
-.board .cell .w { inset: 36%; }
+.board .cell .w { inset: 38%; }   /* the same width as the stream, so it reads as one line, not pipes and joints */
 .board .cell .bu, .board .cell .bd { left: 38%; right: 38%; }
 .board .cell .bl, .board .cell .br { top: 38%; bottom: 38%; }
 .board .cell.src .w { inset: 26%; }
