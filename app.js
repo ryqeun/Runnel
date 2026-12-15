@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 64;
+  var BUILD = 65;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -931,9 +931,10 @@
   function winBanner(n, spare) {
     var bd = $('board'), old = bd.querySelector('.winban'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'winban'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="wb-card"><b>All fires out!</b><span>' + (n === 1 ? 'First try' : 'In ' + n + ' tries') + '</span></div>';
+    el.innerHTML = '<div class="wb-card"><i class="wb-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="wb-ring" cx="24" cy="24" r="20"/><path class="wb-tick" d="M15 24.5l6.5 6.5L33.5 18"/></svg></i>' +
+      '<b>All fires out!</b><span>' + (n === 1 ? 'First try' : 'In ' + n + ' tries') + '</span></div>';
     bd.appendChild(el);
-    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 320); }, 1600);
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1750);
   }
   function replay(n) {
     var x = day.pours[n];
@@ -1710,7 +1711,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Daily maps come ready-made from maps/YYYY-MM.json (the same files the leaderboard checks against).
      If that download fails, a background worker builds them, so the screen never freezes. */
   /* Maps from CURVE_FROM are kept under v5, so no phone keeps a map made before the level curve. */
-  function pzKey(d, k) { return (k >= R.CURVE_FROM ? 'pz:v5:' : 'pz:v4:') + d + k; }
+  function pzKey(d, k) { return (k >= R.GEN_FROM ? 'pz:v6:' : k >= R.CURVE_FROM ? 'pz:v5:' : 'pz:v4:') + d + k; }   // v6: the hardest-of-several maps
   function savePacked(k, d, m) {
     var u = R.unpackMap(m);
     store.set(pzKey(d, k), { w: u.w, h: Array.prototype.slice.call(u.heights), par: u.par, pour: u.spring, stones: u.stones, fl: u.flowers, k: u.stoneMax, f: u.heights.feat || null });
@@ -1839,7 +1840,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
       var ticket = typeof data._t === 'string' && /^[0-9a-f]{24}$/.test(data._t) ? data._t : null;
-      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v[345]:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[45]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
+      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v[3456]:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[456]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
