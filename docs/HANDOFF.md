@@ -107,3 +107,8 @@ People share what makes them look good, and the shared part has to look great. R
 - A monthly recap card ("Runnel December": days played, longest streak, Pro first-try count, your most common river shape), in the spirit of Spotify Wrapped.
 - A one-picture day card with all three levels, as an option beside the single-level postcard.
 - Show a friend's streak next to yours when you open their challenge link.
+
+## Pro difficulty rules (round K, Dec 15)
+- From `HOLE_FROM` (2026-12-17) a Pro map's bare water, or a near miss, falls into a hole, and the answer steers clear (`holeTrap` in `gardenFor`).
+- From `HOLE_FROM` to `DEEP_TO` (2027-03-31) the answer also needs two stones on squares the bare water never reaches (`hidden: 2`) and a river that splits at least twice (`forks: 2`). About 3 in 4 days meet both; the rest step down the ladder in `curveDaily`.
+- Maps after `DEEP_TO` were built without the deep rule. To extend: move `DEEP_TO`, then rebuild those days with a per-day script (about 6 s a Pro day, 4 in parallel). `tools/build-maps.js` with `p` rebuilds whole months.
