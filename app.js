@@ -59,7 +59,7 @@
   /* Tester tools. Only the SHA-256 of the private code is in this public file. Unlocking just
      shows the panel; everything it changes lives on the tester's own device. */
   var DEV_HASH = '8561be1c83988e3c75b656698e9f608ac3a3d19d3c956fe562f00ce97b26a30b';
-  var dev = store.get('dev', false), devOffset = 0;
+  var dev = store.get('dev', false), devOffset = +((location.search.match(/[?&]day=(-?\d+)/) || [])[1] || 0);   // PREVIEW BRANCH ONLY: ?day=1 plays tomorrow
   function todayKey() { return R.dateKeyLocal(new Date(Date.now() + devOffset * 864e5)); }
   function unlockDev() {
     var code = location.hash.slice(1);
