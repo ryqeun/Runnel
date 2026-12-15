@@ -218,7 +218,12 @@
     for (i = 0; i < sinks; i++) { var k = pick(function (c) { return h[c] >= 3 && h[c] <= 6; }); if (k >= 0) f.sink.push(k); }
     h.feat = f;
   }
-  function build(seed, n, min, max, ratio, rocks, sinks) {
+  function build(seed, n, min, max, ratio, rocks, sinks, quick) {
+    if (quick) {                                       // level-curve maps: just the land; the fire rules below pick the puzzle
+      var rq = mulberry32(hashStr(seed + ':0')), hq = genHeights(rq, n, n);
+      addFeatures(rq, hq, n, rocks || 0, sinks || 0);
+      return { attempt: 0, w: n, h: n, heights: hq, fallback: false };
+    }
     var backup = null;
     for (var attempt = 0; attempt < 2000; attempt++) {
       var rng = mulberry32(hashStr(seed + ':' + attempt));
@@ -324,9 +329,9 @@
   var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
   var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
   var CURVE_FROM = '2026-12-16';
-  var CURVE = { b: { flowers: 3, stones: 1, maxSol: 1, maxGuess: 0.12 },
-                i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2 },
-                p: { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1 } };
+  var CURVE = { b: { flowers: 3, stones: 1, maxSol: 1, maxGuess: 0.12, quick: true },
+                i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, quick: true },
+                p: { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
   var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
   function greedyWins(h, w, spring, flowers, stoneMax) {
     var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];
@@ -353,9 +358,10 @@
     var springs = cand.slice(0, 7), sets = null;
     for (var si = 0; si < springs.length; si++) {
       var s = springs[si];
-      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones) : stoneSets(h, n, s, cfg.stones);
-      var wets = sets.map(function (st) { return simulate(h, w, w, s, st).wet; }), plain = wets[0];
+      var plain = simulate(h, w, w, s, []).wet;                           // check the bare water first: most springs stop here
       if (cfg.deep) { var bare = 0; for (var bi = 0; bi < n; bi++) if (plain[bi] && bi !== s) bare++; if (bare < cfg.deep) continue; }
+      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones) : stoneSets(h, n, s, cfg.stones);
+      var wets = sets.map(function (st, q) { return q ? simulate(h, w, w, s, st).wet : plain; });
       var exact = []; for (var q = 0; q < sets.length; q++) if (sets[q].length === cfg.stones) exact.push(q);
       for (var t = 0; t < 60; t++) {
         var sol = exact[(rng() * exact.length) | 0], wet = wets[sol], pool = [];
@@ -408,8 +414,8 @@
     return best;
   }
   function makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks) {
-    for (var a = 0; a < (cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40); a++) {
-      var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks);
+    for (var a = 0; a < (cfg.quick ? 1500 : cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40); a++) {
+      var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks, cfg.quick);
       var g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg);
       if (!g) continue;
       p.pour = g.spring; p.spring = g.spring; p.flowers = g.flowers; p.stones = g.stones; p.stoneMax = cfg.stones; p.par = g.flowers.length;

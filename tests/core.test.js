@@ -217,6 +217,22 @@ t('from PRO_FROM Pro is harder than Intermediate on every day, not just until 20
   const before = R.makeDaily('2026-12-14', 'p');
   assert.ok(before.stoneMax === 2 && before.flowers.length === 3, 'days before PRO_FROM keep their maps');
 });
+t('from CURVE_FROM each level adds one stone, and the dry fires sit away from the bare water', () => {
+  ['2026-12-16', '2027-05-05', '2028-11-11'].forEach(k => {
+    const m = ['b', 'i', 'p'].map(d => R.makeDaily(k, d));
+    assert.deepStrictEqual(m.map(p => p.stoneMax), [1, 2, 3], 'stones ' + k);
+    m.slice(1).forEach(p => {
+      const n = p.w, bare = R.simulate(p.heights, n, n, p.spring, []).wet;
+      p.flowers.filter(f => !bare[f]).forEach(f => {
+        for (let z = 0; z < n * n; z++) if (bare[z]) assert.ok(Math.abs(z % n - f % n) + Math.abs((z / n | 0) - (f / n | 0)) >= 2, 'far fire ' + k);
+      });
+    });
+    const p = m[2], wet = R.wateredCount(R.simulate(p.heights, p.w, p.w, p.spring, []), p.flowers);
+    assert.ok(wet <= 1, 'Pro starts mostly dry ' + k);
+    const file = require('../maps/' + k.slice(0, 7) + '.json');
+    ['b', 'i', 'p'].forEach((d, j) => assert.deepStrictEqual(file[k][d], R.packMap(m[j]), 'file matches ' + d + k));
+  });
+});
 t('ready-made Pro maps match the generator (the server checks scores against the files)', () => {
   ['2026-12-15', '2027-02-10', '2028-12-31'].forEach(k => {
     const file = require('../maps/' + k.slice(0, 7) + '.json');
