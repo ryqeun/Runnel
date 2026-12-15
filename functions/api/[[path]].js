@@ -10,7 +10,9 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS gscores_board ON gscores (date, diff, count DESC, ts)',
   'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
   // spam limits: a counter per connection or player per time window, deleted soon after the window ends
-  'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)',
+  // one-time jobs already done
+  'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY)'
 ];
 // How much one connection or one player can send. A real player sends about a dozen scores a day,
 // so these only stop scripts; a shared connection (a school, a phone network) still has plenty of room.
@@ -25,7 +27,7 @@ const SLOW = 'Too many tries from this connection. Wait a few minutes and try ag
 const TRIES = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' };
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' }
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }
 });
 // Players who haven't chosen a name get a friendly stand-in made from their id (same every day, reveals nothing).
 const ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
@@ -43,26 +45,49 @@ async function sha(text) {
 }
 const randomHex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 
+// Names that only look different ("Pau1" and "Paul", "RunneI" and "Runnel", "Ri ver" and "River") count as the same name,
+// so nobody can pass as another player or as the game. Letters only: names are plain A-Z already, so no foreign lookalikes.
+export function nameKey(text) {
+  return String(text).toLowerCase().replace(/[\s._-]+/g, '').replace(/0/g, 'o').replace(/[1i]/g, 'l').replace(/rn/g, 'm').replace(/vv/g, 'w');
+}
+// Compare two secrets in the same time whatever they hold, so timing reveals nothing.
+function sameText(a, b) {
+  a = String(a); b = String(b);
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i) | 0) ^ (b.charCodeAt(i) | 0);
+  return d === 0;
+}
+
 function cleanName(raw) {
   if (raw === null || raw === undefined || raw === '') return { name: null };
   const name = String(raw).trim().replace(/\s+/g, ' ');
   if (!/^[A-Za-z0-9_ .-]{3,16}$/.test(name)) return { error: 'Use 3 to 16 letters, numbers, spaces, dots, dashes or underscores.' };
   const lc = name.toLowerCase();
   // slurs are blocked anywhere in the name; short words only as whole words, so "grapes" or "drapes" are fine
-  const squashed = lc.replace(/[^a-z]/g, ''), words = lc.split(/[^a-z]+/);
+  const squashed = lc.replace(/[^a-z]/g, ''), words = lc.split(/[^a-z0-9]+/), key = nameKey(name);
   const ANY = ['fuck', 'shit', 'bitch', 'cunt', 'nigg'], WHOLE = ['fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
-  if (ANY.some(w => squashed.includes(w)) || WHOLE.some(w => words.includes(w))) return { error: 'Please choose a different name.' };
-  return { name, lc };
+  if (ANY.some(w => squashed.includes(w) || key.includes(nameKey(w))) ||
+      WHOLE.some(w => words.includes(w) || words.some(x => nameKey(x) === nameKey(w)) || key === nameKey(w))) return { error: 'Please choose a different name.' };
+  return { name, lc: key, plain: lc };
 }
 
 // Count one hit; true when the limit is passed. The connection's address is stored only scrambled, for one window.
 async function limited(db, what, who) {
   const [max, win] = LIMITS[what], now = Date.now(), bucket = Math.floor(now / win);
   const k = what + ':' + who + ':' + bucket;
+  // already over: say no without writing, so a flood can't use up the database's free daily writes
+  const seen = await db.prepare('SELECT n FROM hits WHERE k = ?').bind(k).first();
+  if (seen && seen.n > max) return true;
   const row = await db.prepare('INSERT INTO hits (k, n, exp) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1 RETURNING n')
     .bind(k, (bucket + 1) * win).first();
   if (Math.random() < 0.02) await db.prepare('DELETE FROM hits WHERE exp < ?').bind(now).run();
   return !!row && row.n > max;
+}
+// First gate, before the database: Cloudflare's own counter (the RL binding), free and kept in memory.
+// A flood is turned away here without a single database read or write. Without the binding, everything still works.
+async function edgeLimited(env, key) {
+  if (!env.RL || typeof env.RL.limit !== 'function') return false;
+  try { return !(await env.RL.limit({ key })).success; } catch (e) { return false; }
 }
 async function connKey(env, request) {
   const ip = (request.headers && request.headers.get('cf-connecting-ip')) || 'none';
@@ -74,7 +99,19 @@ let ready = false;
 async function init(db) {
   if (ready) return;
   for (const q of SCHEMA) await db.prepare(q).run();
+  await migrateNames(db);
   ready = true;
+}
+// Once: store names saved before lookalikes counted as the same in the new form, oldest player first.
+// If two old names now look the same, the newer one keeps its old form (nobody loses a name).
+export async function migrateNames(db) {
+  if (await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'namekey1'").first()) return;
+  const rows = (await db.prepare('SELECT uid, name FROM players WHERE name IS NOT NULL ORDER BY created, uid').all()).results || [];
+  for (const r of rows) {
+    const k = nameKey(r.name);
+    try { await db.prepare('UPDATE players SET name_lc = ? WHERE uid = ? AND name_lc != ?').bind(k, r.uid, k).run(); } catch (e) { /* lookalike of an older name */ }
+  }
+  await db.prepare("INSERT OR IGNORE INTO meta (k) VALUES ('namekey1')").run();
 }
 
 // A player's phone makes its own id and secret key, so a resent first score can't make a second player.
@@ -83,14 +120,19 @@ async function auth(db, uid, token) {
   if (!uid || !token) return null;
   const row = await db.prepare('SELECT uid, token_hash, name FROM players WHERE uid = ?').bind(String(uid)).first();
   if (!row) return null;
-  if (row.token_hash !== await sha(String(token))) return 'wrong';
+  if (!sameText(row.token_hash, await sha(String(token)))) return 'wrong';
   return row;
+}
+// Names saved before lookalikes counted as the same are stored plainly, so check both forms.
+async function nameTaken(db, n, uid) {
+  return !!(await db.prepare('SELECT 1 AS x FROM players WHERE name_lc IN (?, ?) AND uid != ?').bind(n.lc, n.plain, uid).first());
 }
 const ownKeys = body => UID_RE.test(String(body.uid || '')) && TOKEN_RE.test(String(body.token || ''));
 async function createPlayer(db, name, own) {
   const uid = own ? own.uid : randomHex(8), token = own ? own.token : randomHex(16);
   const n = cleanName(name);
   if (n.error) throw new Error(n.error);
+  if (n.name && await nameTaken(db, n, uid)) throw new Error('That name is taken. Try another.');
   try {
     await db.prepare('INSERT INTO players (uid, token_hash, name, name_lc, created) VALUES (?, ?, ?, ?, ?)')
       .bind(uid, await sha(token), n.name, n.lc || null, Date.now()).run();
@@ -255,6 +297,7 @@ async function postName(env, request, body) {
     catch (e) { return bad(e.message); }
   }
   if (await limited(db, 'rename', player.uid) || await limited(db, 'player', player.uid)) return bad(SLOW, 429);
+  if (n.name && await nameTaken(db, n, player.uid)) return bad('That name is taken. Try another.');
   try { await db.prepare('UPDATE players SET name = ?, name_lc = ? WHERE uid = ?').bind(n.name, n.lc || null, player.uid).run(); }
   catch (e) { return bad('That name is taken. Try another.'); }
   return json({ ok: true, uid: player.uid, name: n.name });
@@ -264,6 +307,7 @@ export async function onRequest(context) {
   const { request, env } = context, url = new URL(request.url);
   if (!env.DB) return bad('Leaderboard is not set up yet.', 503);
   try {
+    if (await edgeLimited(env, await connKey(env, request))) return bad(SLOW, 429);
     await init(env.DB);
     const route = url.pathname.replace(/^\/api\/?/, '');
     if (request.method === 'GET' && route === 'board') return await getBoard(env, url);
