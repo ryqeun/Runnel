@@ -101,3 +101,9 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
   4. Code health: split app.js, remove dead features (see Next steps 3).
 - Test copies: branches `preview/curve` and `preview/curve2` are throwaway test branches for raw githack links (not merged). Safe to delete once no tester needs them.
 - Check on 2026-12-16 that the first curve day plays fine on the live site.
+
+## Ideas for later: sharing (from the "Contagious" reel, Dec 15)
+People share what makes them look good, and the shared part has to look great. Round K puts this into the share text (a clear brag such as "Perfect day" or "Pro on the first try", plus the streak) and the picture card (the streak in place of the date). Not built yet, kept simple on purpose:
+- A monthly recap card ("Runnel December": days played, longest streak, Pro first-try count, your most common river shape), in the spirit of Spotify Wrapped.
+- A one-picture day card with all three levels, as an option beside the single-level postcard.
+- Show a friend's streak next to yours when you open their challenge link.

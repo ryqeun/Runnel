@@ -261,7 +261,7 @@
     var b = document.createElement('button');
     var rock = feat && feat.rock && feat.rock.indexOf(i) >= 0, sink = feat && feat.sink && feat.sink.indexOf(i) >= 0;
     var flower = !!(garden && garden.flowers && garden.flowers.indexOf(i) >= 0), spring = !!(garden && garden.spring === i);
-    b.className = 'cell' + (h <= 2 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
+    b.className = 'cell' + (h <= 3 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
     b.style.setProperty('--c', 'var(--h' + h + ')');
     b.style.setProperty('--hv', h);
     b.dataset.i = i;
@@ -1113,7 +1113,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     });
     $('doneMaps').innerHTML = tiles;
     var fresh = Object.keys(playedDays()).length < 3;   // Rush and Practice wait until day 3, so the first days stay about the daily map
-    $('btnRush').parentNode.hidden = fresh; if ($('side2')) $('side2').hidden = fresh;
+    $('btnRush').parentNode.hidden = true;   // Rush and Practice live in the menu; the results stay short if ($('side2')) $('side2').hidden = fresh;
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
@@ -1211,7 +1211,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     store.set('xp', store.get('xp', 0) + gift);
     var have = store.get('badges', {});
     if (n >= 3 && !have.spreader) { have.spreader = key; store.set('badges', have); setTimeout(function () { badgeToast('spreader'); }, 1800); }
-    setTimeout(function () { toast('+' + gift + ' drops for sharing. Thanks for spreading Runnel!'); }, 2200);   // after "Copied" has been read
     render();
   }
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
@@ -1245,7 +1244,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       return DIFF[d].name + ' ' + (sq || '\u2796') + (rec.ms && m.won ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');
     });
     var ts = trailState(key), headline = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day' : 'All three cleared') : ts.state === 'over' ? ORDER.filter(function (d) { return mapInfo(d, key).won; }).length + ' of 3 cleared' : '';
-    var text = 'Runnel #' + R.puzzleNumber(key) + (headline ? ' \u00B7 ' + headline : '') + ' \uD83D\uDD25 ' + tot + '/' + all + '\n' + lines.join('\n') + '\n' + SHARE_LINK;
+    var pm = mapInfo('p', key), prec = store.get(dk(key, 'p'), {});
+    if (ts.state === 'cleared' && headline !== 'Perfect day' && pm.tries === 1 && !prec.hints) headline = 'Pro on the first try';   // the brag worth posting
+    var stk = lifeStats().streak;
+    var text = 'Runnel #' + R.puzzleNumber(key) + (headline ? ' \u00B7 ' + headline : '') + '\n\uD83D\uDD25 ' + tot + '/' + all + ' fires out' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : '') + '\n' + lines.join('\n') + '\n' + SHARE_LINK;
     shareText(text);
   }
 
@@ -1419,7 +1421,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
     if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#6B1E2E');
     g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 214, 172);
-    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; g.fillText('#' + P.number + ' \u00B7 ' + key + ' \u00B7 ' + DIFF[diff].name, 100, 240);
+    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; var pst = lifeStats().streak; g.fillText('#' + P.number + ' \u00B7 ' + (pst > 1 ? DIFF[diff].name + ' \u00B7 ' + pst + '-day streak' : key + ' \u00B7 ' + DIFF[diff].name), 100, 240);   // a streak is the brag; the date is the fallback
     var gr = b.c >= P.par ? String(day.pours.length) : b.c + '/' + P.par, okW = b.c >= P.par;
     g.beginPath(); g.arc(930, 150, 62, 0, 7); g.fillStyle = okW ? (day.pours.length === 1 ? '#F5A623' : '#2F80D1') : '#E9D7BD'; g.fill();
     g.lineWidth = 8; g.strokeStyle = '#3A1A12'; g.stroke();

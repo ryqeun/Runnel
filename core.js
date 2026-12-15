@@ -277,7 +277,9 @@
      exactly one answer and at most 1 fire wet at the start. Days before keep their maps. */
   function curveDaily(key, diff) {
     var cfg = CURVE[diff], d = DIFFS[diff], p = null, base = 'runnel-curve-' + diff + ':' + key;
+    if (diff === 'p' && key >= HOLE_FROM) { var hc = {}; for (var hx in cfg) hc[hx] = cfg[hx]; hc.holeTrap = true; cfg = hc; }
     var ladder = cfg.maxGuess ? [{ maxGuess: cfg.maxGuess }, { maxGuess: 0.2 }, { maxGuess: 0, flowers: 2 }]
+                              : cfg.holeTrap ? [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, holeTrap: false }, { deep: 0, antiGreedy: false, holeTrap: false }]   // a shortcut-proof map beats a hole trap
                               : [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, antiGreedy: false }];
     for (var r = 0; r < 6 && !p; r++) for (var g = 0; g < ladder.length && !p; g++) {
       var c2 = {}; for (var x in cfg) c2[x] = cfg[x]; for (x in ladder[g]) c2[x] = ladder[g][x];
@@ -329,6 +331,7 @@
   var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
   var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
   var CURVE_FROM = '2026-12-16';
+  var HOLE_FROM = '2026-12-17';   // from here a Pro map's bare water (or a near miss) falls in a hole, and the answer steers clear
   var CURVE = { b: { flowers: 3, stones: 2, maxSol: 2, maxGuess: 0.12, deep: 4, quick: true },
                 i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, quick: true },
                 p: { flowers: 4, stones: 3, maxSol: 1, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
@@ -375,6 +378,16 @@
           for (var z = 0; z < n; z++) if (plain[z] && Math.abs(z % w - f % w) + Math.abs((z / w | 0) - (f / w | 0)) < cfg.far) return true;
           return false;
         })) continue;
+        if (cfg.holeTrap) {                                                  // holes matter: the answer steers clear of them, but the bare water or a near miss falls in
+          if (sink.some(function (c) { return wet[c]; })) continue;
+          var trap = sink.some(function (c) { return plain[c]; });
+          for (q = 0; q < sets.length && !trap; q++) {
+            if (sets[q].length !== cfg.stones || !sink.some(function (c) { return wets[q][c]; })) continue;
+            var got = 0; for (k = 0; k < fl.length; k++) if (wets[q][fl[k]]) got++;
+            if (got === fl.length - 1) trap = true;
+          }
+          if (!trap) continue;
+        }
         if (cfg.dryMax != null && fl.filter(function (f) { return plain[f]; }).length > cfg.dryMax) continue;
         var count = 0, minSt = 9;
         for (q = 0; q < sets.length; q++) {
@@ -555,7 +568,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { BUILD: 59, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { BUILD: 59, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
