@@ -271,10 +271,10 @@
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
   }
-  /* From CURVE_FROM each level adds one stone, so the three maps climb like real levels:
-     Beginner 1 stone for 3 fires, Intermediate 2 stones, Pro 3 stones. On Intermediate and Pro the
-     dry fires sit away from the bare water (no "nudge it over" wins), the first stone you'd think of
-     never wins, and Pro starts with at most 1 fire wet. Days before keep their maps. */
+  /* From CURVE_FROM the three maps climb like real levels: Beginner 2 stones for 3 fires on 5x5 with
+     arrows; Intermediate 2 stones, no arrows, 7x7, dry fires away from the bare water (no "nudge it
+     over" wins) and the first stone you'd think of never wins; Pro the same with 3 stones, holes,
+     exactly one answer and at most 1 fire wet at the start. Days before keep their maps. */
   function curveDaily(key, diff) {
     var cfg = CURVE[diff], d = DIFFS[diff], p = null, base = 'runnel-curve-' + diff + ':' + key;
     var ladder = cfg.maxGuess ? [{ maxGuess: cfg.maxGuess }, { maxGuess: 0.2 }, { maxGuess: 0, flowers: 2 }]
@@ -329,9 +329,9 @@
   var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
   var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
   var CURVE_FROM = '2026-12-16';
-  var CURVE = { b: { flowers: 3, stones: 1, maxSol: 1, maxGuess: 0.12, quick: true },
+  var CURVE = { b: { flowers: 3, stones: 2, maxSol: 2, maxGuess: 0.12, deep: 4, quick: true },
                 i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, quick: true },
-                p: { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
+                p: { flowers: 4, stones: 3, maxSol: 1, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
   var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
   function greedyWins(h, w, spring, flowers, stoneMax) {
     var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];

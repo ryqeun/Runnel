@@ -16,11 +16,11 @@ Play: https://runnel.ryqeun.workers.dev
 
 | Level | Size | Stones | Fires | Tries | Arrows |
 |---|---|---|---|---|---|
-| Beginner | 5×5 | 1 | 3 | 4 | yes |
+| Beginner | 5×5 | 2 | 3 | 4 | yes |
 | Intermediate | 7×7 with rocks | 2 | 3 | 4 | no |
 | Pro | 8×8 with rocks and holes | 3 | 4 | 3 | no |
 
-From 2026-12-16 each level adds one stone, so the three maps climb like real levels (`CURVE_FROM`, `CURVE` in `core.js`): Beginner 1 stone for 3 fires, Intermediate 2 stones for 3 fires, Pro 3 stones for 4 fires. On Intermediate and Pro the dry fires sit away from the bare water and the first stone you'd think of never wins; Pro starts with at most 1 fire wet. Finishing a level opens the next: put out every fire, or run out of tries. A lost level stays lost (it shows the answer and doesn't count as cleared), but you still get to play the rest of the day. The leaderboard ranks most fires out first, then fewest tries.
+From 2026-12-16 the three maps climb like real levels (`CURVE_FROM`, `CURVE` in `core.js`): Beginner 2 stones for 3 fires with arrows; Intermediate 2 stones for 3 fires on a bigger map with no arrows; Pro 3 stones for 4 fires with holes and exactly one answer. On Intermediate and Pro the dry fires sit away from the bare water and the first stone you'd think of never wins; Pro starts with at most 1 fire wet. Holes are explained the first time they appear. Finishing a level opens the next: put out every fire, or run out of tries. A lost level stays lost (it shows the answer and doesn't count as cleared), but you still get to play the rest of the day. The leaderboard ranks most fires out first, then fewest tries.
 
 ## How it's built
 

@@ -217,10 +217,10 @@ t('from PRO_FROM Pro is harder than Intermediate on every day, not just until 20
   const before = R.makeDaily('2026-12-14', 'p');
   assert.ok(before.stoneMax === 2 && before.flowers.length === 3, 'days before PRO_FROM keep their maps');
 });
-t('from CURVE_FROM each level adds one stone, and the dry fires sit away from the bare water', () => {
+t('from CURVE_FROM the levels climb (2, 2, 3 stones), and the dry fires sit away from the bare water', () => {
   ['2026-12-16', '2027-05-05', '2028-11-11'].forEach(k => {
     const m = ['b', 'i', 'p'].map(d => R.makeDaily(k, d));
-    assert.deepStrictEqual(m.map(p => p.stoneMax), [1, 2, 3], 'stones ' + k);
+    assert.deepStrictEqual(m.map(p => p.stoneMax), [2, 2, 3], 'stones ' + k);
     m.slice(1).forEach(p => {
       const n = p.w, bare = R.simulate(p.heights, n, n, p.spring, []).wet;
       p.flowers.filter(f => !bare[f]).forEach(f => {

@@ -197,6 +197,10 @@
   function startBoard() {
     stoneHist = [];   // undo never reaches back into another map
     startMapClock();
+    if (!practice && P.heights.feat && P.heights.feat.sink && P.heights.feat.sink.length && !store.get('seenHoles', false)) {
+      store.set('seenHoles', true);
+      setTimeout(function () { toast('New: holes. Water that reaches a hole falls in and stops there.'); }, 700);   // taught the first time a map has them
+    }
     if (!practice && P.heights.feat) store.set('seenRocks:' + diff, store.get('seenRocks:' + diff, 0) + (store.get('seenRocksDay:' + diff, '') === key ? 0 : 1)), store.set('seenRocksDay:' + diff, key);
     stopAnim();
     armed = false;
@@ -1649,7 +1653,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (raw.indexOf('RUNNEL1:') !== 0) throw 0;
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
-      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v[345]:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|acct|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|trailSeen:[\d-]+|bonusN|pz:v[45]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
+      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v[345]:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|acct|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[45]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
@@ -2121,6 +2125,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (id === 'learnEnd') {
       var back = !!store.get('learned', 0);
       $('learnBack').hidden = !back;
+      document.querySelector('#learnEnd [data-learn="b"]').hidden = back;   // one way out, not two that look alike
       $('learnEndLead').textContent = back ? 'All set! Head back to your map.' : 'You\u2019re ready.';
       document.querySelectorAll('#learnEnd [data-learn]').forEach(function (b, k) { b.className = 'cta' + (back || k ? ' alt' : ''); });
     }
@@ -2200,7 +2205,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { map: LEARN, target: 0, say: 'The stone blocks that way. Press Pour again.' },
     { map: LEARN, target: -1, say: 'Both fires are out! One more thing to know.' },
     { map: LEARN_SPLIT, target: 1, mark: 4, say: 'Water splits too. The square with two arrows has an equally low square on each side, so the water goes both ways. Press Pour.' },
-    { map: LEARN_SPLIT, target: -1, say: 'One pour, two fires! When two squares next to the water are equally low, it splits. It also rolls across flat ground (7 to 7), but never uphill. That\u2019s the whole game. Press Continue.' }
+    { map: LEARN_SPLIT, target: -1, say: 'One pour, two fires! When two squares next to the water are equally low, it splits. It also rolls onto a square of the same height, but never uphill. That\u2019s the whole game. Press Continue.' }
   ];
   function learnMap(M) {
     var el = $('learnBoard'), list = [];
@@ -2510,7 +2515,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function showSplash() {
     var k = todayKey(), ts = trailState(k), L = lifeStats(), d = new Date(), hr = d.getHours();
     var days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    $('spDate').textContent = '#' + R.puzzleNumber(k) + ' \u00B7 ' + days[d.getDay()];
+    $('spDate').textContent = '#' + R.puzzleNumber(k) + ' \u00B7 ' + days[new Date(Date.parse(k + 'T12:00:00')).getDay()];   // the puzzle's own day
     var yest = dayStep(k, -1), streak = L.streak;
     $('spHello').textContent = (hr < 5 ? 'Up late?' : hr < 12 ? 'Good morning!' : hr < 18 ? 'Good afternoon!' : 'Good evening!') +
       (L.total && !L.set[k] && !L.set[yest] ? ' Welcome back!' : '');   // the streak line lives under the levels, once
