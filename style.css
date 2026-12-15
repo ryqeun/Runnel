@@ -1174,3 +1174,5 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .perfect .cell.wet .w, .perfect .cell.wet .b { background: var(--gold) !important; }
 .previewing .cell.wet .w, .previewing .cell.wet .b { background: color-mix(in srgb, var(--water) 55%, #FFF4E6) !important; }
 .hc .cell .w, .hc .cell .b { background: #0B4F9C !important; }
+/* A stone on a hole keeps the hole in sight: a dark ring round the stone */
+.cell.sink.stone .s { box-shadow: 0 0 0 4px #0B1722, inset -4px -5px 0 rgba(58, 26, 18, .25); }

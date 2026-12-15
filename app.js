@@ -446,7 +446,7 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Place a stone where the water runs, then press Pour.');
+      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Water rolls to the lowest square next to it, so place a stone where it runs, then press Pour.');
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (practice ? '' : ' (each pour uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'All stones are down. Press Pour!';
     }
@@ -505,7 +505,7 @@
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); if (won) setTimeout(function () { chime(true); }, 250); }
       if (won && !anim.wonFx) { anim.wonFx = 1; if (!reduce) chime(true); }
       if (!reduce) drip(step, river.steps.length);
-      anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : STEP_MS);
+      anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length)));   // a long river runs faster, so a pour never drags past ~2.5 s
     }
     tick();
   }
