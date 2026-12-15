@@ -343,12 +343,12 @@
     else if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited</span>';
     if (practice) $('poursBox').title = practice.rush ? 'Rush' : 'Unlimited tries';
     else {
-      var dots = '';
-      for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < day.pours.length ? 'used' : '') + '"></i>';
-      var tl = Math.max(0, maxPours() - day.pours.length);
-      var allDone = isDone() && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (isDone() ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (isDone() ? (allDone ? 'done' : 'map done') : tl + ' left') + '</small>';
-      $('poursBox').title = isDone() ? doneTxt : tl + ' tries left';
+      var dots = '', usedN = day.pours.length - (holdPar ? 1 : 0), doneNow = isDone() && !holdPar;   // while the water runs, the row still shows the try before it
+      for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';
+      var tl = Math.max(0, maxPours() - usedN);
+      var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + ' left') + '</small>';
+      $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
     renderFoot();
     $('trayBox').hidden = !practice && isDone();
@@ -447,7 +447,7 @@
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Place a stone where the water runs, then press Pour.');
       else if (placed < sm) t = 'Press Pour to see where the water goes' + (practice ? '' : ' (each pour uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
-      else t = 'Press Pour! ' + tapWord() + ' a stone to pick it up.';
+      else t = 'All stones are down. Press Pour!';
     }
     var el = $('hint');
     if (el.textContent !== t) { el.textContent = t; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
