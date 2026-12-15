@@ -330,6 +330,7 @@
     }).join('') + '</span>';
     if (practice && practice.rush) $('poursBox').innerHTML = '<span class="combo' + (rush.combo > 1 ? ' on' : '') + '">' + (rush.combo > 1 ? 'combo x' + rush.combo : '') + '</span>';
     else if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited</span>';
+    if (practice) $('poursBox').title = practice.rush ? 'Rush' : 'Unlimited tries';
     else {
       var dots = '';
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < day.pours.length ? 'used' : '') + '"></i>';
@@ -643,7 +644,7 @@
         return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</li>';
       }).join('') : '<li class="sd-empty">Nobody has played yet today. The top spot is yours!</li>';
       if (j.top.length) $('sdTop').insertAdjacentHTML('beforeend', '<li class="sd-empty">Most fires out first, then fewest tries.</li>');
-    }).catch(function () { $('sdTop').innerHTML = ''; $('sdTop').hidden = true; if ($('sdTopTitle')) $('sdTopTitle').hidden = true; });
+    }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">The leaderboard is down right now. Your scores are saved on this device.</li>'; });
   }
   function tickSide() {
     if (document.hidden) return;                     // nothing to update while the app is off screen
@@ -1090,7 +1091,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
     $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
-    $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries puts you higher on the leaderboard.') :
+    $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! Fewer tries put you higher on the leaderboard.') :
       ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. Tap a level to see its answer below. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
@@ -1302,7 +1303,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var demoTimer = 0;
   function openHelp() {
     var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
-    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Win a level or use up its tries to open the next one. Fewer tries puts you higher on the leaderboard.';
+    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Win a level or use up its tries to open the next one. Fewer tries put you higher on the leaderboard.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -1753,7 +1754,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
           $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
         });
       };
-    }).catch(function () { $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard. Your scores are saved on this phone and are sent when you\u2019re back online.'; });
+    }).catch(function () { $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard right now. Your scores are saved on this device and are sent once it\u2019s back.'; });
   }
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }

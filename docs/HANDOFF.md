@@ -74,3 +74,14 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
 - Server: others' stones only sent once you've finished that map; bad JSON is a 400.
 - Look: drawn icons instead of emoji on results/start, stronger contrast (arrows, rings, water edge, dark outlines, height-3 numbers), focus vs selection distinct.
 - Still open, by points lost: maps too easy for strong solvers (needs map regeneration); results screen carries too many reward systems (drops, levels, badges, skins); dead code and Round-N CSS layers; no rate limit on player creation.
+
+## Dec 15 update (rounds E and F)
+- Harder Intermediate and Pro maps now start on 2026-12-17 (`HARD_FROM` in core.js; maps/2026-12.json rebuilt for i and p, days before the 17th unchanged). Map files run out at the end of 2028: rebuild before then.
+- Round F testers played in a real browser (remote cloud browser) on a public test copy of the branch (raw.githack.com, pinned to a commit; no leaderboard there). The browser is shared, so testers ran one at a time and later ones arrive as returning players.
+- Round E (jsdom only): player 68, engineer 65, UI 68. Round F (real browser): player 68, UI 67, engineer 70.
+- Still open, by impact:
+  1. Rate limits on POST /api/score and /api/name, and no anonymous account per score (a bot can fill the board). Needs a Workers rate-limit binding or a small D1 table.
+  2. Idempotent accounts: client-made id so a lost first reply doesn't create a second player; 401 on a bad token.
+  3. Versioned asset URLs in the service worker shell so a slow load never mixes versions.
+  4. A bigger win moment, a 3-card help, one icon set with a key, one word ("maps") everywhere, desktop layout with the status above the board.
+  5. Dead code: fog, bonus goals, challenge links, BLOCK, winNeed, unused core exports.
