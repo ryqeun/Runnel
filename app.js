@@ -1,6 +1,13 @@
 (function () {
   'use strict';
   var R = window.Runnel;
+  // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
+  // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
+  var BUILD = 57;
+  (function () {
+    var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
+    try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
+  })();
   var $ = function (id) { return document.getElementById(id); };
   // Share links point at wherever the game is served from (workers.dev, pages.dev or a custom domain).
   var LIVE = /^https:/.test(location.protocol) && !/claude|localhost|127\.0\.0\.1/.test(location.hostname);
@@ -782,7 +789,8 @@
     animate(r, function () {
       if (practice && practice.rush) { rushScored(r); return; }
       if (wonNow) setTimeout(function () {
-        celebrateUntil = Date.now() + 1100;
+        celebrateUntil = Date.now() + 1700;
+        winBanner(day.pours.length, left);
         confetti(true); var bd = $('board'); bd.classList.remove('celebrate'); void bd.offsetWidth; bd.classList.add('celebrate');
       }, 250);
       if (r.count >= P.par) buzz([40, 60, 40]);
@@ -794,6 +802,14 @@
       else if (r.count >= P.par) hint(tipFor(r));
       else hint(r.count + ' of ' + P.par + ' fires out' + (practice ? '. ' : ', ' + left + (left === 1 ? ' try left. ' : ' tries left. ')) + tipFor(r));
     });
+  }
+  /* A clear "you did it" moment on the board itself: big words, how many tries it took. */
+  function winBanner(n, spare) {
+    var bd = $('board'), old = bd.querySelector('.winban'); if (old) old.remove();
+    var el = document.createElement('div'); el.className = 'winban'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<b>All fires out!</b><span>' + (n === 1 ? 'First try!' : 'In ' + n + ' tries' + (spare > 0 ? ', with ' + spare + ' to spare' : '')) + '</span>';
+    bd.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); }, 1500);
   }
   function replay(n) {
     var x = day.pours[n];
@@ -1303,7 +1319,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var demoTimer = 0;
   function openHelp() {
     var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
-    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' Win a level or use up its tries to open the next one. Fewer tries put you higher on the leaderboard.';
+    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' You get 4 tries on each (3 on Pro). Win a level or use up its tries to open the next one.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -1681,10 +1697,17 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var API = '/api/', apiDown = false;
   window.addEventListener('online', function () { apiDown = false; });
   function acct() { return store.get('acct', null); }
+  /* This phone makes its own leaderboard id and secret key, so a resent first score can never make a second player. */
+  function hex(n) { var b = new Uint8Array(n), o = ''; (window.crypto || window.msCrypto).getRandomValues(b); for (var i = 0; i < n; i++) o += (b[i] < 16 ? '0' : '') + b[i].toString(16); return o; }
+  function myAcct(fresh) {
+    var a = acct();
+    if (fresh || !a || !a.uid || !a.token) { a = { uid: hex(8), token: hex(16), name: fresh ? null : (a && a.name) || null }; store.set('acct', a); }
+    return a;
+  }
   function api(path, body) {
     if (apiDown) return Promise.reject(new Error('down'));
     return fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})
-      .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { if (r.status === 503 || r.status === 404 && !j.error) { apiDown = true; setTimeout(function () { apiDown = false; }, 60000); } if (r.status >= 500) j = { ok: false }; return j; }); })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { if (r.status === 503 || r.status === 404 && !j.error) { apiDown = true; setTimeout(function () { apiDown = false; }, 60000); } if (r.status >= 500) j = { ok: false }; j.status = r.status; return j; }); })
       .catch(function (e) { throw e; });   // a dropped connection is not a dead server: try again later
   }
   /* Scores go through a saved outbox, in order, so a bad connection or a closed tab never loses a try. */
@@ -1698,11 +1721,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function flushScores() {
     var box = store.get('outbox', []);
     if (flushing || apiDown || !box.length) return;
-    var x = box[0], a = acct() || {};
+    var x = box[0], a = myAcct();
     flushing = true;
     api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones, t: x.t }).then(function (j) {
       flushing = false;
-      if (j && j.ok && j.uid) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
+      if (j && j.ok && j.uid && j.token) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
+      if (j && j.status === 401) { myAcct(true); flushScores(); return; }   // this phone's key was lost on the server: start a new leaderboard player
+      if (j && j.status === 429) { retryFlush(); return; }   // too busy: keep the score and send it later
       if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []), sx = JSON.stringify(x), at = -1; for (var q = 0; q < b.length; q++) if (JSON.stringify(b[q]) === sx) { at = q; break; } if (at >= 0) b.splice(at, 1); store.set('outbox', b); flushScores(); }   // remove the score this request sent (another tab may have sent it already)   // sent, or refused for good (a 4xx)
       else retryFlush();   // a server hiccup: keep the score and try again later
     }, function () { flushing = false; retryFlush(); });
@@ -1772,10 +1797,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
   }
   function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
-  function saveName(name) {
-    var a = acct() || {};
+  function saveName(name, again) {
+    var a = myAcct();
     $('nameErr').textContent = '';
     api('name', { uid: a.uid, token: a.token, name: name }).then(function (j) {
+      if (j && j.status === 401 && !again) { myAcct(true); saveName(name, true); return; }
       if (!j || !j.ok) { $('nameErr').textContent = (j && j.error) || 'Could not save. Try again.'; return; }
       store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name });
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }

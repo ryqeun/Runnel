@@ -59,7 +59,8 @@ await t('names: choose, reject bad or taken, stay anonymous', async () => {
   assert.strictEqual(s, 200); assert.strictEqual(r.name, 'River Fox');
   [s] = await call('POST', '/api/name', { uid: b.uid, token: b.token, name: 'river fox' }); assert.strictEqual(s, 400);
   [s] = await call('POST', '/api/name', { uid: b.uid, token: b.token, name: 'x' }); assert.strictEqual(s, 400);
-  [s] = await call('POST', '/api/name', { uid: b.uid, token: 'wrong', name: 'Other Name' }); assert.strictEqual(s, 200); // wrong key = new player
+  [s] = await call('POST', '/api/name', { uid: b.uid, token: 'wrong', name: 'Other Name' }); assert.strictEqual(s, 401); // a wrong key is refused, never a silent new player
+  [s] = await call('POST', '/api/score', { uid: b.uid, token: 'wrong', diff: 'b', date: today, stones: [] }); assert.strictEqual(s, 401);
   [s, r] = await call('POST', '/api/name', { uid: b.uid, token: b.token, name: '' }); assert.strictEqual(s, 200); assert.strictEqual(r.name, null);
 });
 await t('board: best first, names or anonymous, your rank, only better scores replace', async () => {
@@ -145,5 +146,31 @@ await t('score: a counted try whose score was never saved is saved on resend, wi
   assert.strictEqual(s, 200); assert.ok(!r.repeat);
   const [, bb] = await call('GET', `/api/board?diff=b&date=${today}&uid=${g.uid}`);
   assert.strictEqual(bb.me.tries, 1); assert.ok(bb.me.count >= 0);
+});
+await t('a phone that makes its own id never becomes two players, even if its first score is resent', async () => {
+  const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const me = { uid: hex(8), token: hex(16) };
+  const send = () => call('POST', '/api/score', { ...me, diff: 'b', date: today, stones: P.stones, t: 1 });
+  const [x, y] = await Promise.all([send(), send()]);
+  assert.strictEqual(x[0], 200); assert.strictEqual(y[0], 200);
+  assert.ok(!x[1].token && !y[1].token, 'the server never needs to send the key back');
+  assert.strictEqual(sql.prepare('SELECT COUNT(*) AS n FROM players WHERE uid = ?').get(me.uid).n, 1);
+  const [, bb] = await call('GET', `/api/board?diff=b&date=${today}&uid=${me.uid}`);
+  assert.strictEqual(bb.me.tries, 1);
+  // its first request may be a name, resent too
+  const you = { uid: hex(8), token: hex(16) };
+  const [n1] = await call('POST', '/api/name', { ...you, name: 'Twice Sent' });
+  const [n2, r2] = await call('POST', '/api/name', { ...you, name: 'Twice Sent' });
+  assert.strictEqual(n1, 200); assert.strictEqual(n2, 200); assert.strictEqual(r2.name, 'Twice Sent');
+});
+await t('spam limits: one connection can\u2019t make endless players', async () => {
+  const from = ip => ({ method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ diff: 'b', date: today, stones: [] }) });
+  let last;
+  for (let q = 0; q < 101; q++) last = await onRequest({ env, request: new Request('https://x/api/score', from('203.0.113.9')) });
+  assert.strictEqual(last.status, 429);
+  const other = await onRequest({ env, request: new Request('https://x/api/score', from('198.51.100.4')) });
+  assert.strictEqual(other.status, 200, 'another connection is not affected');
+  const rows = sql.prepare("SELECT k FROM hits").all();
+  assert.ok(rows.every(r => !r.k.includes('203.0.113.9')), 'addresses are stored scrambled');
 });
 console.log(pass, 'api tests passed');

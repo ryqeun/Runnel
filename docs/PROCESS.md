@@ -142,7 +142,7 @@ Round 6 testers were stopped because of the usage limit.
    - API tests
    - engine tests
 5. **Ship:**
-   1. bump `VERSION` in `sw.js`
+   1. bump `VERSION` in `sw.js`, and the matching `BUILD` number in `core.js`, `app.js` and the `runnel-build` meta tag in `index.html` (a mismatch reloads the page once)
    2. commit and push to `main` (Cloudflare builds and deploys automatically)
    3. check the build with `gh api repos/ryqeun/Runnel/commits/<sha>/check-runs`
    4. curl the live `sw.js` to confirm the new version
