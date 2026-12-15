@@ -8,8 +8,19 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS players (uid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, name TEXT, name_lc TEXT UNIQUE, created INTEGER)',
   'CREATE TABLE IF NOT EXISTS gscores (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, count INTEGER NOT NULL, pour INTEGER NOT NULL, stones TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
   'CREATE INDEX IF NOT EXISTS gscores_board ON gscores (date, diff, count DESC, ts)',
-  'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))'
+  'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
+  // spam limits: a counter per connection or player per time window, deleted soon after the window ends
+  'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)'
 ];
+// How much one connection or one player can send. A real player sends about a dozen scores a day,
+// so these only stop scripts; a shared connection (a school, a phone network) still has plenty of room.
+const LIMITS = {
+  ip: [600, 10 * 6e4],        // any score or name, per connection, per 10 minutes
+  newAcct: [100, 36e5],       // new players, per connection, per hour
+  player: [60, 10 * 6e4],     // any score or name, per player, per 10 minutes
+  rename: [20, 864e5]         // name changes, per player, per day
+};
+const SLOW = 'Too many tries from this connection. Wait a few minutes and try again.';
 // The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
 const TRIES = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' };
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
@@ -44,6 +55,21 @@ function cleanName(raw) {
   return { name, lc };
 }
 
+// Count one hit; true when the limit is passed. The connection's address is stored only scrambled, for one window.
+async function limited(db, what, who) {
+  const [max, win] = LIMITS[what], now = Date.now(), bucket = Math.floor(now / win);
+  const k = what + ':' + who + ':' + bucket;
+  const row = await db.prepare('INSERT INTO hits (k, n, exp) VALUES (?, 1, ?) ON CONFLICT (k) DO UPDATE SET n = n + 1 RETURNING n')
+    .bind(k, (bucket + 1) * win).first();
+  if (Math.random() < 0.02) await db.prepare('DELETE FROM hits WHERE exp < ?').bind(now).run();
+  return !!row && row.n > max;
+}
+async function connKey(env, request) {
+  const ip = (request.headers && request.headers.get('cf-connecting-ip')) || 'none';
+  return (await sha('runnel-rl|' + (env.RL_SALT || '') + '|' + ip)).slice(0, 20);
+}
+const UID_RE = /^[0-9a-f]{16}$/, TOKEN_RE = /^[0-9a-f]{32}$/;
+
 let ready = false;
 async function init(db) {
   if (ready) return;
@@ -51,20 +77,28 @@ async function init(db) {
   ready = true;
 }
 
+// A player's phone makes its own id and secret key, so a resent first score can't make a second player.
+// Returns the player, null when the phone sent no account or one we don't know yet, or 'wrong' for a bad key.
 async function auth(db, uid, token) {
   if (!uid || !token) return null;
   const row = await db.prepare('SELECT uid, token_hash, name FROM players WHERE uid = ?').bind(String(uid)).first();
-  if (!row || row.token_hash !== await sha(String(token))) return null;
+  if (!row) return null;
+  if (row.token_hash !== await sha(String(token))) return 'wrong';
   return row;
 }
-async function createPlayer(db, name) {
-  const uid = randomHex(8), token = randomHex(16);
+const ownKeys = body => UID_RE.test(String(body.uid || '')) && TOKEN_RE.test(String(body.token || ''));
+async function createPlayer(db, name, own) {
+  const uid = own ? own.uid : randomHex(8), token = own ? own.token : randomHex(16);
   const n = cleanName(name);
   if (n.error) throw new Error(n.error);
   try {
     await db.prepare('INSERT INTO players (uid, token_hash, name, name_lc, created) VALUES (?, ?, ?, ?, ?)')
       .bind(uid, await sha(token), n.name, n.lc || null, Date.now()).run();
-  } catch (e) { throw new Error('That name is taken. Try another.'); }
+  } catch (e) {
+    // the phone resent its first request: the player is already there, so carry on as them
+    if (own) { const p = await auth(db, uid, token); if (p && p !== 'wrong') return { uid, token, name: p.name, again: true }; }
+    throw new Error('That name is taken. Try another.');
+  }
   return { uid, token, name: n.name };
 }
 
@@ -101,8 +135,14 @@ async function postScore(env, request, body) {
   const count = R.wateredCount(R.simulate(map.heights, map.w, map.w, pour, stones), map.flowers);
 
   let player = await auth(db, body.uid, body.token), fresh = null;
+  if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (!player && PREV[diff]) return bad('Clear the earlier map first.', 409);
-  if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
+  if (!player) {
+    if (await limited(db, 'newAcct', await connKey(env, request))) return bad(SLOW, 429);
+    const own = ownKeys(body) ? { uid: String(body.uid), token: String(body.token) } : null;
+    fresh = await createPlayer(db, null, own); player = { uid: fresh.uid, name: fresh.name || null };
+    if (own) fresh = null;   // the phone already knows its own id and key
+  } else if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
   // A resent try (the phone never got our answer) is already counted: answer again without using another try.
   const t = Number.isInteger(body.t) && body.t > 0 ? body.t : 0;
@@ -198,14 +238,23 @@ async function getTotal(db, date, uid) {
   });
 }
 
-async function postName(env, body) {
+async function postName(env, request, body) {
   const db = env.DB, n = cleanName(body.name);
   if (n.error) return bad(n.error);
   const player = await auth(db, body.uid, body.token);
+  if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (!player) {
-    try { const p = await createPlayer(db, body.name); return json({ ok: true, uid: p.uid, token: p.token, name: p.name }); }
+    if (await limited(db, 'newAcct', await connKey(env, request))) return bad(SLOW, 429);
+    const own = ownKeys(body) ? { uid: String(body.uid), token: String(body.token) } : null;
+    try {
+      const p = await createPlayer(db, body.name, own);
+      if (!p.again) return json({ ok: true, uid: p.uid, token: p.token, name: p.name });
+      // a resend of the very first request with a name: save the name now
+      return await postName(env, request, body);
+    }
     catch (e) { return bad(e.message); }
   }
+  if (await limited(db, 'rename', player.uid) || await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   try { await db.prepare('UPDATE players SET name = ?, name_lc = ? WHERE uid = ?').bind(n.name, n.lc || null, player.uid).run(); }
   catch (e) { return bad('That name is taken. Try another.'); }
   return json({ ok: true, uid: player.uid, name: n.name });
@@ -224,8 +273,10 @@ export async function onRequest(context) {
       let body;
       try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
+      if (route !== 'score' && route !== 'name') return bad('Not found.', 404);
+      if (await limited(env.DB, 'ip', await connKey(env, request))) return bad(SLOW, 429);
       if (route === 'score') return await postScore(env, request, body);
-      if (route === 'name') return await postName(env, body);
+      return await postName(env, request, body);
     }
     return bad('Not found.', 404);
   } catch (e) {

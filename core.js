@@ -218,7 +218,12 @@
     for (i = 0; i < sinks; i++) { var k = pick(function (c) { return h[c] >= 3 && h[c] <= 6; }); if (k >= 0) f.sink.push(k); }
     h.feat = f;
   }
-  function build(seed, n, min, max, ratio, rocks, sinks) {
+  function build(seed, n, min, max, ratio, rocks, sinks, quick) {
+    if (quick) {                                       // level-curve maps: just the land; the fire rules below pick the puzzle
+      var rq = mulberry32(hashStr(seed + ':0')), hq = genHeights(rq, n, n);
+      addFeatures(rq, hq, n, rocks || 0, sinks || 0);
+      return { attempt: 0, w: n, h: n, heights: hq, fallback: false };
+    }
     var backup = null;
     for (var attempt = 0; attempt < 2000; attempt++) {
       var rng = mulberry32(hashStr(seed + ':' + attempt));
@@ -257,31 +262,29 @@
     // From PRO_FROM, Pro is its own puzzle: 3 stones and 4 fires, a real reroute, and "block what you see" never wins (every day, no end date)
     var seed = 'runnel-' + diff + ':' + key;
     if (diff === 'p' && key >= PRO_FROM) { cfg = PRO; seed = 'runnel-pro:' + key; }
-    if (diff !== 'b' && key >= HARD_FROM) { cfg = HARD[diff]; seed = 'runnel-hard-' + diff + ':' + key; }
+    if (key >= CURVE_FROM) return curveDaily(key, diff);
     var d = DIFFS[diff], p = null, tries = cfg.maxGuess ? [cfg.maxGuess, 0.2, 0] : cfg.deep ? [6, 4, 0, -1] : [0];
     for (var g = 0; g < tries.length && !p; g++) {               // relax the limit only if a day has no such map
       var c2 = cfg.deep ? { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: Math.max(0, tries[g]), antiGreedy: cfg.antiGreedy && tries[g] >= 0, pruned: cfg.pruned } : { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, maxGuess: tries[g] };
       try { p = makeGarden(seed, d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { if (g === tries.length - 1) throw e; }
     }
-    // From HARD_FROM, Pro starts mostly dry: the water reaches at most 2 of the 5 fires before any stone, so you must reroute it.
-    // A day that fails simply tries the next seed (other days keep their maps).
-    if (diff === 'p' && key >= HARD_FROM) {
-      // keep the driest map seen, so even the last reroll is checked (the first map with at most 2 wet fires wins)
-      var wetNow = function (m) { return wateredCount(simulate(m.heights, m.w, m.w, m.spring, []), m.flowers); };
-      var bestW = wetNow(p);
-      for (var r2 = 1; r2 < 40 && bestW > 2; r2++) {
-        try { var q = makeDailySeed(seed + '~' + r2, cfg, d, tries), wq = q ? wetNow(q) : 99; if (wq < bestW) { p = q; bestW = wq; } } catch (e) { }
-      }
-    }
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
   }
-  function makeDailySeed(seed, cfg, d, tries) {
-    var p = null;
-    for (var g = 0; g < tries.length && !p; g++) {
-      var c2 = { flowers: cfg.flowers, stones: cfg.stones, maxSol: cfg.maxSol, deep: Math.max(0, tries[g]), antiGreedy: cfg.antiGreedy && tries[g] >= 0, pruned: cfg.pruned };
-      try { p = makeGarden(seed, d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { if (g === tries.length - 1) throw e; }
+  /* From CURVE_FROM the three maps climb like real levels: Beginner 2 stones for 3 fires on 5x5 with
+     arrows; Intermediate 2 stones, no arrows, 7x7, dry fires away from the bare water (no "nudge it
+     over" wins) and the first stone you'd think of never wins; Pro the same with 3 stones, holes,
+     exactly one answer and at most 1 fire wet at the start. Days before keep their maps. */
+  function curveDaily(key, diff) {
+    var cfg = CURVE[diff], d = DIFFS[diff], p = null, base = 'runnel-curve-' + diff + ':' + key;
+    var ladder = cfg.maxGuess ? [{ maxGuess: cfg.maxGuess }, { maxGuess: 0.2 }, { maxGuess: 0, flowers: 2 }]
+                              : [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, antiGreedy: false }];
+    for (var r = 0; r < 6 && !p; r++) for (var g = 0; g < ladder.length && !p; g++) {
+      var c2 = {}; for (var x in cfg) c2[x] = cfg[x]; for (x in ladder[g]) c2[x] = ladder[g][x];
+      try { p = makeGarden(base + (r ? '~' + r : ''), d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { }
     }
+    if (!p) throw new Error('no curve map for ' + key + diff);
+    p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
   }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
@@ -325,12 +328,10 @@
      choosing whatever puts out the most fires right now (every tie is tried). Hard maps must beat this player. */
   var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
   var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
-  /* From HARD_FROM the middle and top levels get real depth (Beginner stays gentle):
-     Intermediate = 4 fires, 3 stones, at most 2 answers; Pro = 5 fires, 4 stones, exactly one answer.
-     Both need a real reroute and beat the "block what you see" player. Days before keep their maps. */
-  var HARD_FROM = '2026-12-17';
-  var HARD = { i: { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true },
-               p: { flowers: 5, stones: 4, maxSol: 1, deep: 6, antiGreedy: true, pruned: true } };
+  var CURVE_FROM = '2026-12-16';
+  var CURVE = { b: { flowers: 3, stones: 2, maxSol: 2, maxGuess: 0.12, deep: 4, quick: true },
+                i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, quick: true },
+                p: { flowers: 4, stones: 3, maxSol: 1, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
   var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
   function greedyWins(h, w, spring, flowers, stoneMax) {
     var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];
@@ -357,9 +358,10 @@
     var springs = cand.slice(0, 7), sets = null;
     for (var si = 0; si < springs.length; si++) {
       var s = springs[si];
-      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones) : stoneSets(h, n, s, cfg.stones);
-      var wets = sets.map(function (st) { return simulate(h, w, w, s, st).wet; }), plain = wets[0];
+      var plain = simulate(h, w, w, s, []).wet;                           // check the bare water first: most springs stop here
       if (cfg.deep) { var bare = 0; for (var bi = 0; bi < n; bi++) if (plain[bi] && bi !== s) bare++; if (bare < cfg.deep) continue; }
+      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones) : stoneSets(h, n, s, cfg.stones);
+      var wets = sets.map(function (st, q) { return q ? simulate(h, w, w, s, st).wet : plain; });
       var exact = []; for (var q = 0; q < sets.length; q++) if (sets[q].length === cfg.stones) exact.push(q);
       for (var t = 0; t < 60; t++) {
         var sol = exact[(rng() * exact.length) | 0], wet = wets[sol], pool = [];
@@ -368,6 +370,12 @@
         var fl = [];
         while (fl.length < cfg.flowers) { var x = pool[(rng() * pool.length) | 0]; if (fl.indexOf(x) < 0) fl.push(x); }
         if (fl.every(function (f) { return plain[f]; })) continue;            // must need stones
+        if (cfg.far && fl.some(function (f) {                                // a dry fire must sit away from the bare water, so you can't just nudge it over
+          if (plain[f]) return false;
+          for (var z = 0; z < n; z++) if (plain[z] && Math.abs(z % w - f % w) + Math.abs((z / w | 0) - (f / w | 0)) < cfg.far) return true;
+          return false;
+        })) continue;
+        if (cfg.dryMax != null && fl.filter(function (f) { return plain[f]; }).length > cfg.dryMax) continue;
         var count = 0, minSt = 9;
         for (q = 0; q < sets.length; q++) {
           var ok = true; for (var k = 0; k < fl.length; k++) if (!wets[q][fl[k]]) { ok = false; break; }
@@ -406,8 +414,8 @@
     return best;
   }
   function makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks) {
-    for (var a = 0; a < (cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40); a++) {
-      var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks);
+    for (var a = 0; a < (cfg.quick ? 1500 : cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40); a++) {
+      var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks, cfg.quick);
       var g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg);
       if (!g) continue;
       p.pour = g.spring; p.spring = g.spring; p.flowers = g.flowers; p.stones = g.stones; p.stoneMax = cfg.stones; p.par = g.flowers.length;
@@ -547,7 +555,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { GARDEN: GARDEN, PRO: PRO, PRO_FROM: PRO_FROM, HARD: HARD, HARD_FROM: HARD_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { BUILD: 58, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };

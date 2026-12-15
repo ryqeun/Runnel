@@ -32,7 +32,7 @@ const PURPOSE = {
   'manifest.webmanifest': 'PWA manifest (name, icons, colours, standalone).',
   '_headers': 'Static response headers (caching).',
   '404.html': 'Not-found page.',
-  'og.png': 'Social share preview image.',
+  'og.jpg': 'Social share preview image (made from tools/og/og.html).',
   'tools/build-maps.js': 'Pre-builds daily maps into maps/YYYY-MM.json (run per month range).',
   'tools/gen-docs.mjs': 'Generates this reference.',
   'tests/core.test.js': 'Engine tests (node).',
