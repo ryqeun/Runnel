@@ -1,0 +1,2 @@
+// preview only: show any content-policy blocks on the page
+(function () { var n = 0; document.addEventListener('securitypolicyviolation', function (e) { n++; document.title = 'CSP BLOCKED ' + n + ': ' + e.violatedDirective + ' ' + e.blockedURI; var d = document.getElementById('cspOut') || document.body.appendChild(Object.assign(document.createElement('pre'), { id: 'cspOut' })); d.textContent += e.violatedDirective + ' | ' + e.blockedURI + ' | ' + (e.sourceFile || '') + ':' + e.lineNumber + '\n'; }); document.title = 'CSP OK so far'; })();

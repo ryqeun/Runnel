@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="blob:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Runnel: a daily water puzzle</title>
 <meta name="description" content="Put out every fire. Place stones so the water rolls downhill to each one. 3 new maps every day, free.">
@@ -391,6 +392,7 @@
 
 <div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
 <div class="topop" id="topop" popover="manual" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
+<script src="csp-report.js"></script>
 <script src="core.js"></script>
 <script src="app.js"></script>
 </body>
