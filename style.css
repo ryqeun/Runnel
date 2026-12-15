@@ -60,8 +60,9 @@ header { display: flex; align-items: center; gap: 8px; }
 .board {
   position: relative; display: grid; gap: var(--gap); padding: 7px; aspect-ratio: 1; width: 100%;
   background: var(--tray); border: 3px solid var(--line); border-radius: 18px 15px 19px 16px;
-  touch-action: none; user-select: none; -webkit-user-select: none;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;   /* a finger on the board can still scroll the page */
 }
+.board .cell.stone, .board.dragging { touch-action: none; }   /* only a stone you grab holds the page still */
 .board.celebrate { animation: glow 1.2s ease-out 2; }
 @keyframes glow { 50% { box-shadow: 0 0 0 6px var(--gold); } }
 .cell {
@@ -1251,3 +1252,43 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 @media (orientation: landscape) and (max-height: 540px) {
   .ctl-bot .hint { font-size: 15px; }
 }
+
+/* ===== Dec 15c: one mode picker, leaderboard name card, clearer tries chart ===== */
+.pickh { margin: 14px 0 6px; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+#dlgDiff .diffopt.current { border-color: var(--water-deep); box-shadow: inset 0 0 0 2px var(--water-deep); }
+#dlgDiff .diffopt[data-mode] b::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--gold); }
+#dlgDiff .diffopt[data-mode="practice"] b::before { background: var(--water-deep); }
+
+.mecard { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 12px 14px; border: 2.5px solid var(--line); border-radius: 16px; background: var(--card, #FFF9F0); }
+.me-av { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 20px; background: var(--water-deep); color: #FFF4E6; }
+.me-t { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.me-t b { font-size: 18px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-cta { width: auto !important; min-height: 44px; padding: 8px 14px !important; font-size: 15px !important; margin: 0 !important; flex: none; }
+
+.sp-sum { margin: 2px 0 10px; font-size: 15px; color: var(--muted); } .sp-sum b { color: var(--ink); }
+.spread { display: grid; gap: 8px; }
+.sp-row { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; gap: 10px; font-weight: 600; }
+.sp-l { font-size: 14px; color: var(--ink); white-space: nowrap; }
+.sp-track { height: 22px; border-radius: 8px; background: rgba(122, 90, 78, .12); overflow: hidden; }
+.sp-track i { display: block; height: 100%; border-radius: 8px; background: var(--water-deep); padding: 0; min-width: 0; transition: width .5s cubic-bezier(.2, .8, .3, 1); }
+.sp-1 .sp-track i { background: var(--gold); }
+.sp-x .sp-track i { background: #9C8A80; }
+.sp-n { font-size: 16px; text-align: right; color: var(--ink); }
+.sp-row.zero .sp-n, .sp-row.zero .sp-l { color: var(--muted); font-weight: 500; }
+.sp-row.me .sp-track { box-shadow: 0 0 0 2px var(--water-deep); }
+
+/* Win moment: the board stays visible; one card springs in, then lifts away */
+.winban { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(255, 244, 230, .18) !important; animation: none !important; pointer-events: none; }
+.winban .wb-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 26px 16px; border-radius: 20px; background: #FFF9F0; border: 3px solid #3A1A12;
+  box-shadow: 0 6px 0 #3A1A12, 0 18px 40px rgba(58, 26, 18, .28); animation: wbin .45s cubic-bezier(.2, 1.35, .4, 1) both; }
+.winban b { font-size: clamp(26px, 7.2vw, 40px) !important; line-height: 1.05; color: #6B1E2E !important; text-shadow: none !important; transform: none !important; letter-spacing: .3px; }
+.winban span { font-size: clamp(14px, 3.8vw, 18px) !important; font-weight: 700; color: #3A1A12; background: var(--gold); padding: 3px 12px; border-radius: 999px; }
+.winban.out .wb-card { animation: wbout .3s ease-in forwards; }
+.winban.out { opacity: 1 !important; }
+@keyframes wbin { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 100% { opacity: 1; transform: none; } }
+@keyframes wbout { to { opacity: 0; transform: translateY(-16px) scale(.94); } }
+.board.celebrate { animation: glow .9s ease-out 1 !important; }
+:root[data-theme="dark"] .winban .wb-card { background: #2A1A16; border-color: #C9AFA3; box-shadow: 0 6px 0 #120a08, 0 18px 40px rgba(0,0,0,.5); }
+:root[data-theme="dark"] .winban b { color: #FFD9A8 !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban .wb-card { background: #2A1A16; border-color: #C9AFA3; box-shadow: 0 6px 0 #120a08, 0 18px 40px rgba(0,0,0,.5); } :root:not([data-theme="light"]) .winban b { color: #FFD9A8 !important; } }
+@media (prefers-reduced-motion: reduce) { .winban .wb-card, .winban.out .wb-card { animation: none; } }

@@ -380,11 +380,10 @@
   function render() {
     if (IOS) setTimeout(iosHapticsOn, 0);
     $('num').textContent = (practice ? (practice.rush ? 'Rush' : 'Practice') : '#' + P.number) + (dev ? ' \u00B7 test' : '');
-    $('sdRush').textContent = rush ? 'Restart Rush' : 'Play Rush';
     var best = day.pours.length ? bestPour().c : 0;
     var need = winNeed(P.par);
     var parTxt = (day.pours.length > 1 && best < P.par ? '<small class="bestlbl">Best</small> ' : '') + parHtml(best);   // the count is your best try, so say so
-    if (!anim && !holdPar && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
+    if (!anim && !holdPar && !(practice && practice.rush) && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
     if (practice) $('diffName').textContent = practice.rush ? 'Rush' : 'Practice';
     else if (!holdPar) $('diffName').innerHTML = DIFF[diff].name + ' <span class="trail" aria-hidden="true">' + ORDER.map(function (d) {
       var m = mapInfo(d), c = d === diff ? 'cur' : '';
@@ -462,10 +461,9 @@
         if (!b || b.c < P.par) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
       }
     }
-    if (practice) {
-      var shownPours = day.pours.slice(-4), offset = day.pours.length - shownPours.length;
-      shownPours.forEach(function (x, n) { chips += '<button class="chip' + (x === b ? ' best' : '') + '" data-pour="' + (n + offset) + '" aria-label="Try ' + (n + offset + 1) + ': ' + x.c + ' of ' + P.par + ' fires">Try ' + (n + offset + 1) + ': ' + x.c + '/' + P.par + '</button>'; });
-      chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">Show the answer</button>';
+    if (practice && !practice.rush) {
+      if (wonMap) next = '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
+      else if (day.pours.length >= 2) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">Show the answer</button>';
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
     $('nextBox').innerHTML = next; $('nextBox').hidden = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
@@ -475,7 +473,7 @@
       var left = DIFF[diff].hints - (day.hints || 0);
       chips += '<button class="chip hintbtn" id="chipHint"' + (left ? '' : ' disabled') + '>Hint (' + left + ' left)</button>';
     }
-    if (practice) chips += '<button class="chip" id="chipNewPractice">New small map</button><button class="chip" id="chipNewBig">New big map</button><button class="chip" id="chipDaily">Back to today\'s map</button>';
+    if (practice && !practice.rush && !wonMap) chips += '<button class="chip" id="chipNewPractice">Skip this map</button><button class="chip" id="chipDaily">Today\u2019s maps</button>';
 
     if (practice && practice.rush) chips = '';
     $('chips').innerHTML = chips;
@@ -697,9 +695,8 @@
   /* ---------- Today panel (beside the map on laptops and desktops) ---------- */
   var sideBoardAt = 0;
   function renderSide() {
-    var side = $('side'), side2 = $('side2');
-    if ((!side || getComputedStyle(side).display === 'none') && (!side2 || getComputedStyle(side2).display === 'none')) return;
-    var rb = store.get('rushBest', 0); $('sdRushBest').textContent = rb ? rb + ' points' : 'none yet';
+    var side = $('side');
+    if (!side || getComputedStyle(side).display === 'none') return;
     var lvl = diff;
     $('sdTopTitle').textContent = 'Today\u2019s best players';
     if (Date.now() - sideBoardAt > 20000) { sideBoardAt = Date.now(); loadSideBoard(lvl); }
@@ -873,9 +870,9 @@
   function winBanner(n, spare) {
     var bd = $('board'), old = bd.querySelector('.winban'); if (old) old.remove();
     var el = document.createElement('div'); el.className = 'winban'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<b>All fires out!</b><span>' + (n === 1 ? 'First try!' : 'In ' + n + ' tries' + (spare > 0 ? ', with ' + spare + ' to spare' : '')) + '</span>';
+    el.innerHTML = '<div class="wb-card"><b>All fires out!</b><span>' + (n === 1 ? 'First try' : 'In ' + n + ' tries') + '</span></div>';
     bd.appendChild(el);
-    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); }, 1500);
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 320); }, 1600);
   }
   function replay(n) {
     var x = day.pours[n];
@@ -1172,7 +1169,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     });
     $('doneMaps').innerHTML = tiles;
     var fresh = Object.keys(playedDays()).length < 3;   // Rush and Practice wait until day 3, so the first days stay about the daily map
-    $('btnRush').parentNode.hidden = true;   // Rush and Practice live in the menu; the results stay short if ($('side2')) $('side2').hidden = fresh;
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
@@ -1332,9 +1328,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function spreadHtml(mark) {
     var d = triesSpread(), top = Math.max(1, d[1], d[2], d[3], d[4], d.x);
     if (!d.maps) return '';
-    return '<div class="spread" role="img" aria-label="Tries per finished map">' + ['1', '2', '3', '4', 'x'].map(function (k) {
-      var n = d[k], w = n ? Math.max(10, Math.round(n / top * 100)) : 0;
-      return '<div class="sp-row' + (mark === k ? ' me' : '') + '"><span>' + (k === 'x' ? '\u2716' : k) + '</span><i style="width:' + w + '%"><b>' + n + '</b></i></div>';
+    var lbl = { 1: '1 try', 2: '2 tries', 3: '3 tries', 4: '4 tries', x: 'Missed' }, won = d.maps - d.x;
+    return '<p class="sp-sum"><b>' + won + ' of ' + d.maps + '</b> finished maps had every fire out</p><div class="spread" role="img" aria-label="Tries per finished map: ' +
+      ['1', '2', '3', '4', 'x'].map(function (k) { return lbl[k] + ' ' + d[k]; }).join(', ') + '">' + ['1', '2', '3', '4', 'x'].map(function (k) {
+      var n = d[k], w = n ? Math.max(6, Math.round(n / top * 100)) : 0;
+      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + '</b></div>';
     }).join('') + '</div>';
   }
   function renderDays() {
@@ -1380,7 +1378,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var none = !sp.maps && !lifeStats().total; $('statsEmpty').hidden = !none; $('statsTitle').hidden = none; $('statsGrid').hidden = none; $('daysGrid').hidden = none; document.querySelector('.daysbox').hidden = none;   // nothing to show yet: one friendly line, not a wall of zeros
     $('statsGrid').innerHTML = cell(sp.maps, 'Maps finished') + cell(sp.maps ? Math.round(won / sp.maps * 100) + '%' : '\u2013', 'Every fire out') +
       cell(sp.maps ? Math.round(sp[1] / sp.maps * 100) + '%' : '\u2013', 'First-try wins') + cell(sp.x, 'Out of tries');
-    $('statsSpread').innerHTML = spreadHtml() ? '<h4>Tries per map</h4>' + spreadHtml() : '';
+    $('statsSpread').innerHTML = spreadHtml() ? '<h4>Tries to put out every fire</h4>' + spreadHtml() : '';
   }
 
   /* How-to: three tiny boards that run the real rules, replaying on a loop while open. */
@@ -1826,7 +1824,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function openBoard(d) {
     boardDiff = d || 't'; boardDay = 0;
     closeDlg($('dlgMenu')); closeDlg($('dlgDone'));
-    openDlg('dlgBoard'); loadBoard();
+    renderName(); openDlg('dlgBoard'); loadBoard();
   }
   function loadBoard() {
     document.querySelectorAll('[data-bd]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bd === boardDiff); });
@@ -1870,7 +1868,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0;
     return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
   }
-  function renderName() { var a = acct(); $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
+  function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
+    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; $('meInit').textContent = nm ? nm.trim().charAt(0).toUpperCase() : '?'; $('meNameBtn').textContent = a && a.name ? 'Change name' : 'Choose a name'; }
+    $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name, again) {
     var a = myAcct();
     $('nameErr').textContent = '';
@@ -2106,9 +2106,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     }
     if (window.confetti && window.confetti !== confetti) {
       var cols = gold ? ['#F5A623', '#FFC93C', '#2F80D1', '#FFF4E6'] : ['#2F80D1', '#5FB0F2', '#FFF4E6', '#F26B1D'];
-      var opt = { particleCount: gold ? 90 : 60, spread: 70, startVelocity: 55, ticks: 220, gravity: 1.1, scalar: 1.05, colors: cols, disableForReducedMotion: true, zIndex: 3000 };
-      window.confetti(Object.assign({ angle: 60, origin: { x: 0, y: 0.95 } }, opt));
-      window.confetti(Object.assign({ angle: 120, origin: { x: 1, y: 0.95 } }, opt));
+      var r = $('board').getBoundingClientRect(), oy = Math.max(.1, Math.min(.9, (r.top + r.height * .45) / innerHeight));
+      var opt = { particleCount: gold ? 70 : 45, spread: 100, startVelocity: 32, ticks: 160, gravity: .9, decay: .92, scalar: .9, shapes: ['circle', 'square'], colors: cols, disableForReducedMotion: true, zIndex: 3000 };
+      window.confetti(Object.assign({ angle: 90, origin: { x: .5, y: oy } }, opt));   // one soft burst from the middle of the board
       return;
     }
     var box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
@@ -2366,7 +2366,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (b.id === 'chipPerfect') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); return; }
     if (b.id === 'chipResult') { openDone(); return; }
     if (b.id === 'chipHint') { useHint(); return; }
-    if (b.id === 'chipNewPractice') { loadPractice(5); return; }
+    if (b.id === 'chipNewPractice') { loadPractice(); return; }
     if (b.id === 'chipNewBig') { loadPractice(7); return; }
     if (b.id === 'chipDaily') { loadDaily(); return; }
     if (b.id === 'chipRush') { startRush(); return; }
@@ -2382,7 +2382,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (b.dataset.set === 'haptics') buzz(20);
     });
   });
-  $('menuYesterday').addEventListener('click', openYesterday);
   $('atlasPrev').addEventListener('click', function () { openAtlas(-1); });
   $('atlasNext').addEventListener('click', function () { openAtlas(1); });
   $('atlasGrid').addEventListener('click', function (e) { var b = e.target.closest('[data-day]'); if (b) openDay(b.dataset.day); });
@@ -2397,7 +2396,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   window.addEventListener('offline', renderFoot);
   $('btnHelp').addEventListener('click', function () { if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnMenu').addEventListener('click', openMenu);
-  [['menuStats', 'stats'], ['menuMore', 'more'], ['menuSettings', 'settings']].forEach(function (m) {
+  [['menuStats', 'stats'], ['menuSettings', 'settings']].forEach(function (m) {
     $(m[0]).addEventListener('click', function () { menuFrom = m[0]; menuPanel(m[1]); });
   });
   $('menuBack').addEventListener('click', function () { menuPanel('home'); });
@@ -2416,18 +2415,18 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
-  ['menuRush', 'btnRush', 'sdRush', 'rushAgain'].forEach(function (id) { $(id).addEventListener('click', startRush); });
+  $('rushAgain').addEventListener('click', startRush);
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
     var t = 'Runnel Rush: ' + $('rushScore').textContent + ' points in 90 seconds (' + $('rushMaps').textContent + ' maps, ' + $('rushPerf').textContent + ' perfect). Can you beat it?\n' + SHARE_LINK;
     if (navigator.share) navigator.share({ text: t }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied! Paste it to a friend.'); }, function () {});
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
-  $('sdPractice').addEventListener('click', function () { loadPractice(); });
   $('menuBoard').addEventListener('click', function () { openBoard(diff); });
   $('doneLbBtn').addEventListener('click', function () { openBoard('t'); });
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = +b.dataset.bday; loadBoard(); }); });
+  $('meNameBtn').addEventListener('click', function () { $('btnName').click(); });
   $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; openDlg('dlgName'); });
   $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters.'; return; } saveName(v); });
   $('nameAnon').addEventListener('click', function () { saveName(''); });
@@ -2469,11 +2468,15 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('vsClose').addEventListener('click', function () { store.set('vsHide:' + diff + key, true); renderVs(); });
   if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
   $('btnPerfect').addEventListener('click', function () { closeDlg($('dlgDone')); stopAnim(); perfect = true; render(); });
-  $('helpPractice').addEventListener('click', function () { closeDlg($('dlgHelp')); loadPractice(); });
-  $('btnMorePractice').addEventListener('click', function () { closeDlg($('dlgDone')); loadPractice(); });
-  $('menuPractice').addEventListener('click', function () { closeDlg($('dlgMenu')); loadPractice(); });
   document.querySelectorAll('[data-diff]').forEach(function (b) {
     b.addEventListener('click', function () { if (b.disabled) return; closeDlg($('dlgDiff')); setDiff(b.dataset.diff, true); });
+  });
+  document.querySelectorAll('[data-mode]').forEach(function (b) {   // Rush and Practice live only here, next to today's levels
+    b.addEventListener('click', function () {
+      closeDlg($('dlgDiff'));
+      if (b.dataset.mode === 'rush') startRush();
+      else if (!(practice && !practice.rush)) loadPractice();
+    });
   });
   $('btnDiff').addEventListener('click', function () {
     var k = todayKey();
@@ -2485,12 +2488,15 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
         m.perfect ? 'Done in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
         m.tries ? 'In progress: ' + (DIFF[d].pours - m.tries) + ' of ' + DIFF[d].pours + ' tries left' : blurb(d)) + (open && !m.tries ? '' : proNote);   // the Pro date shows on every Pro row until then
     });
-    $('diffBlurb').textContent = practice ? 'You are on a practice map. Press a map to go back to today\u2019s levels.' : '';
+    var rb = store.get('rushBest', 0);
+    $('tstat-rush').textContent = '90 seconds, one pour per map' + (rb ? ' \u00B7 best ' + rb : '');
+    document.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('current', !!practice && (b.dataset.mode === 'rush') === !!practice.rush); });
     openDlg('dlgDiff');
   });
   $('nextBox').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'nextMap') moveOn();
+    if (b.id === 'nextPractice') loadPractice();
     if (b.id === 'chipResult') openDone();
   });
   document.querySelectorAll('[data-learn]').forEach(function (b) {
@@ -2578,7 +2584,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   window.addEventListener('hashchange', unlockDev);
   function startApp() {
   loadDaily();
-  if ($('side2') && Object.keys(playedDays()).length < 3) $('side2').hidden = true;   // Rush and Practice wait until day 3
   setTimeout(flushScores, 1500);
   renderDev();
   /* Start screen for returning players: today at a glance and one big button */
