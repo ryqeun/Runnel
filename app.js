@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 61;
+  var BUILD = 62;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -257,7 +257,7 @@
   var FIRE_SVG = '<svg viewBox="0 0 40 44"><g class="fx-flame"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></g>' +
     '<g class="fx-steam" fill="#FFFFFF"><circle class="p1" cx="14" cy="24" r="5.5"/><circle class="p2" cx="22" cy="20" r="6.5"/><circle class="p3" cx="27" cy="26" r="5"/></g>' +
     '<path d="M6 40l28-7M6 33l28 7" stroke="#3A1A12" stroke-width="7" stroke-linecap="round"/><path d="M6 40l28-7M6 33l28 7" class="fx-log" stroke="#9A5B33" stroke-width="3.6" stroke-linecap="round"/>' +
-    '<path class="fx-smoke" d="M20 31c-4-4 4-7 0-11s3-7 1-10" fill="none" stroke="#A89A92" stroke-width="3.2" stroke-linecap="round"/></svg>';   // a put-out fire keeps a thin curl of smoke
+    '<g class="fx-smoke" fill="none" stroke-linecap="round"><path d="M20 31c-4-4 4-7 0-11s3-7 1-10" stroke="#3A1A12" stroke-opacity=".55" stroke-width="5.4"/><path d="M20 31c-4-4 4-7 0-11s3-7 1-10" stroke="#EFE8E2" stroke-width="2.8"/></g></svg>';   // a put-out fire keeps a thin curl of smoke
   function makeCell(h, i, w, feat, garden) {
     var b = document.createElement('button');
     var rock = feat && feat.rock && feat.rock.indexOf(i) >= 0, sink = feat && feat.sink && feat.sink.indexOf(i) >= 0;
@@ -606,7 +606,7 @@
     if (rush) stopRush();
     rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, bonus: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Rush: 90 seconds, one pour per map. 10 points a fire, double when every fire is out (+2 seconds), and a bonus for wins in a row.' };
     $('rushBar').hidden = false; $('rushFill').style.width = '100%';
-    rushMap(); rush.busy = true;
+    rushMap(); rush.busy = true; render();   // Pour shows "Get ready" until Go
     $('par').innerHTML = rushTop(90, 0);
     var n = 3, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var go = function () { if (!rush) return; rush.busy = false; rush.endAtSet = true; rush.endAt = Date.now() + RUSH_MS; rush.timer = setInterval(rushTick, 100); render(); };

@@ -313,10 +313,8 @@ async function postTransfer(env, request, body) {
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const code = randomHex(12);
-  await db.batch([
-    db.prepare('DELETE FROM transfers WHERE uid = ? OR exp < ?').bind(player.uid, Date.now()),
-    db.prepare('INSERT INTO transfers (code_hash, uid, exp) VALUES (?, ?, ?)').bind(await sha(code), player.uid, Date.now() + TRANSFER_MS)
-  ]);
+  await db.prepare('DELETE FROM transfers WHERE uid = ? OR exp < ?').bind(player.uid, Date.now()).run();
+  await db.prepare('INSERT INTO transfers (code_hash, uid, exp) VALUES (?, ?, ?)').bind(await sha(code), player.uid, Date.now() + TRANSFER_MS).run();
   return json({ ok: true, code, exp: Date.now() + TRANSFER_MS });
 }
 // Use a ticket once: the new phone gets a fresh key, so the old phone and any copy of the code stop working.
@@ -338,10 +336,8 @@ async function postRotate(env, request, body) {
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const token = randomHex(16);
-  await db.batch([
-    db.prepare('UPDATE players SET token_hash = ? WHERE uid = ?').bind(await sha(token), player.uid),
-    db.prepare('DELETE FROM transfers WHERE uid = ?').bind(player.uid)
-  ]);
+  await db.prepare('UPDATE players SET token_hash = ? WHERE uid = ?').bind(await sha(token), player.uid).run();
+  await db.prepare('DELETE FROM transfers WHERE uid = ?').bind(player.uid).run();
   return json({ ok: true, uid: player.uid, token });
 }
 
