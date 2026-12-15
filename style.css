@@ -1292,3 +1292,77 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 :root[data-theme="dark"] .winban b { color: #FFD9A8 !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban .wb-card { background: #2A1A16; border-color: #C9AFA3; box-shadow: 0 6px 0 #120a08, 0 18px 40px rgba(0,0,0,.5); } :root:not([data-theme="light"]) .winban b { color: #FFD9A8 !important; } }
 @media (prefers-reduced-motion: reduce) { .winban .wb-card, .winban.out .wb-card { animation: none; } }
+
+/* Toasts: at the bottom during play (never over the header controls), at the top only while a bottom sheet is open */
+.toast[popover] { top: auto; bottom: max(16px, env(safe-area-inset-bottom)); transform: translate(-50%, 160%); }
+.toast[popover].on { transform: translate(-50%, 0); }
+body.dlgopen .toast[popover] { top: max(12px, env(safe-area-inset-top)); bottom: auto; transform: translate(-50%, -150%); }
+body.dlgopen .toast[popover].on { transform: translate(-50%, 0); }
+
+/* Put-out fire: the same on every square and in every view: charred logs, a thin curl of smoke, no glow */
+.cell .flw .fx-smoke { opacity: 0; }
+.cell.bloom .flw .fx-log { stroke: #5A463D !important; }
+.cell.bloom .flw .fx-smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: smokein .6s ease-out .9s forwards, smokedrift 3.2s ease-in-out 1.5s infinite; }
+@keyframes smokein { from { opacity: 0; transform: translateY(4px) scaleY(.6); } to { opacity: .85; transform: none; } }
+@keyframes smokedrift { 0%, 100% { transform: none; } 50% { transform: translateX(1.5px) translateY(-1.5px); } }
+.perfect .cell.bloom .flw, .cell.bloom .flw { filter: none !important; }
+.cell.flower.bloom { background-image: none; }
+@media (prefers-reduced-motion: reduce) { .cell.bloom .flw .fx-smoke { animation: none; opacity: .85; } }
+
+/* ===== Dec 15d: motion and polish from the round 1 review ===== */
+/* Sheets ease in (existing keyframes) and now also ease out: the browser keeps them drawn for the exit, JS sees them closed at once */
+dialog { transition: opacity .18s ease-in, transform .2s cubic-bezier(.4, 0, 1, 1), overlay .2s allow-discrete, display .2s allow-discrete; }
+dialog:not([open]) { opacity: 0; transform: translateY(28px); }
+dialog::backdrop { transition: background-color .2s, overlay .2s allow-discrete, display .2s allow-discrete; }
+dialog:not([open])::backdrop { background-color: rgba(30, 15, 12, 0); }
+dialog[open] { animation: sheetin .28s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes sheetin { from { opacity: 0; transform: translateY(36px); } }
+dialog[open]::backdrop { animation: dimin .25s ease-out both; }
+@keyframes dimin { from { background-color: rgba(30, 15, 12, 0); } }
+@media (prefers-reduced-motion: reduce) { dialog, dialog::backdrop { transition: none; } dialog[open], dialog[open]::backdrop { animation: none; } }
+
+/* One focus ring everywhere, keyboard only */
+.board .cell:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.board .cell:focus:not(:focus-visible) { outline: none; }
+
+/* Rush: a real countdown over a soft scrim; a drawn clock and steady digits on top */
+.rcount { position: absolute; inset: 0; z-index: 12; display: grid; place-items: center; border-radius: inherit; background: rgba(30, 15, 12, .42); pointer-events: none; animation: dimin .2s ease-out both; }
+.rcount b { font-size: clamp(64px, 22vw, 110px); line-height: 1; color: #FFF4E6; text-shadow: 0 4px 0 #3A1A12; animation: beat .22s cubic-bezier(.2, 1.4, .4, 1) both; }
+.rcount b.go { color: var(--gold); }
+.rcount.out { opacity: 0; transition: opacity .18s; }
+@keyframes beat { from { transform: scale(1.6); opacity: 0; } }
+.rtop { display: inline-flex; align-items: center; gap: 5px; }
+.rtop .clk { width: 17px; height: 17px; flex: none; }
+.rtop .rsep { opacity: .5; margin: 0 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+.floaty { font-size: 24px !important; font-weight: 700; color: #FFF4E6 !important; text-shadow: 0 2px 0 #3A1A12, 0 0 6px rgba(58, 26, 18, .5); }
+.floaty.gold { color: #FFD166 !important; font-size: 30px !important; }
+#pourGo:disabled { opacity: .55; }
+@media (prefers-reduced-motion: reduce) { .rcount, .rcount b { animation: none; } }
+
+/* Small fixes */
+.me-t b { white-space: normal; overflow: visible; word-break: break-word; }
+#dlgLearn[open] { min-height: min(600px, 92svh); }
+.pcbtns { margin-top: 10px; }
+.cal span.w-none { box-shadow: inset 0 0 0 1.5px var(--muted); }
+
+/* Badges: round medals on four shelves; earned ones in colour, the rest quiet with a progress line */
+#dlgBadges h2 .bcount { font-size: 15px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.binfo { min-height: 64px; margin: 4px 0 6px; padding: 10px 14px; border-radius: 14px; background: var(--card, #FFF9F0); border: 2px solid var(--tray); display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.binfo b { font-size: 17px; } .binfo span { font-size: 15px; } .binfo small { font-size: 13px; color: var(--muted); }
+.bshelf { margin: 16px 0 8px !important; font-size: 13px !important; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+.medals { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.medal { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 8px; border: 0; background: none; border-radius: 16px; cursor: pointer; color: var(--ink); font: inherit; transition: background-color .15s, transform .15s; }
+.medal:active { transform: scale(.96); }
+.medal.sel { background: var(--tray); }
+.mdisc { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: rgba(122, 90, 78, .12); color: #9C8A80; border: 2.5px dashed rgba(122, 90, 78, .35); }
+.mdisc svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.medal.on .mdisc { background: radial-gradient(circle at 35% 30%, #FFE29A, #F5A623 70%); color: #3A1A12; border: 2.5px solid #3A1A12; box-shadow: 0 3px 0 #3A1A12; }
+.mname { font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; color: var(--muted); }
+.medal.on .mname { color: var(--ink); }
+.mbar { width: 54px; height: 5px; border-radius: 3px; background: rgba(122, 90, 78, .15); overflow: hidden; } .mbar i { display: block; height: 100%; background: var(--water-deep); border-radius: 3px; }
+:root[data-theme="dark"] .medal.on .mdisc { border-color: #120a08; box-shadow: 0 3px 0 #120a08; }
+/* The height number always sits on top: fires, holes and Drip never hide it */
+.board .cell .n { z-index: 9; }
+.board .cell.flower .n, .board .cell.sink .n, .board .cell.spring .n { text-shadow: 0 0 2px #FFF4E6, 0 0 4px #FFF4E6, 0 0 6px #FFF4E6; }
+.board .cell.flower.darkh .n, .board .cell.sink .n, .board .cell.spring.darkh .n { text-shadow: 0 0 2px #0B2A4A, 0 0 4px #0B2A4A; }

@@ -291,8 +291,9 @@
     return p;
   }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
-  function makePractice(seed, n) {
-    return n === 5 ? makeGarden('practice5:' + seed, 5, GARDEN.b, 8, 15, 0.8) : makeGarden('practice7:' + seed, 7, GARDEN.i, PAR_MIN, PAR_MAX, STONELESS_MAX);
+  function makePractice(seed, n, hard) {   // hard: Pro-style fires and fewer ways to win, for later practice maps
+    if (n === 5) return makeGarden('practice5:' + seed, 5, GARDEN.b, 8, 15, 0.8);
+    return hard ? makeGarden('practice7p:' + seed, 7, GARDEN.p, PAR_MIN, PAR_MAX, STONELESS_MAX) : makeGarden('practice7:' + seed, 7, GARDEN.i, PAR_MIN, PAR_MAX, STONELESS_MAX);
   }
 
   /*
