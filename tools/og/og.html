@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<!-- The link preview picture (og.jpg). Open at 1200x630, screenshot, save as og.jpg in the root. -->
+<html><head><meta charset="utf-8"><title>Runnel preview</title>
+<style>
+@font-face { font-family: Fredoka; src: url(../../fonts/fredoka.woff2) format('woff2'); font-weight: 300 700; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { background: radial-gradient(circle at 30% 40%, #7E2638 0, #6B1E2E 45%, #561623 100%); font-family: Fredoka, sans-serif; color: #FFF4E6; position: relative; }
+.l { position: absolute; left: 84px; top: 112px; width: 520px; }
+.mark { display: flex; align-items: center; gap: 18px; }
+.mark svg { width: 74px; height: 88px; }
+h1 { font-size: 118px; line-height: .9; margin: 0; font-weight: 700; letter-spacing: 1px; }
+.tag { font-size: 50px; font-weight: 600; color: #F5A623; margin: 30px 0 18px; line-height: 1.05; }
+.sub { font-size: 29px; font-weight: 500; line-height: 1.35; color: #F3DCCB; margin: 0; }
+.pill { display: inline-block; margin-top: 30px; background: #FFF4E6; color: #6B1E2E; font-weight: 700; font-size: 25px; padding: 10px 22px; border-radius: 999px; }
+.b { position: absolute; right: 78px; top: 56px; width: 518px; height: 518px; transform: rotate(3deg); filter: drop-shadow(0 18px 26px rgba(0,0,0,.35)); }
+</style></head><body>
+<div class="l">
+  <div class="mark"><svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="#3D8FE0" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><h1>RUNNEL</h1></div>
+  <p class="tag">Put out every fire.</p>
+  <p class="sub">Place stones, pour the water and steer it downhill to every fire.</p>
+  <span class="pill">3 new maps every day · free</span>
+</div>
+<svg class="b" id="b" viewBox="0 0 518 518"></svg>
+<script>
+// A small solved map: Drip top left, one stone, the water splits to reach both fires.
+var H = [9,7,8,9,8, 8,7,8,7,9, 7,6,5,3,2, 8,7,3,6,8, 9,8,2,7,9];
+var C = ['', '#2F6B3A','#3F7D3F','#568F45','#74A04F','#93B05C','#B3BE6E','#CFC583','#E3CB98','#F0D9B2'];
+var path = [[0,5,10,11,12],[12,13,14],[12,17,22]], stone = 6, fires = [14,22], drip = 0;
+var s = 92, g = 8, o = 22, out = '<rect x="4" y="4" width="510" height="510" rx="34" fill="#E9D7BD" stroke="#3A1A12" stroke-width="6"/>';
+function xy(i) { return [o + (i % 5) * (s + g) + s / 2, o + Math.floor(i / 5) * (s + g) + s / 2]; }
+for (var i = 0; i < 25; i++) {
+  var x = o + (i % 5) * (s + g), y = o + Math.floor(i / 5) * (s + g);
+  out += '<rect x="' + x + '" y="' + y + '" width="' + s + '" height="' + s + '" rx="14" fill="' + C[H[i]] + '" stroke="rgba(58,26,18,.55)" stroke-width="3"/>';
+  out += '<rect x="' + (x + 2) + '" y="' + (y + s - 10) + '" width="' + (s - 4) + '" height="8" rx="4" fill="rgba(58,26,18,.2)"/>';
+  if (i !== drip && fires.indexOf(i) < 0 && i !== stone) out += '<text x="' + (x + 12) + '" y="' + (y + 30) + '" font-size="22" font-weight="700" fill="' + (H[i] <= 3 ? 'rgba(255,244,230,.9)' : 'rgba(58,26,18,.75)') + '">' + H[i] + '</text>';
+}
+path.forEach(function (p) {
+  var d = p.map(function (i, k) { var q = xy(i); return (k ? 'L' : 'M') + q[0] + ' ' + q[1]; }).join(' ');
+  out += '<path d="' + d + '" stroke="#1B4F8A" stroke-width="30" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  out += '<path d="' + d + '" stroke="#2F80D1" stroke-width="22" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  out += '<path d="' + d + '" stroke="#9CCBFF" stroke-width="5" stroke-dasharray="10 24" fill="none" stroke-linecap="round"/>';
+});
+var st = xy(stone);
+out += '<ellipse cx="' + st[0] + '" cy="' + (st[1] + 4) + '" rx="32" ry="26" fill="#8E8178" stroke="#3A1A12" stroke-width="5"/><ellipse cx="' + (st[0] - 9) + '" cy="' + (st[1] - 6) + '" rx="11" ry="6" fill="#B5A99F"/>';
+fires.forEach(function (f) {
+  var q = xy(f);
+  out += '<g transform="translate(' + (q[0] - 30) + ' ' + (q[1] - 36) + ') scale(1.5)"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round" opacity=".35"/></g>';
+  out += '<g fill="#FFF" opacity=".92"><circle cx="' + (q[0] - 10) + '" cy="' + (q[1] - 26) + '" r="11"/><circle cx="' + (q[0] + 6) + '" cy="' + (q[1] - 34) + '" r="13"/><circle cx="' + (q[0] + 18) + '" cy="' + (q[1] - 22) + '" r="9"/></g>';
+  out += '<g transform="translate(' + (q[0] + 14) + ' ' + (q[1] + 8) + ')"><circle r="17" fill="#F5A623" stroke="#3A1A12" stroke-width="3.5"/><path d="M-8 0l5 6 10-12" stroke="#3A1A12" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>';
+});
+var dq = xy(drip);
+out += '<g transform="translate(' + (dq[0] - 27) + ' ' + (dq[1] - 38) + ') scale(1.35)"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="#3D8FE0" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></g>';
+document.getElementById('b').innerHTML = out;
+</script>
+</body></html>
