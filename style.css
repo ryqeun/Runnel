@@ -1170,8 +1170,8 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 @keyframes ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
 
 /* Stones: a pebble with weight; lifted ones leave a dent; placed ones drop and land */
-.cell.stone .s, .tstone, .ghoststone { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23C4B9AF'/%3E%3Cstop offset='.55' stop-color='%238E8178'/%3E%3Cstop offset='1' stop-color='%2362564F'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='52' cy='82' rx='36' ry='9' fill='%232A160E' fill-opacity='.32'/%3E%3Cpath d='M20 34C27 17 55 11 73 20C89 28 93 50 85 64C77 79 53 86 34 80C15 74 11 51 20 34Z' fill='url(%23g)' stroke='%234A3A33' stroke-width='4' stroke-linejoin='round'/%3E%3Cellipse cx='39' cy='33' rx='13' ry='6.5' transform='rotate(-18 39 33)' fill='%23fff' fill-opacity='.38'/%3E%3Ccircle cx='63' cy='58' r='2.2' fill='%234A3A33' fill-opacity='.35'/%3E%3Ccircle cx='54' cy='66' r='1.5' fill='%234A3A33' fill-opacity='.3'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
-.cell.stone .s { inset: 9%; }
+.cell.stone .s, .tstone, .ghoststone, .cell .s.liftoff { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3CradialGradient id='g' cx='.38' cy='.32' r='.75'%3E%3Cstop offset='0' stop-color='%23C4B9AF'/%3E%3Cstop offset='.55' stop-color='%238E8178'/%3E%3Cstop offset='1' stop-color='%2362564F'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cellipse cx='52' cy='82' rx='36' ry='9' fill='%232A160E' fill-opacity='.32'/%3E%3Cpath d='M20 34C27 17 55 11 73 20C89 28 93 50 85 64C77 79 53 86 34 80C15 74 11 51 20 34Z' fill='url(%23g)' stroke='%234A3A33' stroke-width='4' stroke-linejoin='round'/%3E%3Cellipse cx='39' cy='33' rx='13' ry='6.5' transform='rotate(-18 39 33)' fill='%23fff' fill-opacity='.38'/%3E%3Ccircle cx='63' cy='58' r='2.2' fill='%234A3A33' fill-opacity='.35'/%3E%3Ccircle cx='54' cy='66' r='1.5' fill='%234A3A33' fill-opacity='.3'/%3E%3C/svg%3E") center / contain no-repeat !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+.cell.stone .s, .cell .s.liftoff { inset: 9%; }
 .tstone { width: 48px; height: 48px; outline: 0; }
 .tstone.armed { outline: 0; box-shadow: none !important; filter: drop-shadow(0 0 0 transparent); position: relative; }
 .tstone.armed::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--gold); box-shadow: 0 0 0 2px var(--ink); }
@@ -1179,17 +1179,21 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .cell.stone.lifted .s { display: block !important; opacity: 1; transform: none; inset: 22%;
   background: radial-gradient(ellipse at 50% 55%, rgba(42, 22, 14, .32) 0 55%, rgba(42, 22, 14, 0) 72%) !important; }
 .cell.ghost .s { opacity: .55; filter: drop-shadow(0 0 3px var(--gold)); }
-.cell.settle .s { animation: land .18s cubic-bezier(.3, 1.5, .5, 1); }
-@keyframes land { from { transform: translateY(-6px) scale(1.06); } to { transform: none; } }
+.cell.settle .s { animation: land .38s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 85%; }
+@keyframes land { 0% { transform: translateY(-42%) scale(1.12); filter: drop-shadow(0 14px 6px rgba(40, 20, 10, .18)); }
+  55% { transform: translateY(0) scale(1.06, .9); filter: drop-shadow(0 2px 1px rgba(40, 20, 10, .35)); }
+  78% { transform: translateY(-3%) scale(.98, 1.03); } 100% { transform: none; } }
+.cell .s.liftoff { display: block !important; position: absolute; z-index: 9; pointer-events: none; animation: liftoff .34s cubic-bezier(.3, 0, .6, 1) forwards; }
+@keyframes liftoff { 0% { transform: none; opacity: 1; } 35% { transform: translateY(-14%) scale(1.1); opacity: 1; filter: drop-shadow(0 12px 6px rgba(40, 20, 10, .2)); } 100% { transform: translateY(-55%) scale(1.15); opacity: 0; } }
 
 /* Fire out: the flame sinks and fades, soft steam rises, the logs go dark */
 .cell .flw .fx-steam { opacity: 1; }
 .cell .flw .fx-steam circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
-.cell.bloom .flw .fx-flame { animation: douse .22s ease-out forwards; }
-@keyframes douse { to { transform: scale(.7); opacity: 0; } }
+.cell.bloom .flw .fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: douse .65s cubic-bezier(.4, 0, .2, 1) forwards; }
+@keyframes douse { 0% { transform: none; opacity: 1; } 35% { transform: scale(.88, .72); opacity: .9; } 100% { transform: scale(.45, .08); opacity: 0; } }
 .cell.bloom .flw .fx-steam { animation: none; }
-.cell.bloom .flw .fx-steam circle { animation: puff .9s ease-out forwards; }
-.cell.bloom .flw .fx-steam .p2 { animation-delay: .08s; } .cell.bloom .flw .fx-steam .p3 { animation-delay: .16s; }
+.cell.bloom .flw .fx-steam circle { animation: puff 1.3s cubic-bezier(.2, .6, .3, 1) .12s forwards; }
+.cell.bloom .flw .fx-steam .p2 { animation-delay: .24s; } .cell.bloom .flw .fx-steam .p3 { animation-delay: .38s; }
 @keyframes puff { 0% { opacity: 0; transform: translateY(2px) scale(.7); } 25% { opacity: .85; } 100% { opacity: 0; transform: translateY(-12px) scale(1.25); } }
 .cell.bloom .flw .fx-log { stroke: #4D3B33; }
 
@@ -1203,6 +1207,47 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .cell .fa, .cell .pool { opacity: .7; }
 .cell.flower .fa, .cell.flower .pool { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
-  .river .sheen line, .cell.settle .s, .cell.cascade, .cell.bloom .flw .fx-steam circle { animation: none !important; }
+  .river .sheen line, .cell.settle .s, .cell .s.liftoff, .cell.cascade, .cell.bloom .flw .fx-steam circle { animation: none !important; }
 }
 
+
+/* ===== Dec 15b: finish the board art, steady layout, readable numbers, landscape and tablet ===== */
+/* A slimmer river leaves the arrows and heights in view; Drip keeps a cream edge so it never melts into the water */
+.river .bank line { stroke-width: calc(var(--cs) * .34); }
+.river .body line { stroke-width: calc(var(--cs) * .25); }
+.river .sheen line { stroke-width: calc(var(--cs) * .06); }
+.cell.spring.wet .drip svg { filter: drop-shadow(0 0 1.2px #FFF4E6) drop-shadow(0 0 1.2px #FFF4E6); }
+/* The tile fade-in only fills backwards, so a finished tile is never its own layer under the river */
+.cell.cascade { animation-fill-mode: backwards; }
+
+/* Height numbers scale with the square (about 30% of it), plain on wet squares too */
+.board.svgriver .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .3), 28px); left: calc(var(--cs, 44px) * .08); top: calc(var(--cs, 44px) * .05); }
+.board.svgriver.board-8 .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .33), 26px); }
+.mini.svgriver .cell .n { font-size: clamp(11px, calc(var(--cs, 40px) * .26), 22px); left: calc(var(--cs, 40px) * .07); top: calc(var(--cs, 40px) * .04); }   /* tutorial and help boards */
+.nums .board .cell.wet .n, .nums .board .cell.stone .n { background: none; padding: 0; color: rgba(40, 18, 10, .92); text-shadow: 0 0 2px #FFF4E6, 0 0 3px #FFF4E6; }
+.nums .board .cell.darkh.wet .n, .nums .board .cell.darkh.stone .n, .nums .board .cell.sink .n { color: #FFF4E6; text-shadow: 0 0 2px #0B2A4A, 0 0 3px #0B2A4A; }
+
+/* No jumps: the message line always holds two lines, the stone row keeps its height when the tray empties */
+.ctl-bot .hint { min-height: calc(2 * 1.35em + 4px); line-height: 1.35; }
+.tray { min-height: 56px; }
+.tray-stones:empty { display: none; }
+.tray-btns button { min-width: 64px; }
+.tray-stones, .tray-btns { min-height: 52px; align-items: center; }
+
+/* The status row picks the short "0/2" form whenever its own column is narrow (side column on tablets and laptops) */
+.ctl-top { container: top / inline-size; }
+@container top (max-width: 470px) {
+  .parn { display: inline; }
+  .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .status .par { font-size: 18px; }
+}
+.dotlbl { white-space: nowrap; }
+
+/* Tablet portrait: the board leaves room for Pour and the stones without scrolling */
+@media (min-width: 700px) and (max-aspect-ratio: 5/4) and (orientation: portrait) {
+  .app > #board, .app > #board.board-8 { width: min(100%, calc(100svh - 440px)); }
+}
+/* Phone landscape: the right column scrolls on its own, the board stays whole */
+@media (orientation: landscape) and (max-height: 540px) {
+  .ctl-bot .hint { font-size: 15px; }
+}

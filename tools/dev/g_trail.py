@@ -6,7 +6,7 @@ async def main():
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width':390,'height':844}, device_scale_factor=2)
         logs=[]; pg.on('pageerror', lambda e: logs.append(str(e))); pg.on('console', lambda m: logs.append(m.text) if m.type=='error' else None)
-        await pg.add_init_script("localStorage.setItem('runnel:v1:seenHelp','1')")
+        await pg.add_init_script("localStorage.setItem('runnel:v1:seenHelp','true');localStorage.setItem('runnel:v1:learned','1')")
         await pg.goto('http://localhost:8767/?nosw=1'); await pg.wait_for_timeout(1500)
         if await pg.is_visible('#spPlay'): await pg.click('#spPlay'); await pg.wait_for_timeout(800)
         for mp, d in enumerate('bip'):

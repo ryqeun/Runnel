@@ -335,7 +335,7 @@
     svg._args = [list, w, river, shown];
     var cw = list[0].offsetWidth, ch = list[0].offsetHeight;
     if (!cw) return;                                    // hidden for now: drawn when it gets a size
-    host.classList.add('svgriver');
+    host.classList.add('svgriver'); if (host.style.getPropertyValue('--cs') !== cw + 'px') host.style.setProperty('--cs', cw + 'px');
     var keys = {}, fresh = [], n = 0, size = host.clientWidth + 'x' + host.clientHeight;
     if (river) for (var j = 0; j < list.length && j < river.wet.length; j++) {
       if (!river.wet[j] || (shown && !shown[j])) continue;
@@ -348,10 +348,10 @@
     var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
     if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
-    else if (!fresh.length) { if (svg._live !== river) g[3].textContent = ''; svg._live = river; return; }
+    else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
     g[3].textContent = '';
     svg._keys = keys; svg._size = size; svg._live = river; svg._t = now;
-    svg.style.setProperty('--cs', cw + 'px');
+    host.style.setProperty('--cs', cw + 'px');            // the square size, for the river and the height numbers
     function pt(i) { var c = list[i]; return [c.offsetLeft + cw / 2, c.offsetTop + ch / 2]; }
     fresh.forEach(function (e) {
       var a = pt(e[0]), b = pt(e[1]), len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
@@ -399,7 +399,7 @@
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';
       var tl = Math.max(0, maxPours() - usedN);
       var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + ' left') + '</small>';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + (tl === 1 ? ' try' : ' tries')) + '</small>';
       $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
     renderFoot();
@@ -497,8 +497,8 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Water rolls to the lowest square next to it, so place a stone where it runs, then press Pour.');
-      else if (placed < sm) t = 'Press Pour to see where the water goes' + (practice ? '' : ' (each pour uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
+      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows here: water takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Water rolls downhill. Put a stone in its way so it reaches every fire, then Pour.');
+      else if (placed < sm) t = 'Pour to see where the water goes' + (practice ? '' : ' (uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'All stones are down. Press Pour!';
     }
     var el = $('hint');
@@ -525,7 +525,7 @@
     var miss = P.par - r.count;
     var plain = R.simulate(P.heights, W, W, r.pour, []);
     var dryNear = P.flowers.filter(function (f) { return !r.wet[f]; });
-    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in the water\u2019s way. Watch where the water runs and put a stone on one of those squares.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or press Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in the water\u2019s way. Put one on a square the water runs through.');
+    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in its way. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in its way. Put one where the water runs.');
     if (!r.stones.length) return 'Put a stone on the water\u2019s path to turn it.';
     if (dryNear.length) return 'Try a stone on a different square.';
     return 'Try moving a stone.';
@@ -739,7 +739,7 @@
     if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there and it can\u2019t be moved.'); return; }
     if (P.flowers && P.flowers.indexOf(i) >= 0) { toast('Keep the fires clear: the water has to reach them.'); return; }
     if (at >= 0) {
-      pushStones(); day.stones.splice(at, 1); armed = false; view = null; buzz(8); sfx('lift'); save(); render();
+      liftOff(i); pushStones(); day.stones.splice(at, 1); armed = false; view = null; buzz(8); sfx('lift'); save(); render();
       return;
     }
     if (day.stones.length >= stoneMax()) { toast(stoneMax() === 1 ? 'You have 1 stone. Press it to pick it up, then put it somewhere else.' : 'You have ' + stoneMax() + ' stones. Press one to pick it up.'); return; }
@@ -808,12 +808,18 @@
   function pushStones() { stoneHist.push(day.stones.slice()); if (stoneHist.length > 30) stoneHist.shift(); }
   function undoStones() { if (!stoneHist.length || !canEdit()) return; day.stones = stoneHist.pop().filter(function (i, n, a) { return canHoldStone(i) && a.indexOf(i) === n; }).slice(0, stoneMax()); view = null; clearSel(); save(); render(); thock(); }
   function resetStones() { if (!day.stones.length || !canEdit()) return; pushStones(); day.stones = []; view = null; clearSel(); save(); render(); thock(); }
+  function liftOff(i) {   // a picked-up stone floats up and fades instead of blinking out
+    var c = cells && cells[i], st = c && c.querySelector('.s');
+    if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var g = st.cloneNode(true); g.classList.add('liftoff'); g.setAttribute('aria-hidden', 'true');
+    c.appendChild(g); setTimeout(function () { g.remove(); }, 360);
+  }
   function placeStone(i, from) {
     pushStones();
     if (from !== undefined && from >= 0) day.stones[day.stones.indexOf(from)] = i;
     else if (day.stones.length < stoneMax()) day.stones.push(i);
     armed = false; view = null; clearSel(); buzz(12); thock(); save(); render();
-    cells[i].classList.add('settle'); setTimeout(function () { cells[i].classList.remove('settle'); }, 320);
+    cells[i].classList.add('settle'); setTimeout(function () { cells[i].classList.remove('settle'); }, 420);
   }
   function pour(i) {
     clearSel();
@@ -860,7 +866,7 @@
         else setTimeout(function () { afterPops(openDone); }, 1400);
       }
       else if (r.count >= P.par) hint(tipFor(r));
-      else hint(r.count + ' of ' + P.par + ' fires out' + (practice ? '. ' : ', ' + left + (left === 1 ? ' try left. ' : ' tries left. ')) + tipFor(r));
+      else hint(r.count + ' of ' + P.par + ' fires out. ' + (!practice && left === 1 ? 'Last try! ' : '') + tipFor(r));   // tries left are on the dots
     });
   }
   /* A clear "you did it" moment on the board itself: big words, how many tries it took. */

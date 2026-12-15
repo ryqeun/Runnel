@@ -1,6 +1,6 @@
 import asyncio
 from playwright.async_api import async_playwright
-DATE = "const off=Date.parse('2026-12-20T12:00:00')-Date.now();const D=Date;class F extends D{constructor(...a){super(...(a.length?a:[D.now()+off]))}static now(){return D.now()+off}};window.Date=F;localStorage.setItem('runnel:v1:seenHelp','1');window.__lt=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>window.__lt=Math.max(window.__lt,e.duration))).observe({type:'longtask',buffered:true});"
+DATE = "const off=Date.parse('2026-12-20T12:00:00')-Date.now();const D=Date;class F extends D{constructor(...a){super(...(a.length?a:[D.now()+off]))}static now(){return D.now()+off}};window.Date=F;localStorage.setItem('runnel:v1:seenHelp','true');localStorage.setItem('runnel:v1:learned','1');window.__lt=0;new PerformanceObserver(l=>l.getEntries().forEach(e=>window.__lt=Math.max(window.__lt,e.duration))).observe({type:'longtask',buffered:true});"
 async def main():
     async with async_playwright() as p:
         b = await p.chromium.launch()
