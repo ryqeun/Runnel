@@ -1226,17 +1226,15 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function clock(ms) { var s = Math.max(1, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function share() {
-    // Wordle-style: one square per try (green = every fire, yellow = some, black = none)
+    // Wordle-style: one square per try (blue = every fire out, yellow = some, black = none); unused tries are left off
     var tot = 0, all = 0, lines = ORDER.map(function (d) {
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
       all += pz.par; if (m.tries) tot += m.best;
-      var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE9' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
-      if (sq) for (var u = rec.pours.length; u < DIFF[d].pours; u++) sq += '\u2B1C';   // unused tries stay white, so "first try" shows at a glance
-      return (sq || '\u2796') + ' ' + DIFF[d].name + (rec.ms ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');
+      var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE6' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
+      return DIFF[d].name + ' ' + (sq || '\u2796') + (rec.ms && m.won ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');
     });
     var ts = trailState(key), headline = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day' : 'All three cleared') : ts.state === 'over' ? ORDER.filter(function (d) { return mapInfo(d, key).won; }).length + ' of 3 cleared' : '';
-    var text = 'Runnel #' + R.puzzleNumber(key) + ' \uD83D\uDD25 ' + tot + '/' + all + ' fires' + (headline ? ' \u00B7 ' + headline : '') + '\n' + lines.join('\n') + '\n' + SHARE_URL;
-    text = text.replace(SHARE_URL, HOWTO + '\n' + SHARE_LINK);
+    var text = 'Runnel #' + R.puzzleNumber(key) + (headline ? ' \u00B7 ' + headline : '') + ' \uD83D\uDD25 ' + tot + '/' + all + '\n' + lines.join('\n') + '\n' + SHARE_LINK;
     shareText(text);
   }
 
