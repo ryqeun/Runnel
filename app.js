@@ -255,7 +255,7 @@
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
   // A little campfire: logs, flame, and a steam puff that shows once the water puts it out
   var FIRE_SVG = '<svg viewBox="0 0 40 44"><g class="fx-flame"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></g>' +
-    '<g class="fx-steam" fill="#F4F4F2" stroke="#3A1A12" stroke-width="2"><circle cx="15" cy="20" r="6"/><circle cx="24" cy="16" r="7"/><circle cx="21" cy="25" r="6"/></g>' +
+    '<g class="fx-steam" fill="#FFFFFF"><circle class="p1" cx="14" cy="24" r="5.5"/><circle class="p2" cx="22" cy="20" r="6.5"/><circle class="p3" cx="27" cy="26" r="5"/></g>' +
     '<path d="M6 40l28-7M6 33l28 7" stroke="#3A1A12" stroke-width="7" stroke-linecap="round"/><path d="M6 40l28-7M6 33l28 7" class="fx-log" stroke="#9A5B33" stroke-width="3.6" stroke-linecap="round"/></svg>';
   function makeCell(h, i, w, feat, garden) {
     var b = document.createElement('button');
@@ -265,7 +265,7 @@
     b.style.setProperty('--c', 'var(--h' + h + ')');
     b.style.setProperty('--hv', h);
     b.dataset.i = i;
-    b.innerHTML = '<span class="n">' + h + '</span><span class="b bu"></span><span class="b bd"></span><span class="b bl"></span><span class="b br"></span><span class="w"></span><span class="s"></span>' +
+    b.innerHTML = '<span class="n">' + h + '</span><span class="w"></span><span class="s"></span>' +
       '<span class="fa fu"></span><span class="fa fd"></span><span class="fa fl"></span><span class="fa fr"></span><span class="pool"></span>' +
       (rock ? '<span class="rk" aria-hidden="true"></span>' : '') + (sink ? '<span class="sk" aria-hidden="true"></span>' : '') + '<span class="fg" aria-hidden="true"></span>' +
       (flower ? '<span class="flw" aria-hidden="true">' + FIRE_SVG + '</span>' : '') + (spring ? '<span class="drip" aria-hidden="true">' + DRIP_SVG + '</span>' : '');
@@ -305,16 +305,6 @@
       c.classList.toggle('stone', stones.indexOf(i) >= 0);
       c.classList.toggle('ghost', !!ghostStones && stones.indexOf(i) >= 0);
       c.classList.toggle('sel', list === cells && i === sel);
-      // Each square draws its own half of every link (to where the water came from AND to where it goes next),
-      // so the stream is one continuous line with no square painting over another.
-      var m = wet ? river.inc[i] : 0;
-      if (wet) {
-        var up = i - w, dn = i + w, lf = i % w ? i - 1 : -1, rt = i % w < w - 1 ? i + 1 : -1, sh = function (j) { return j >= 0 && j < list.length && river.wet[j] && (!shown || shown[j]); };
-        if (sh(up) && (river.inc[up] & 2)) m |= 1; if (sh(dn) && (river.inc[dn] & 1)) m |= 2;
-        if (sh(lf) && (river.inc[lf] & 8)) m |= 4; if (sh(rt) && (river.inc[rt] & 4)) m |= 8;
-      }
-      c.classList.toggle('iu', !!(m & 1)); c.classList.toggle('id', !!(m & 2));
-      c.classList.toggle('il', !!(m & 4)); c.classList.toggle('ir', !!(m & 8));
       if (c.dataset.label) {
         var st = c.classList.contains('stone') ? ', stone' : '';
         var way = d === 16 ? ', water stops here' : d ? ', flows ' + [[1, 'up'], [2, 'down'], [4, 'left'], [8, 'right']].filter(function (x) { return d & x[0]; }).map(function (x) { return x[1]; }).join(' and ') : '';   // arrows in words
@@ -322,6 +312,67 @@
         if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
       }
     }
+    drawRiver(list, w, river, shown);
+  }
+
+  /* The river: one drawn line over the board (a dark bank, the water, a moving shine), centre to centre,
+     so it bends and splits as one stream. New stretches grow in while the water is poured. */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var riverRO = window.ResizeObserver ? new ResizeObserver(function (es) {
+    es.forEach(function (e) { var v = e.target._river; if (v && v._args) drawRiver(v._args[0], v._args[1], v._args[2], v._args[3], true); });
+  }) : null;
+  function drawRiver(list, w, river, shown, redraw) {
+    var host = list[0] && list[0].parentNode;
+    if (!host) return;
+    var svg = host._river;
+    if (!svg || svg.parentNode !== host) {
+      svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('class', 'river'); svg.setAttribute('aria-hidden', 'true');
+      ['bank', 'body', 'sheen', 'head'].forEach(function (k) { var g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', k); svg.appendChild(g); });
+      host.appendChild(svg); host._river = svg; svg._keys = {};
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      if (riverRO) riverRO.observe(host);
+    }
+    svg._args = [list, w, river, shown];
+    var cw = list[0].offsetWidth, ch = list[0].offsetHeight;
+    if (!cw) return;                                    // hidden for now: drawn when it gets a size
+    host.classList.add('svgriver');
+    var keys = {}, fresh = [], n = 0, size = host.clientWidth + 'x' + host.clientHeight;
+    if (river) for (var j = 0; j < list.length && j < river.wet.length; j++) {
+      if (!river.wet[j] || (shown && !shown[j])) continue;
+      var m = river.inc[j];
+      [[1, j - w], [2, j + w], [4, j - 1], [8, j + 1]].forEach(function (x) {
+        if (m & x[0]) { var k = x[1] + '-' + j; keys[k] = [x[1], j]; n++; if (!svg._keys[k]) fresh.push(keys[k]); }
+      });
+    }
+    var g = svg.childNodes, old = Object.keys(svg._keys), superset = !redraw && svg._size === size && old.every(function (k) { return keys[k]; });
+    var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
+    if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
+    else if (!fresh.length) { if (svg._live !== river) g[3].textContent = ''; svg._live = river; return; }
+    g[3].textContent = '';
+    svg._keys = keys; svg._size = size; svg._live = river; svg._t = now;
+    svg.style.setProperty('--cs', cw + 'px');
+    function pt(i) { var c = list[i]; return [c.offsetLeft + cw / 2, c.offsetTop + ch / 2]; }
+    fresh.forEach(function (e) {
+      var a = pt(e[0]), b = pt(e[1]), len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+      for (var q = 0; q < 3; q++) {
+        var l = document.createElementNS(SVGNS, 'line');
+        l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+        g[q].appendChild(l);
+        if (!grow || !l.animate) continue;
+        if (q < 2) {
+          l.style.strokeDasharray = len + 'px ' + (2 * len) + 'px';
+          l.animate([{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }], { duration: grow, easing: 'linear', fill: 'forwards' })
+            .onfinish = function () { this.effect.target.style.strokeDasharray = ''; };
+        } else l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' });
+      }
+      if (grow) {                                        // the front of the water
+        var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .17).toFixed(1));
+        g[3].appendChild(h);
+        if (h.animate) h.animate([{ transform: 'translate(' + a[0] + 'px,' + a[1] + 'px)' }, { transform: 'translate(' + b[0] + 'px,' + b[1] + 'px)' }], { duration: grow, easing: 'linear', fill: 'forwards' });
+        else h.setAttribute('transform', 'translate(' + b[0] + ',' + b[1] + ')');
+      }
+    });
   }
 
   function firstDay() { var L = lifeStats(); return !L.first || L.first === todayKey(); }
@@ -1003,12 +1054,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) return;
     if (!drag.moved) {
       drag.moved = true;
-      drag.ghost = document.createElement('div'); drag.ghost.className = 'ghoststone'; document.body.appendChild(drag.ghost);
+      drag.ghost = document.createElement('div'); drag.ghost.className = 'ghoststone';
+      drag.gs = Math.round(Math.max(36, Math.min(72, (cells[0] ? cells[0].offsetWidth : 40) * 1.12)));   // the stone in your hand is a touch bigger than one on the board
+      drag.ghost.style.width = drag.ghost.style.height = drag.gs + 'px'; document.body.appendChild(drag.ghost);
       if (drag.from >= 0) cells[drag.from].classList.add('lifted');
       if (drag.trayEl) drag.trayEl.classList.add('dragging');
       clearSel(); armed = false;
     }
-    drag.ghost.style.transform = 'translate(' + (e.clientX - 22) + 'px,' + (e.clientY - 22) + 'px)';
+    drag.ghost.style.transform = 'translate(' + (e.clientX - drag.gs / 2) + 'px,' + (e.clientY - drag.gs / 2 - 8) + 'px)';
     var i = cellAt(e.clientX, e.clientY);
     if (i !== drag.over) {
       if (drag.over >= 0) cells[drag.over].classList.remove('drop');
