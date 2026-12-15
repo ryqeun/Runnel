@@ -389,7 +389,7 @@
     if (g) { bl.className = 'bonus' + (day.bonusDone ? ' got' : ''); bl.textContent = (day.bonusDone ? '\u2605 Bonus done: ' : '\u2606 Bonus: ') + g.text; }
     renderVs();
     var showStones = view ? view.stones : day.stones;
-    var arrowsOn = practice || diff === 'b';      // Map 1 shows arrows; Maps 2 and 3: read the numbers
+    var arrowsOn = (practice || diff === 'b') && !isDone();   // a finished map shows just the water      // Map 1 shows arrows; Maps 2 and 3: read the numbers
     var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview && preview.live ? day.stones : []) : null;   // arrows = the bare land; stones don't change them
     fullArrows = !!practice || training();
     if (dirs && !fullArrows) {                    // after the first tries, arrows mark only where the water runs before any stone: you work out the detour
@@ -499,7 +499,8 @@
       var got = 0; P.flowers.forEach(function (f) { if (shown[f]) got++; });
       var won = got >= P.par, fl = '';
       P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
-      $('par').innerHTML = parHtml(Math.max(got, bestPour() ? bestPour().c : 0));   // live count while the water runs
+      var before = day.pours.slice(0, -1).reduce(function (m, x) { return Math.max(m, x.c); }, 0);   // earlier tries only: this pour counts as the water arrives
+      if (!(practice && practice.rush)) $('par').innerHTML = parHtml(Math.max(got, before));   // live count while the water runs
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); if (won) setTimeout(function () { chime(true); }, 250); }
       if (won && !anim.wonFx) { anim.wonFx = 1; if (!reduce) chime(true); }
@@ -1286,6 +1287,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       html += '<span class="' + cls + '" title="' + k + (v ? ' played' : k === today ? ' today' : before ? '' : ' missed') + '">' + Number(k.slice(8)) + '</span>';
     }
     $('calGrid').innerHTML = html;
+    $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks';
     var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few;
   }
   /* Menu: a short list first; stats, settings and the rest open only when asked for. */
@@ -2265,7 +2267,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (st && st.target < 0 && learn.step < LEARN_STEPS.length - 1) {     // Next: on to the splitting map
       learn.step++;
       if (LEARN_STEPS[learn.step].map !== learn.map) learnMap(LEARN_STEPS[learn.step].map);
-      learnShow(); return;
+      learnShow();
+      var tg = learn.list && learn.list[LEARN_STEPS[learn.step].target]; if (tg) try { tg.focus({ preventScroll: true }); } catch (e) {}   // Enter mustn't skip the intro
+      return;
     }
     learn = null; learnPanel('learnEnd');
   });
@@ -2273,11 +2277,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('lwTry').addEventListener('click', startTry);
   $('cardTry').addEventListener('click', startTry);
   $('learnPour').addEventListener('click', function () { var b = learn && learn.list[learn.map.spring]; if (b) b.click(); });
-  $('lwSkip').addEventListener('click', function () { document.querySelector('#learnEnd [data-learn="b"]').click(); });
+  function learnExit() { if (store.get('learned', 0)) closeDlg($('dlgLearn')); else document.querySelector('#learnEnd [data-learn="b"]').click(); }   // a returning player goes back to the map they were on
+  $('lwSkip').addEventListener('click', learnExit);
   $('learnBack').addEventListener('click', function () { closeDlg($('dlgLearn')); });
   $('dlgLearn').addEventListener('close', function () { clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length || store.get('hist:b', null) || store.get('hist:p', null)) store.set('learned', 1); });
   $('cardBack').addEventListener('click', function () { if (cardN) { cardN--; showCard(); } });
-  $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else document.querySelector('#learnEnd [data-learn="b"]').click(); });
+  $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else learnExit(); });
 
   /* ---------- wiring ---------- */
   $('board').addEventListener('click', function (e) {
