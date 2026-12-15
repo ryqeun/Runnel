@@ -186,12 +186,12 @@
   function premake(id, seed, size, tier) {
     if (made[id]) return;
     try {
-      if (!genW) { genW = new Worker('worker-gen.js'); genW.onmessage = function (e) { if (e.data && e.data.t === 'pr' && e.data.P) made[e.data.id] = e.data.P; }; }
+      if (!genW) { genW = new Worker('worker-gen.js'); genW.onmessage = function (e) { var m = e.data; if (m && m.t === 'pr' && m.P) { if (m.feat) m.P.heights.feat = m.feat; made[m.id] = m.P; } }; }
       made[id] = null; genW.postMessage({ t: 'pr', id: id, seed: seed, size: size, tier: tier });
     } catch (e) {}
   }
-  function takeMap(id, seed, size, tier) { var m = made[id]; delete made[id]; return m || R.makePractice(seed, size, tier); }
-  function practiceStep(wins) { return wins < 2 ? [5, 0] : wins < 4 ? [7, 1] : wins < 7 ? [7, 2] : [8, 3]; }   // a ladder that climbs with wins, not skips
+  function takeMap(id, seed, size, tier) { var m = made[id]; delete made[id]; return m || R.makePractice(seed, size, Math.min(tier, 3)); }   // the slowest tier is only used when it was made in the background
+  function practiceStep(wins) { return wins < 2 ? [5, 0] : wins < 4 ? [7, 1] : wins < 7 ? [7, 2] : wins < 10 ? [8, 3] : [8, wins % 2 ? 4 : 3]; }   // a ladder that climbs with wins, not skips
   function loadPractice(want) {
     pauseMapClock();
     if (rush) stopRush();
@@ -204,7 +204,7 @@
     W = P.w;
     day = { pours: [], stones: [] };
     startBoard();
-    var tierName = ['small', 'full size', 'with rocks', 'big, rocks and holes'][tier];
+    var tierName = ['small', 'full size', 'with rocks', 'big, rocks and holes', 'Pro-style, 3 stones'][tier];
     toast('Practice \u00B7 ' + wins + (wins === 1 ? ' win' : ' wins') + ' \u00B7 ' + tierName + (wins === 3 ? ' \u00B7 no arrows from now on' : '') + '. Nothing is scored.');
   }
   function startBoard() {
@@ -537,6 +537,7 @@
     if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in its way. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in its way. Put one where the water runs.');
     if (!r.stones.length) return 'Put a stone on the water\u2019s path to turn it.';
     var before = R.simulate(P.heights, W, W, r.pour, []), gained = R.wateredCount(r, P.flowers) > R.wateredCount(before, P.flowers);
+    if (r.stones.length && R.wateredCount(r, P.flowers) < R.wateredCount(before, P.flowers)) return 'That made it worse: with no stones the water reaches more fires. Try another square.';
     if (gained && r.stones.length < stoneMax()) return 'Closer! That stone helped. You still have ' + (stoneMax() - r.stones.length === 1 ? 'another stone' : (stoneMax() - r.stones.length) + ' stones') + ' to use.';
     if (gained) return 'Closer! That turned the water. Now find where it goes wrong next.';
     if (dryNear.length) return 'The water still misses ' + (dryNear.length === 1 ? 'a fire' : dryNear.length + ' fires') + '. Watch where it turns away.';
@@ -638,7 +639,7 @@
     rush.busy = false;
     startBoard();
   }
-  function rushStep(m) { return m < 3 ? [5, 0] : m < 8 ? [7, 1] : m < 15 ? [7, 2] : [8, 3]; }   // Rush gets harder as the run goes on
+  function rushStep(m) { return m < 3 ? [5, 0] : m < 8 ? [7, 1] : m < 15 ? [7, 2] : m < 22 ? [8, 3] : [8, 4]; }   // Rush gets harder as the run goes on
   function rushTick() {
     if (!rush) return;
     if (document.hidden) { rush.endAt = Date.now() + rush.left; return; }   // pause while the app is in the background
@@ -759,7 +760,7 @@
     if (rush && rush.busy) return;
     if (anim) { finishAnim(); return; }
     if (perfect) { perfect = false; render(); return; }
-    if (isDone()) { toast('Come back tomorrow, or play practice maps from the menu.'); return; }
+    if (isDone()) { toast('Today\u2019s maps are done. Tap the level name at the top for Rush or Practice.'); return; }
     var at = day.stones.indexOf(i);
     if (i === P.spring) { toast('That\u2019s Drip: the water starts here. Place your stones, then press Pour.'); return; }   // a tap never uses a try
     if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there and it can\u2019t be moved.'); return; }
@@ -886,7 +887,7 @@
         practice.won = true; var pw = store.get('practiceWins', 0) + 1; store.set('practiceWins', pw);
         setTimeout(function () { winBanner(day.pours.length, 0); confetti(false); }, 250);
         var up = practiceStep(pw)[1] > practiceStep(pw - 1)[1];
-        hint('Practice win ' + pw + '.' + (up ? ' Next maps step up: ' + ['', 'full size', 'rocks', 'big maps with holes'][practiceStep(pw)[1]] + '.' : pw === 3 ? ' No more arrows from here: read the heights.' : ''));
+        hint('Practice win ' + pw + '.' + (up ? ' Next maps step up: ' + ['', 'full size', 'rocks', 'big maps with holes', 'Pro-style maps'][practiceStep(pw)[1]] + '.' : pw === 3 ? ' No more arrows from here: read the heights.' : ''));
         render(); buzz([40, 60, 40]); return;
       }
       if (wonNow) setTimeout(function () {
@@ -2093,8 +2094,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { id: 'named', name: 'Name on the map', d: 'Choose a leaderboard name' },
     { id: 'top10', name: 'Top ten', d: 'Reach the top 10 of a daily leaderboard' },
     { id: 'champion', name: 'Champion of the day', d: 'Be #1 on a daily leaderboard (3+ players)' },
-    { id: 'rush100', name: 'Rush hour', d: 'Score 250+ in Rush' },
-    { id: 'rush200', name: 'White water', d: 'Score 450+ in Rush' },
+    { id: 'rush100', name: 'Rush hour', d: 'Score 600+ in Rush' },
+    { id: 'rush200', name: 'White water', d: 'Score 1,200+ in Rush' },
     { id: 'combo5', name: 'On a roll', d: 'Put out every fire 5 maps in a row in Rush' },
     { id: 'spreader', name: 'Spreader', d: 'Share Runnel on 3 different days (unlocks Sunset water)' },
     { id: 'all3', name: 'Triple tide', d: 'Finish all three levels on the same day' }

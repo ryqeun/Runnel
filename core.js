@@ -291,10 +291,11 @@
     return p;
   }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
-  /* Practice and Rush maps by tier: 0 small, 1 full size, 2 with rocks, 3 big with rocks and holes. */
+  /* Practice and Rush maps by tier: 0 small, 1 full size, 2 with rocks, 3 big with rocks and holes, 4 Pro-style with 3 stones (slow: background only). */
   function makePractice(seed, n, tier) {
     tier = tier === true ? 2 : tier || 0;
     if (n === 5) return makeGarden('practice5:' + seed, 5, GARDEN.b, 8, 15, 0.8);
+    if (tier >= 4) return makeGarden('practice8x:' + seed, 8, PRO, 22, 40, 0.6, 3, 2);   // Pro-style: 3 stones that have to work together
     if (tier >= 3) return makeGarden('practice8:' + seed, 8, seed % 2 ? GARDEN.p : GARDEN.i, 22, 40, 0.6, 3, 2);
     if (tier >= 2) return makeGarden('practice7r:' + seed, 7, GARDEN.i, 16, 32, 0.7, 2, 0);
     return makeGarden('practice7:' + seed, 7, GARDEN.i, PAR_MIN, PAR_MAX, STONELESS_MAX);
