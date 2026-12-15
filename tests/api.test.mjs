@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createRequire } from 'node:module';
-import { onRequest } from '../functions/api/[[path]].js';
+import { onRequest, migrateNames } from '../functions/api/[[path]].js';
 const R = createRequire(import.meta.url)('../core.js');
 
 const sql = new DatabaseSync(':memory:');
@@ -172,5 +172,54 @@ await t('spam limits: one connection can\u2019t make endless players', async () 
   assert.strictEqual(other.status, 200, 'another connection is not affected');
   const rows = sql.prepare("SELECT k FROM hits").all();
   assert.ok(rows.every(r => !r.k.includes('203.0.113.9')), 'addresses are stored scrambled');
+});
+await t('lookalike names count as taken, and nobody can pass as the game', async () => {
+  const mk = async () => (await call('POST', '/api/score', { diff: 'b', date: today, stones: [] }))[1];
+  const x = await mk(), y = await mk();
+  let [s] = await call('POST', '/api/name', { uid: x.uid, token: x.token, name: 'Paul Otter' }); assert.strictEqual(s, 200);
+  for (const look of ['Pau1 Otter', 'PauI Otter', 'Paul_0tter', 'paul.otter', 'Pa ul Otter'])
+    assert.strictEqual((await call('POST', '/api/name', { uid: y.uid, token: y.token, name: look }))[0], 400, look);
+  for (const fake of ['RunneI', 'Runne1 Team', 'Adm1n', 'SPRY', 'Spry 0fficial', 'r u n n e l'])
+    assert.strictEqual((await call('POST', '/api/name', { uid: y.uid, token: y.token, name: fake }))[0], 400, fake);
+  for (const odd of ['A'.repeat(52), 'Ɍiver', 'Pаul', 'x<img>', 'a​b', ''.padEnd(3, '　')])
+    assert.strictEqual((await call('POST', '/api/name', { uid: y.uid, token: y.token, name: odd }))[0], 400, odd);
+  [s] = await call('POST', '/api/name', { uid: x.uid, token: x.token, name: 'Paul Otter' }); assert.strictEqual(s, 200, 'keeping your own name is fine');
+  // names saved before this change (stored plainly) move to the new form once; a clash keeps the newer one as it was
+  sql.prepare("UPDATE players SET name = 'Mira Swan', name_lc = 'mira swan', created = 1 WHERE uid = ?").run(x.uid);
+  sql.prepare("UPDATE players SET name = 'Mira_Swan', name_lc = 'mira_swan', created = 2 WHERE uid = ?").run(y.uid);
+  sql.prepare("DELETE FROM meta").run();
+  await migrateNames(DB);
+  assert.strictEqual(sql.prepare('SELECT name_lc FROM players WHERE uid = ?').get(x.uid).name_lc, 'mlraswan');
+  assert.strictEqual(sql.prepare('SELECT name_lc FROM players WHERE uid = ?').get(y.uid).name_lc, 'mira_swan');
+  const z = await mk();
+  assert.strictEqual((await call('POST', '/api/name', { uid: z.uid, token: z.token, name: 'Mira-Swan' }))[0], 400);
+  assert.strictEqual((await call('POST', '/api/name', { uid: z.uid, token: z.token, name: 'mira_swan' }))[0], 400);
+});
+await t('a wrong key of the right length is refused', async () => {
+  const [, x] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
+  const wrong = x.token.slice(0, -1) + (x.token.endsWith('0') ? '1' : '0');
+  assert.strictEqual((await call('POST', '/api/name', { uid: x.uid, token: wrong, name: 'Key Thief' }))[0], 401);
+});
+await t('spam limits: once over, a flood adds no database writes', async () => {
+  const from = ip => ({ method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ diff: 'b', date: today, stones: [] }) });
+  for (let q = 0; q < 102; q++) await onRequest({ env, request: new Request('https://x/api/score', from('192.0.2.77')) });
+  const n = () => sql.prepare("SELECT SUM(n) AS n FROM hits WHERE k LIKE 'newAcct:%'").get().n;
+  const before = n();
+  for (let q = 0; q < 20; q++) assert.strictEqual((await onRequest({ env, request: new Request('https://x/api/score', from('192.0.2.77')) })).status, 429);
+  assert.strictEqual(n(), before, 'counters stop growing once a connection is over its limit');
+});
+await t('Cloudflare’s own counter turns a flood away before the database', async () => {
+  let calls = 0, reads = 0;
+  const RL = { async limit({ key }) { calls++; return { success: calls <= 3 }; } };
+  const spyDB = { prepare(q) { reads++; return DB.prepare(q); } };
+  const get = () => onRequest({ env: { DB: spyDB, ASSETS, RL }, request: new Request(`https://x/api/board?diff=b&date=${today}`, { headers: { 'cf-connecting-ip': '192.0.2.8' } }) });
+  for (let q = 0; q < 3; q++) assert.strictEqual((await get()).status, 200);
+  const r0 = reads;
+  const res = await get();
+  assert.strictEqual(res.status, 429); assert.strictEqual(reads, r0, 'no database use for a turned-away request');
+  assert.strictEqual(res.headers.get('x-content-type-options'), 'nosniff');
+  // if the counter itself fails, the game still works
+  const broken = { async limit() { throw new Error('down'); } };
+  assert.strictEqual((await onRequest({ env: { DB, ASSETS, RL: broken }, request: new Request(`https://x/api/board?diff=b&date=${today}`) })).status, 200);
 });
 console.log(pass, 'api tests passed');
