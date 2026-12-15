@@ -290,7 +290,7 @@
       if (d && d !== 16 && stones.length) {                          // drop arrows that point into a stone
         if ((d & 1) && stones.indexOf(i - w) >= 0) d &= ~1; if ((d & 2) && stones.indexOf(i + w) >= 0) d &= ~2;
         if ((d & 4) && stones.indexOf(i - 1) >= 0) d &= ~4; if ((d & 8) && stones.indexOf(i + 1) >= 0) d &= ~8;
-        if (!d && list === cells && P && practice) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way (learning tries only), so it never looks like a dead end
+        if (!d && list === cells && P) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way, so a square next to a stone never looks like a dead end
       }
       c.classList.toggle('au', !!(d & 1)); c.classList.toggle('ad', !!(d & 2));
       c.classList.toggle('al', !!(d & 4)); c.classList.toggle('ar', !!(d & 8)); c.classList.toggle('pit', d === 16);
@@ -342,8 +342,9 @@
       var dots = '';
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < day.pours.length ? 'used' : '') + '"></i>';
       var tl = Math.max(0, maxPours() - day.pours.length);
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (isDone() ? 'Done for today' : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (isDone() ? 'done' : tl + ' left') + '</small>';
-      $('poursBox').title = isDone() ? 'Done for today' : tl + ' tries left';
+      var allDone = isDone() && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (isDone() ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (isDone() ? (allDone ? 'done' : 'map done') : tl + ' left') + '</small>';
+      $('poursBox').title = isDone() ? doneTxt : tl + ' tries left';
     }
     renderFoot();
     $('trayBox').hidden = !practice && isDone();
@@ -363,7 +364,7 @@
     $('diffBlurb').textContent = practice ? 'Practice: unlimited tries, nothing scored' : DIFF[diff].name + ': ' + blurb(diff);
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
     $('pourDock').hidden = isDone() || perfect || !!(rush && rush.busy);
-    $('pourGo').textContent = day.pours.length ? 'Pour again' : 'Pour';
+    $('pourGo').textContent = day.pours.length && !(practice && practice.rush) ? 'Pour again' : 'Pour';
     var newbie = Object.keys(store.get('hist', {})).length + Object.keys(store.get('hist:b', {})).length + Object.keys(store.get('hist:p', {})).length < 3;
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
     $('tray').classList.toggle('cue', armed);
@@ -409,7 +410,7 @@
       chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">Show the answer</button>';
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
-    $('nextBox').innerHTML = next; $('nextBox').hidden = !next || beat;
+    $('nextBox').innerHTML = next; $('nextBox').hidden = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
     if (beat) setTimeout(render, celebrateUntil - Date.now() + 20); else if (next) $('nextBox').classList.add('slidein');
     $('board').classList.toggle('wonglow', beat);
     if (!practice && !isDone() && DIFF[diff].hints) {
@@ -504,6 +505,7 @@
   function finishAnim() {
     if (!anim) return;
     var cb = anim.done, river = anim.river;
+    if (cb && river.count >= P.par && !practice) celebrateUntil = Date.now() + 1950;   // Next waits until the win moment has played
     stopAnim(); holdPar = false; $('hint').classList.remove('count'); $('hint').setAttribute('aria-live', 'polite'); render();
     var last = river.steps[river.steps.length - 1] || [];
     last.forEach(function (i) { cells[i].classList.add('end'); splash(cells[i]); });
@@ -591,7 +593,7 @@
   }
   function countUp(el, to) {
     var t0 = performance.now(), dur = Math.min(1400, 300 + to * 6);
-    (function step(t) { var k = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0);
+    (function step(t) { var k = Math.max(0, Math.min(1, (t - t0) / dur)); el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); })(t0);
   }
   function floatText(t, cls) {
     var el = document.createElement('div'); el.className = 'floaty ' + (cls || ''); el.textContent = t;
@@ -610,7 +612,7 @@
     countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
     $('rushTitle').textContent = isBest && best ? 'New best!' : 'Time’s up!';
     $('rushLine').textContent = res.maps === 0 ? 'Place a stone, then Pour. Each fire you put out scores.' :
-      res.score >= 450 ? 'Incredible run! You\u2019re a fire chief.' : res.score >= 300 ? 'Great run! Drip is impressed.' : res.score >= 150 ? 'Nice run! Wins in a row build a combo.' : res.perfects ? 'Good start! Keep putting out every fire to build a combo.' : 'Good start! Putting out every fire doubles the points and adds time.';
+      res.score >= 450 ? 'Incredible run! You\u2019re a fire chief.' : res.score >= 300 ? 'Great run! Drip is impressed.' : res.score >= 150 ? 'Nice run! Wins in a row build a combo.' : res.perfects ? 'Good start! Clear maps faster to fit more in and build a bigger combo.' : 'Good start! Putting out every fire doubles the points and adds time.';
     $('rushBestLine').textContent = isBest ? (best ? 'You beat your old best of ' + best + '.' : 'That’s your first score. Can you beat it?') : 'Your best: ' + best + '.';
     var hv = store.get('badges', {}), got = [];
     [['rush100', res.score >= 250], ['rush200', res.score >= 450], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
@@ -789,7 +791,6 @@
     animate(r, function () {
       if (practice && practice.rush) { rushScored(r); return; }
       if (wonNow) setTimeout(function () {
-        celebrateUntil = Date.now() + 1700;
         winBanner(day.pours.length, left);
         confetti(true); var bd = $('board'); bd.classList.remove('celebrate'); void bd.offsetWidth; bd.classList.add('celebrate');
       }, 250);
@@ -2011,7 +2012,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     nbEl.hidden = !badgesHtml;
     nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : 'New badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
     var stk = lifeStats().streak;
-    el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>\u00B7 Level ' + (z.lv + 1) + ', ' + z.name + ' (' + z.into + '/' + z.need + ' to the next)' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : stk === 1 ? ' \u00B7 Day 1 of your streak' : '') + '</small></div>' +
+    var newbie = Object.keys(playedDays()).length < 3;   // the first days keep this to drops and the streak
+    el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>' + (newbie ? '' : '\u00B7 Level ' + (z.lv + 1) + ', ' + z.name) + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : stk === 1 ? ' \u00B7 Day 1 of your streak' : '') + '</small></div>' +
       '<div class="lvlbar" aria-hidden="true"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
       (up && first ? '<p class="levelup">Level up!' + (un.length ? ' New in your Collection: ' + un.join(', ') + '.' : '') + '</p>' : '');
     if (first) {
@@ -2105,7 +2107,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
   var CARDS = [
     { t: 'Help Drip put out the fires', say: 'Drip is a water drop. When you press Pour, the water rolls downhill from Drip. Here it reaches only 1 of the 2 fires.', stones: [], river: true, arrows: false, count: true },
-    { t: 'Arrows show the way', say: 'Every square has an arrow showing where water rolls next. Stones don\u2019t change the arrows: you work out where the water turns. Read the numbers: it always goes to the lowest free square.', stones: [], river: false, arrows: true },
+    { t: 'Arrows show the way', say: 'Every square has an arrow showing where water rolls next. Put a stone down and the squares beside it point their new way. Read the numbers: water always goes to the lowest free square.', stones: [], river: false, arrows: true },
     { t: 'A stone turns the water', say: 'Water can\u2019t go through a stone. Put a stone on its path and it must find another way down. Now it reaches both fires!', stones: [1], river: true, arrows: false, count: true },
     { t: 'Equal squares split the water', say: 'If two squares next to the water are equally low, the water goes both ways at once. Water also rolls across flat ground (2 to 2), but never uphill, and never back over squares it already covered.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
     { t: 'Put out every fire', say: 'That\u2019s the whole game: place your stones, press Pour, and get water to every fire. 3 levels a day: clear one to open the next.', stones: [1], river: true, arrows: false, big: true },
@@ -2196,7 +2198,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { map: LEARN, target: 0, say: 'The stone blocks that way. Press Pour again.' },
     { map: LEARN, target: -1, say: 'Both fires are out! One more thing to know.' },
     { map: LEARN_SPLIT, target: 1, mark: 4, say: 'Water splits too. The square with two arrows has an equally low square on each side, so the water goes both ways. Press Pour.' },
-    { map: LEARN_SPLIT, target: -1, say: 'One pour, two fires! When two squares next to the water are equally low, it splits. That\u2019s the whole game. Press Continue.' }
+    { map: LEARN_SPLIT, target: -1, say: 'One pour, two fires! When two squares next to the water are equally low, it splits. It also rolls across flat ground (7 to 7), but never uphill. That\u2019s the whole game. Press Continue.' }
   ];
   function learnMap(M) {
     var el = $('learnBoard'), list = [];
