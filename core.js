@@ -555,7 +555,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { BUILD: 58, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { BUILD: 59, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };

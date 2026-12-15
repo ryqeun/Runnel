@@ -801,7 +801,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .splash .logo-l { display: none; } :root:not([data-theme="light"]) .splash .logo-d { display: block; } }
 @keyframes sppop { from { transform: scale(.3) rotate(-10deg); opacity: 0; } }
 @keyframes spbob { 50% { transform: translateY(-6px) rotate(-2deg); } }
-.splash h1 { margin: 4px 0 0; font-size: 46px; letter-spacing: 2px; color: var(--title); }
+.splash h2 { margin: 4px 0 0; font-size: 46px; letter-spacing: 2px; color: var(--title); }
 .sp-date { margin: 0; font-weight: 600; color: var(--muted); }
 .sp-hello { margin: 4px 0 0; font-size: 19px; font-weight: 600; min-height: 1.3em; }
 .sp-trail { display: flex; gap: 10px; margin: 8px 0 0; }
@@ -874,7 +874,7 @@ body.splashing { overflow: hidden; }
 #dlgDone details.more { margin: 12px 0; border-top: 2px solid var(--line, #E9D7BD); padding-top: 10px; }
 #dlgDone details.more > summary { cursor: pointer; font-weight: 700; color: var(--link); min-height: 44px; padding: 8px 0; list-style: none; display: flex; align-items: center; }
 #dlgDone details.more > summary::-webkit-details-marker { display: none; }
-#dlgDone details.more > summary::after { content: " \25BE"; }
+#dlgDone details.more > summary::after { content: " \25BE" / ""; }
 #dlgDone details.more[open] > summary::after { content: " \25B4"; }
 #dlgDone details.more .cta.alt { width: 100%; margin-top: 10px; }
 /* Days before you started aren't "missed" */
@@ -888,7 +888,7 @@ body.splashing { overflow: hidden; }
 @media (orientation: landscape) and (max-height: 540px) {
   .splash { place-items: start center; padding: 12px; }
   .splash img { width: 56px; height: 56px; }
-  .splash h1 { font-size: 30px; }
+  .splash h2 { font-size: 30px; }
 }
 #btnHelp { margin-left: auto; }
 .cell.spring .fa { z-index: 9; } .cell.spring .drip { inset: 22% 26% 20% !important; }
@@ -1156,3 +1156,10 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban { background: rgba(20, 14, 12, .5); } :root:not([data-theme="light"]) .winban b { color: #9CC8FF; text-shadow: 0 3px 0 #000; } }
 :root[data-theme="dark"] .winban { background: rgba(20, 14, 12, .5); } :root[data-theme="dark"] .winban b { color: #9CC8FF; text-shadow: 0 3px 0 #000; }
 @media (prefers-reduced-motion: reduce) { .winban { animation: none; } }
+
+/* Dec 15 round J: one solid button on the results (Share); the hint glow stays visible under the focus ring;
+   wide screens count down in the side panel only. */
+#dlgDone .shareblock { background: none; border: 0; padding: 0; }
+.board .cell.glow:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C, inset 0 0 0 10px var(--gold); }
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) { #foot.cd { display: none; } }
+@media (min-width: 700px) and (max-aspect-ratio: 5/4) { #foot.cd { display: none; } }
