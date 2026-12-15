@@ -1300,13 +1300,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
       all += pz.par; if (m.tries) tot += m.best;
       var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE6' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
-      return DIFF[d].name + ' ' + (sq || '\u2796') + (rec.ms && m.won ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');
+      return (sq || '\u2796') + (rec.ms && m.won ? '  ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');   // rows start with squares so they line up, like Wordle
     });
     var ts = trailState(key), headline = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day' : 'All three cleared') : ts.state === 'over' ? ORDER.filter(function (d) { return mapInfo(d, key).won; }).length + ' of 3 cleared' : '';
     var pm = mapInfo('p', key), prec = store.get(dk(key, 'p'), {});
     if (ts.state === 'cleared' && headline !== 'Perfect day' && pm.tries === 1 && !prec.hints) headline = 'Pro on the first try';   // the brag worth posting
     var stk = lifeStats().streak;
-    var text = 'Runnel #' + R.puzzleNumber(key) + (headline ? ' \u00B7 ' + headline : '') + '\n\uD83D\uDD25 ' + tot + '/' + all + ' fires out' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : '') + '\n' + lines.join('\n') + '\n' + SHARE_LINK;
+    var foot = [headline, stk > 1 ? stk + '-day streak' : ''].filter(Boolean).join(' \u00B7 ');
+    var text = 'Runnel #' + R.puzzleNumber(key) + '  ' + tot + '/' + all + ' \uD83D\uDD25\n\n' + lines.join('\n') + '\n\n' + (foot ? foot + '\n' : '') + SHARE_URL;
     shareText(text);
   }
 
