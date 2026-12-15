@@ -222,4 +222,28 @@ await t('Cloudflare’s own counter turns a flood away before the database', asy
   const broken = { async limit() { throw new Error('down'); } };
   assert.strictEqual((await onRequest({ env: { DB, ASSETS, RL: broken }, request: new Request(`https://x/api/board?diff=b&date=${today}`) })).status, 200);
 });
+await t('a move code works once, expires, and never carries the secret key', async () => {
+  const uid = 'feedfacecafe0001', token = 'f'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Mover' }))[0], 200);
+  const [s1, tk] = await call('POST', '/api/transfer', { uid, token });
+  assert.strictEqual(s1, 200); assert.match(tk.code, /^[0-9a-f]{24}$/); assert.ok(!JSON.stringify(tk).includes(token));
+  assert.strictEqual((await call('POST', '/api/transfer', { uid, token: '0'.repeat(32) }))[0], 401);   // a wrong key can't make one
+  const [s2, cl] = await call('POST', '/api/claim', { code: tk.code });
+  assert.strictEqual(s2, 200); assert.strictEqual(cl.uid, uid); assert.strictEqual(cl.name, 'Mover'); assert.notStrictEqual(cl.token, token);
+  assert.strictEqual((await call('POST', '/api/claim', { code: tk.code }))[0], 410);                 // once only
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Mover' }))[0], 401);       // the old phone's key stops working
+  const [, t2] = await call('POST', '/api/transfer', { uid, token: cl.token });
+  sql.prepare('UPDATE transfers SET exp = 1').run();
+  assert.strictEqual((await call('POST', '/api/claim', { code: t2.code }))[0], 410);                  // expired
+  assert.strictEqual((await call('POST', '/api/claim', { code: 'zz' }))[0], 400);
+});
+await t('rotating a key retires every older copy of it', async () => {
+  const uid = 'feedfacecafe0002', token = 'e'.repeat(32);
+  await call('POST', '/api/name', { uid, token, name: 'Rotor' });
+  const [s, r] = await call('POST', '/api/rotate', { uid, token });
+  assert.strictEqual(s, 200); assert.notStrictEqual(r.token, token);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Rotor' }))[0], 401);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token: r.token, name: 'Rotor' }))[0], 200);
+  assert.deepStrictEqual((await call('POST', '/api/rotate', { uid: 'feedfacecafe0003', token }))[1].fresh, true);   // unknown phone: nothing to rotate
+});
 console.log(pass, 'api tests passed');
