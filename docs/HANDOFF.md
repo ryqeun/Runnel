@@ -101,3 +101,24 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
   4. Code health: split app.js, remove dead features (see Next steps 3).
 - Test copies: branches `preview/curve` and `preview/curve2` are throwaway test branches for raw githack links (not merged). Safe to delete once no tester needs them.
 - Check on 2026-12-16 that the first curve day plays fine on the live site.
+
+## Ideas for later: sharing (from the "Contagious" reel, Dec 15)
+People share what makes them look good, and the shared part has to look great. Round K puts this into the share text (a clear brag such as "Perfect day" or "Pro on the first try", plus the streak) and the picture card (the streak in place of the date). Not built yet, kept simple on purpose:
+- A monthly recap card ("Runnel December": days played, longest streak, Pro first-try count, your most common river shape), in the spirit of Spotify Wrapped.
+- A one-picture day card with all three levels, as an option beside the single-level postcard.
+- Show a friend's streak next to yours when you open their challenge link.
+
+## Pro difficulty rules (round K, Dec 15)
+- From `HOLE_FROM` (2026-12-17) a Pro map's bare water, or a near miss, falls into a hole, and the answer steers clear (`holeTrap` in `gardenFor`).
+- From `HOLE_FROM` to `DEEP_TO` (2027-03-31) the answer also needs two stones on squares the bare water never reaches (`hidden: 2`) and a river that splits at least twice (`forks: 2`). About 3 in 4 days meet both; the rest step down the ladder in `curveDaily`.
+- Maps after `DEEP_TO` were built without the deep rule. To extend: move `DEEP_TO`, then rebuild those days with a per-day script (about 6 s a Pro day, 4 in parallel). `tools/build-maps.js` with `p` rebuilds whole months.
+
+## Dec 15 update (branch polish/river-stones, PR not merged yet)
+Built on `next/results-a11y` (the unmerged results/a11y + water/stones work) with `main` merged in, so it carries the live content policy. Service-worker version `runnel-v60`.
+- **River:** one SVG stroke grows square by square from Drip (no bars or joint dots); slimmer so arrows and numbers stay visible; Drip gets a cream edge on water; the leftover water-front dot is cleared when the pour ends.
+- **Stones:** pebble art; a placed stone drops in with a small squash (`land`), a picked-up one floats up and fades (`liftOff()` in app.js, `.s.liftoff` in style.css). Fire-out: the flame sinks over 0.65 s, steam rises over 1.3 s.
+- **Numbers:** sized from the square (`--cs`, set on the board by `drawRiver`): about 30% of a square, 13 px minimum; tutorial boards too.
+- **No layout jumps:** the message line always holds two lines, the stone row keeps its height when the tray empties. Messages were shortened to fit two lines (tries left now live only on the dots, labelled "3 tries").
+- **Landscape/tablet:** the status row switches to the short "0/2" whenever its column is narrow (container query); tablet portrait caps the board so Pour and the stones fit without scrolling.
+- **Dev:** `tools/dev/devserver.mjs` now sends the same Content-Security-Policy as `_headers`; the Playwright scripts seed the current "seen the intro" keys. Before/after screenshots: `docs/screens/2026-12-15/` (not deployed, see `.assetsignore`).
+- Stale test branches `preview/csp`, `preview/curve`, `preview/curve2` still need deleting by hand: this session's GitHub access refused branch deletion.

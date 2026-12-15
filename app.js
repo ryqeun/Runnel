@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 58;
+  var BUILD = 59;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -255,22 +255,23 @@
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
   // A little campfire: logs, flame, and a steam puff that shows once the water puts it out
   var FIRE_SVG = '<svg viewBox="0 0 40 44"><g class="fx-flame"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></g>' +
-    '<g class="fx-steam" fill="#F4F4F2" stroke="#3A1A12" stroke-width="2"><circle cx="15" cy="20" r="6"/><circle cx="24" cy="16" r="7"/><circle cx="21" cy="25" r="6"/></g>' +
+    '<g class="fx-steam" fill="#FFFFFF"><circle class="p1" cx="14" cy="24" r="5.5"/><circle class="p2" cx="22" cy="20" r="6.5"/><circle class="p3" cx="27" cy="26" r="5"/></g>' +
     '<path d="M6 40l28-7M6 33l28 7" stroke="#3A1A12" stroke-width="7" stroke-linecap="round"/><path d="M6 40l28-7M6 33l28 7" class="fx-log" stroke="#9A5B33" stroke-width="3.6" stroke-linecap="round"/></svg>';
   function makeCell(h, i, w, feat, garden) {
     var b = document.createElement('button');
     var rock = feat && feat.rock && feat.rock.indexOf(i) >= 0, sink = feat && feat.sink && feat.sink.indexOf(i) >= 0;
     var flower = !!(garden && garden.flowers && garden.flowers.indexOf(i) >= 0), spring = !!(garden && garden.spring === i);
-    b.className = 'cell' + (h <= 2 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
+    b.className = 'cell' + (h <= 3 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
     b.style.setProperty('--c', 'var(--h' + h + ')');
     b.style.setProperty('--hv', h);
     b.dataset.i = i;
-    b.innerHTML = '<span class="n">' + h + '</span><span class="b bu"></span><span class="b bd"></span><span class="b bl"></span><span class="b br"></span><span class="w"></span><span class="s"></span>' +
+    b.innerHTML = '<span class="n">' + h + '</span><span class="w"></span><span class="s"></span>' +
       '<span class="fa fu"></span><span class="fa fd"></span><span class="fa fl"></span><span class="fa fr"></span><span class="pool"></span>' +
       (rock ? '<span class="rk" aria-hidden="true"></span>' : '') + (sink ? '<span class="sk" aria-hidden="true"></span>' : '') + '<span class="fg" aria-hidden="true"></span>' +
       (flower ? '<span class="flw" aria-hidden="true">' + FIRE_SVG + '</span>' : '') + (spring ? '<span class="drip" aria-hidden="true">' + DRIP_SVG + '</span>' : '');
     b.dataset.label = 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + (spring ? ', Drip: the water starts here, height ' + h : flower ? ', fire, height ' + h : rock ? ', rock' : sink ? ', hole, height ' + h : ', height ' + h);
     b.setAttribute('aria-label', b.dataset.label);
+    if (rock) b.setAttribute('aria-disabled', 'true');   // a rock can't take a stone
     return b;
   }
   function buildBoard() {
@@ -304,16 +305,6 @@
       c.classList.toggle('stone', stones.indexOf(i) >= 0);
       c.classList.toggle('ghost', !!ghostStones && stones.indexOf(i) >= 0);
       c.classList.toggle('sel', list === cells && i === sel);
-      // Each square draws its own half of every link (to where the water came from AND to where it goes next),
-      // so the stream is one continuous line with no square painting over another.
-      var m = wet ? river.inc[i] : 0;
-      if (wet) {
-        var up = i - w, dn = i + w, lf = i % w ? i - 1 : -1, rt = i % w < w - 1 ? i + 1 : -1, sh = function (j) { return j >= 0 && j < list.length && river.wet[j] && (!shown || shown[j]); };
-        if (sh(up) && (river.inc[up] & 2)) m |= 1; if (sh(dn) && (river.inc[dn] & 1)) m |= 2;
-        if (sh(lf) && (river.inc[lf] & 8)) m |= 4; if (sh(rt) && (river.inc[rt] & 4)) m |= 8;
-      }
-      c.classList.toggle('iu', !!(m & 1)); c.classList.toggle('id', !!(m & 2));
-      c.classList.toggle('il', !!(m & 4)); c.classList.toggle('ir', !!(m & 8));
       if (c.dataset.label) {
         var st = c.classList.contains('stone') ? ', stone' : '';
         var way = d === 16 ? ', water stops here' : d ? ', flows ' + [[1, 'up'], [2, 'down'], [4, 'left'], [8, 'right']].filter(function (x) { return d & x[0]; }).map(function (x) { return x[1]; }).join(' and ') : '';   // arrows in words
@@ -321,6 +312,67 @@
         if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
       }
     }
+    drawRiver(list, w, river, shown);
+  }
+
+  /* The river: one drawn line over the board (a dark bank, the water, a moving shine), centre to centre,
+     so it bends and splits as one stream. New stretches grow in while the water is poured. */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var riverRO = window.ResizeObserver ? new ResizeObserver(function (es) {
+    es.forEach(function (e) { var v = e.target._river; if (v && v._args) drawRiver(v._args[0], v._args[1], v._args[2], v._args[3], true); });
+  }) : null;
+  function drawRiver(list, w, river, shown, redraw) {
+    var host = list[0] && list[0].parentNode;
+    if (!host) return;
+    var svg = host._river;
+    if (!svg || svg.parentNode !== host) {
+      svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('class', 'river'); svg.setAttribute('aria-hidden', 'true');
+      ['bank', 'body', 'sheen', 'head'].forEach(function (k) { var g = document.createElementNS(SVGNS, 'g'); g.setAttribute('class', k); svg.appendChild(g); });
+      host.appendChild(svg); host._river = svg; svg._keys = {};
+      if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      if (riverRO) riverRO.observe(host);
+    }
+    svg._args = [list, w, river, shown];
+    var cw = list[0].offsetWidth, ch = list[0].offsetHeight;
+    if (!cw) return;                                    // hidden for now: drawn when it gets a size
+    host.classList.add('svgriver'); if (host.style.getPropertyValue('--cs') !== cw + 'px') host.style.setProperty('--cs', cw + 'px');
+    var keys = {}, fresh = [], n = 0, size = host.clientWidth + 'x' + host.clientHeight;
+    if (river) for (var j = 0; j < list.length && j < river.wet.length; j++) {
+      if (!river.wet[j] || (shown && !shown[j])) continue;
+      var m = river.inc[j];
+      [[1, j - w], [2, j + w], [4, j - 1], [8, j + 1]].forEach(function (x) {
+        if (m & x[0]) { var k = x[1] + '-' + j; keys[k] = [x[1], j]; n++; if (!svg._keys[k]) fresh.push(keys[k]); }
+      });
+    }
+    var g = svg.childNodes, old = Object.keys(svg._keys), superset = !redraw && svg._size === size && old.every(function (k) { return keys[k]; });
+    var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
+    if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
+    else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
+    g[3].textContent = '';
+    svg._keys = keys; svg._size = size; svg._live = river; svg._t = now;
+    host.style.setProperty('--cs', cw + 'px');            // the square size, for the river and the height numbers
+    function pt(i) { var c = list[i]; return [c.offsetLeft + cw / 2, c.offsetTop + ch / 2]; }
+    fresh.forEach(function (e) {
+      var a = pt(e[0]), b = pt(e[1]), len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+      for (var q = 0; q < 3; q++) {
+        var l = document.createElementNS(SVGNS, 'line');
+        l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
+        g[q].appendChild(l);
+        if (!grow || !l.animate) continue;
+        if (q < 2) {
+          l.style.strokeDasharray = len + 'px ' + (2 * len) + 'px';
+          l.animate([{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }], { duration: grow, easing: 'linear', fill: 'forwards' })
+            .onfinish = function () { this.effect.target.style.strokeDasharray = ''; };
+        } else l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' });
+      }
+      if (grow) {                                        // the front of the water
+        var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .17).toFixed(1));
+        g[3].appendChild(h);
+        if (h.animate) h.animate([{ transform: 'translate(' + a[0] + 'px,' + a[1] + 'px)' }, { transform: 'translate(' + b[0] + 'px,' + b[1] + 'px)' }], { duration: grow, easing: 'linear', fill: 'forwards' });
+        else h.setAttribute('transform', 'translate(' + b[0] + ',' + b[1] + ')');
+      }
+    });
   }
 
   function firstDay() { var L = lifeStats(); return !L.first || L.first === todayKey(); }
@@ -334,7 +386,7 @@
     var parTxt = (day.pours.length > 1 && best < P.par ? '<small class="bestlbl">Best</small> ' : '') + parHtml(best);   // the count is your best try, so say so
     if (!anim && !holdPar && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
     if (practice) $('diffName').textContent = practice.rush ? 'Rush' : 'Practice';
-    else $('diffName').innerHTML = DIFF[diff].name + ' <span class="trail" aria-hidden="true">' + ORDER.map(function (d) {
+    else if (!holdPar) $('diffName').innerHTML = DIFF[diff].name + ' <span class="trail" aria-hidden="true">' + ORDER.map(function (d) {
       var m = mapInfo(d), c = d === diff ? 'cur' : '';
       c += m.perfect ? ' perf' : m.won && m.closed ? ' won' : m.closed ? ' lost' : !mapOpen(d) ? ' lock' : '';
       return '<i class="' + c + '"></i>';
@@ -347,7 +399,7 @@
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';
       var tl = Math.max(0, maxPours() - usedN);
       var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + ' left') + '</small>';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + (tl === 1 ? ' try' : ' tries')) + '</small>';
       $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
     renderFoot();
@@ -388,12 +440,12 @@
     if (g) { bl.className = 'bonus' + (day.bonusDone ? ' got' : ''); bl.textContent = (day.bonusDone ? '\u2605 Bonus done: ' : '\u2606 Bonus: ') + g.text; }
     renderVs();
     var showStones = view ? view.stones : day.stones;
-    var arrowsOn = practice || diff === 'b';      // Map 1 shows arrows; Maps 2 and 3: read the numbers
+    var arrowsOn = (practice || diff === 'b') && !isDone();   // a finished map shows just the water      // Map 1 shows arrows; Maps 2 and 3: read the numbers
     var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview && preview.live ? day.stones : []) : null;   // arrows = the bare land; stones don't change them
     fullArrows = !!practice || training();
     if (dirs && !fullArrows) {                    // after the first tries, arrows mark only where the water runs before any stone: you work out the detour
       var bare = runPour(P.spring !== undefined ? P.spring : P.pour, []);
-      dirs = Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });
+      dirs = day.stones.length ? null : Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });   // once a stone is down the old arrows would be wrong, and new ones would give the answer away
     }
     curDirs = dirs;
     var ps = perfectSol || { pour: P.pour, stones: P.stones };
@@ -445,8 +497,8 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows on this map: water always takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Goal: get the water to every fire. Place a stone where the water runs, then press Pour.');
-      else if (placed < sm) t = 'Press Pour to see where the water goes' + (practice ? '' : ' (each pour uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
+      else if (!day.pours.length && !placed) t = (!practice && diff !== 'b' ? 'No arrows here: water takes the lowest dry square next to it. Plan your stones, then Pour.' : 'Water rolls downhill. Put a stone in its way so it reaches every fire, then Pour.');
+      else if (placed < sm) t = 'Pour to see where the water goes' + (practice ? '' : ' (uses a try)') + (sm - placed === 1 && sm > 1 ? ', or place your last stone.' : '.');
       else t = 'All stones are down. Press Pour!';
     }
     var el = $('hint');
@@ -473,7 +525,7 @@
     var miss = P.par - r.count;
     var plain = R.simulate(P.heights, W, W, r.pour, []);
     var dryNear = P.flowers.filter(function (f) { return !r.wet[f]; });
-    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in the water\u2019s way. Watch where the water runs and put a stone on one of those squares.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or press Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in the water\u2019s way. Put one on a square the water runs through.');
+    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in its way. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in its way. Put one where the water runs.');
     if (!r.stones.length) return 'Put a stone on the water\u2019s path to turn it.';
     if (dryNear.length) return 'Try a stone on a different square.';
     return 'Try moving a stone.';
@@ -498,12 +550,13 @@
       var got = 0; P.flowers.forEach(function (f) { if (shown[f]) got++; });
       var won = got >= P.par, fl = '';
       P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
-      $('par').innerHTML = parHtml(Math.max(got, bestPour() ? bestPour().c : 0));   // live count while the water runs
+      var before = day.pours.slice(0, -1).reduce(function (m, x) { return Math.max(m, x.c); }, 0);   // earlier tries only: this pour counts as the water arrives
+      if (!(practice && practice.rush)) $('par').innerHTML = parHtml(Math.max(got, before));   // live count while the water runs
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); if (won) setTimeout(function () { chime(true); }, 250); }
       if (won && !anim.wonFx) { anim.wonFx = 1; if (!reduce) chime(true); }
       if (!reduce) drip(step, river.steps.length);
-      anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : STEP_MS);
+      anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length)));   // a long river runs faster, so a pour never drags past ~2.5 s
     }
     tick();
   }
@@ -686,7 +739,7 @@
     if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there and it can\u2019t be moved.'); return; }
     if (P.flowers && P.flowers.indexOf(i) >= 0) { toast('Keep the fires clear: the water has to reach them.'); return; }
     if (at >= 0) {
-      pushStones(); day.stones.splice(at, 1); armed = false; view = null; buzz(8); sfx('lift'); save(); render();
+      liftOff(i); pushStones(); day.stones.splice(at, 1); armed = false; view = null; buzz(8); sfx('lift'); save(); render();
       return;
     }
     if (day.stones.length >= stoneMax()) { toast(stoneMax() === 1 ? 'You have 1 stone. Press it to pick it up, then put it somewhere else.' : 'You have ' + stoneMax() + ' stones. Press one to pick it up.'); return; }
@@ -755,12 +808,18 @@
   function pushStones() { stoneHist.push(day.stones.slice()); if (stoneHist.length > 30) stoneHist.shift(); }
   function undoStones() { if (!stoneHist.length || !canEdit()) return; day.stones = stoneHist.pop().filter(function (i, n, a) { return canHoldStone(i) && a.indexOf(i) === n; }).slice(0, stoneMax()); view = null; clearSel(); save(); render(); thock(); }
   function resetStones() { if (!day.stones.length || !canEdit()) return; pushStones(); day.stones = []; view = null; clearSel(); save(); render(); thock(); }
+  function liftOff(i) {   // a picked-up stone floats up and fades instead of blinking out
+    var c = cells && cells[i], st = c && c.querySelector('.s');
+    if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var g = st.cloneNode(true); g.classList.add('liftoff'); g.setAttribute('aria-hidden', 'true');
+    c.appendChild(g); setTimeout(function () { g.remove(); }, 360);
+  }
   function placeStone(i, from) {
     pushStones();
     if (from !== undefined && from >= 0) day.stones[day.stones.indexOf(from)] = i;
     else if (day.stones.length < stoneMax()) day.stones.push(i);
     armed = false; view = null; clearSel(); buzz(12); thock(); save(); render();
-    cells[i].classList.add('settle'); setTimeout(function () { cells[i].classList.remove('settle'); }, 320);
+    cells[i].classList.add('settle'); setTimeout(function () { cells[i].classList.remove('settle'); }, 420);
   }
   function pour(i) {
     clearSel();
@@ -807,7 +866,7 @@
         else setTimeout(function () { afterPops(openDone); }, 1400);
       }
       else if (r.count >= P.par) hint(tipFor(r));
-      else hint(r.count + ' of ' + P.par + ' fires out' + (practice ? '. ' : ', ' + left + (left === 1 ? ' try left. ' : ' tries left. ')) + tipFor(r));
+      else hint(r.count + ' of ' + P.par + ' fires out. ' + (!practice && left === 1 ? 'Last try! ' : '') + tipFor(r));   // tries left are on the dots
     });
   }
   /* A clear "you did it" moment on the board itself: big words, how many tries it took. */
@@ -967,7 +1026,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var off = navigator.onLine === false ? 'Offline \u00B7 ' : '';
     if (practice && practice.rush) { var rb = store.get('rushBest', 0); f.textContent = off + 'Rush' + (rb ? ' \u00B7 your best ' + rb : ''); return; }
     if (practice) { f.textContent = off + 'Practice map \u00B7 not scored'; return; }
+    f.classList.remove('cd');
     if (!isDone()) { f.textContent = off ? off.replace(' \u00B7 ', '') : ''; return; }
+    f.classList.add('cd');   // the side panel already counts down on wide screens
     var fEnd = R.nextLocalMidnight();   // fixed, so it stops at 0 instead of wrapping to 23:59
     var tick = function () {
       var s = Math.max(0, (fEnd - Date.now()) / 1000 | 0);
@@ -999,12 +1060,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (!drag.moved && Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) < 8) return;
     if (!drag.moved) {
       drag.moved = true;
-      drag.ghost = document.createElement('div'); drag.ghost.className = 'ghoststone'; document.body.appendChild(drag.ghost);
+      drag.ghost = document.createElement('div'); drag.ghost.className = 'ghoststone';
+      drag.gs = Math.round(Math.max(36, Math.min(72, (cells[0] ? cells[0].offsetWidth : 40) * 1.12)));   // the stone in your hand is a touch bigger than one on the board
+      drag.ghost.style.width = drag.ghost.style.height = drag.gs + 'px'; document.body.appendChild(drag.ghost);
       if (drag.from >= 0) cells[drag.from].classList.add('lifted');
       if (drag.trayEl) drag.trayEl.classList.add('dragging');
       clearSel(); armed = false;
     }
-    drag.ghost.style.transform = 'translate(' + (e.clientX - 22) + 'px,' + (e.clientY - 22) + 'px)';
+    drag.ghost.style.transform = 'translate(' + (e.clientX - drag.gs / 2) + 'px,' + (e.clientY - drag.gs / 2 - 8) + 'px)';
     var i = cellAt(e.clientX, e.clientY);
     if (i !== drag.over) {
       if (drag.over >= 0) cells[drag.over].classList.remove('drop');
@@ -1109,7 +1172,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     });
     $('doneMaps').innerHTML = tiles;
     var fresh = Object.keys(playedDays()).length < 3;   // Rush and Practice wait until day 3, so the first days stay about the daily map
-    $('btnRush').parentNode.hidden = fresh; if ($('side2')) $('side2').hidden = fresh;
+    $('btnRush').parentNode.hidden = true;   // Rush and Practice live in the menu; the results stay short if ($('side2')) $('side2').hidden = fresh;
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
@@ -1207,7 +1270,6 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     store.set('xp', store.get('xp', 0) + gift);
     var have = store.get('badges', {});
     if (n >= 3 && !have.spreader) { have.spreader = key; store.set('badges', have); setTimeout(function () { badgeToast('spreader'); }, 1800); }
-    setTimeout(function () { toast('+' + gift + ' drops for sharing. Thanks for spreading Runnel!'); }, 2200);   // after "Copied" has been read
     render();
   }
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
@@ -1241,7 +1303,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       return DIFF[d].name + ' ' + (sq || '\u2796') + (rec.ms && m.won ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');
     });
     var ts = trailState(key), headline = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day' : 'All three cleared') : ts.state === 'over' ? ORDER.filter(function (d) { return mapInfo(d, key).won; }).length + ' of 3 cleared' : '';
-    var text = 'Runnel #' + R.puzzleNumber(key) + (headline ? ' \u00B7 ' + headline : '') + ' \uD83D\uDD25 ' + tot + '/' + all + '\n' + lines.join('\n') + '\n' + SHARE_LINK;
+    var pm = mapInfo('p', key), prec = store.get(dk(key, 'p'), {});
+    if (ts.state === 'cleared' && headline !== 'Perfect day' && pm.tries === 1 && !prec.hints) headline = 'Pro on the first try';   // the brag worth posting
+    var stk = lifeStats().streak;
+    var text = 'Runnel #' + R.puzzleNumber(key) + (headline ? ' \u00B7 ' + headline : '') + '\n\uD83D\uDD25 ' + tot + '/' + all + ' fires out' + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : '') + '\n' + lines.join('\n') + '\n' + SHARE_LINK;
     shareText(text);
   }
 
@@ -1283,6 +1348,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       html += '<span class="' + cls + '" title="' + k + (v ? ' played' : k === today ? ' today' : before ? '' : ' missed') + '">' + Number(k.slice(8)) + '</span>';
     }
     $('calGrid').innerHTML = html;
+    $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks';
     var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few;
   }
   /* Menu: a short list first; stats, settings and the rest open only when asked for. */
@@ -1368,7 +1434,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     r.pour = pour.p;
     var n = r.steps.length, k = n, timer = 0;
     var dna = R.riverShape(r, w, w);
-    el.innerHTML = '<div class="mini rp-board" aria-hidden="true" style="grid-template-columns:repeat(' + w + ',1fr)"></div>' +
+    el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',1fr)"></div>' +
       '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
       '<button data-rp="play" class="rp-play" aria-label="Play">&#9654;</button><button data-rp="fwd" aria-label="Step forward">&rsaquo;</button>' +
       '<span class="rp-step" aria-live="polite"></span></div>' +
@@ -1414,7 +1480,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
     if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#6B1E2E');
     g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 214, 172);
-    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; g.fillText('#' + P.number + ' \u00B7 ' + key + ' \u00B7 ' + DIFF[diff].name, 100, 240);
+    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; var pst = lifeStats().streak; g.fillText('#' + P.number + ' \u00B7 ' + (pst > 1 ? DIFF[diff].name + ' \u00B7 ' + pst + '-day streak' : key + ' \u00B7 ' + DIFF[diff].name), 100, 240);   // a streak is the brag; the date is the fallback
     var gr = b.c >= P.par ? String(day.pours.length) : b.c + '/' + P.par, okW = b.c >= P.par;
     g.beginPath(); g.arc(930, 150, 62, 0, 7); g.fillStyle = okW ? (day.pours.length === 1 ? '#F5A623' : '#2F80D1') : '#E9D7BD'; g.fill();
     g.lineWidth = 8; g.strokeStyle = '#3A1A12'; g.stroke();
@@ -2262,7 +2328,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (st && st.target < 0 && learn.step < LEARN_STEPS.length - 1) {     // Next: on to the splitting map
       learn.step++;
       if (LEARN_STEPS[learn.step].map !== learn.map) learnMap(LEARN_STEPS[learn.step].map);
-      learnShow(); return;
+      learnShow();
+      var tg = learn.list && learn.list[LEARN_STEPS[learn.step].target]; if (tg) try { tg.focus({ preventScroll: true }); } catch (e) {}   // Enter mustn't skip the intro
+      return;
     }
     learn = null; learnPanel('learnEnd');
   });
@@ -2270,11 +2338,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('lwTry').addEventListener('click', startTry);
   $('cardTry').addEventListener('click', startTry);
   $('learnPour').addEventListener('click', function () { var b = learn && learn.list[learn.map.spring]; if (b) b.click(); });
-  $('lwSkip').addEventListener('click', function () { document.querySelector('#learnEnd [data-learn="b"]').click(); });
+  function learnExit() { if (store.get('learned', 0)) closeDlg($('dlgLearn')); else document.querySelector('#learnEnd [data-learn="b"]').click(); }   // a returning player goes back to the map they were on
+  $('lwSkip').addEventListener('click', learnExit);
   $('learnBack').addEventListener('click', function () { closeDlg($('dlgLearn')); });
   $('dlgLearn').addEventListener('close', function () { clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length || store.get('hist:b', null) || store.get('hist:p', null)) store.set('learned', 1); });
   $('cardBack').addEventListener('click', function () { if (cardN) { cardN--; showCard(); } });
-  $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else document.querySelector('#learnEnd [data-learn="b"]').click(); });
+  $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else learnExit(); });
 
   /* ---------- wiring ---------- */
   $('board').addEventListener('click', function (e) {

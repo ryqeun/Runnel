@@ -6,7 +6,7 @@ async def main():
         b = await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
         ctx = await b.new_context(viewport={'width':390,'height':844})
         pg = await ctx.new_page()
-        await pg.add_init_script("localStorage.setItem('runnel:v1:seenHelp','1');localStorage.setItem('runnel:v1:music','true');localStorage.setItem('runnel:v1:sound','true')")
+        await pg.add_init_script("localStorage.setItem('runnel:v1:seenHelp','true');localStorage.setItem('runnel:v1:learned','1');localStorage.setItem('runnel:v1:music','true');localStorage.setItem('runnel:v1:sound','true')")
         await pg.goto('http://localhost:8767/?nosw=1'); await pg.wait_for_timeout(1500)
         await pg.mouse.click(10,10); await pg.wait_for_timeout(500)
         # watch how many sounds are started
