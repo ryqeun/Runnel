@@ -83,7 +83,7 @@ function dateOk(date) {
   if (!/^\d{4}-\d\d-\d\d$/.test(date)) return false;
   const t = Date.parse(date + 'T00:00:00Z'), now = Date.now();
   // Local dates around the world run up to 14 hours ahead or 12 behind UTC; allow late submissions too.
-  return t >= now - 3 * 864e5 && t <= now + 864e5;
+  return t >= now - 3 * 864e5 && t <= now + 14 * 36e5;   // a day opens first at UTC+14
 }
 
 async function postScore(env, request, body) {

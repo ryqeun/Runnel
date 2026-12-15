@@ -328,7 +328,7 @@
   /* From HARD_FROM the middle and top levels get real depth (Beginner stays gentle):
      Intermediate = 4 fires, 3 stones, at most 2 answers; Pro = 5 fires, 4 stones, exactly one answer.
      Both need a real reroute and beat the "block what you see" player. Days before keep their maps. */
-  var HARD_FROM = '2027-01-01';
+  var HARD_FROM = '2026-12-17';
   var HARD = { i: { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true },
                p: { flowers: 5, stones: 4, maxSol: 1, deep: 6, antiGreedy: true, pruned: true } };
   var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
