@@ -1405,3 +1405,24 @@ body.rush #par, #par .rtop { font-size: 22px; }
 @keyframes flare { 0%, 100% { transform: none; } 40% { transform: scale(1.22, 1.32); filter: brightness(1.15); } }
 @media (prefers-reduced-motion: reduce) { .cell.near .flw .fx-flame { animation: none; } }
 .board .cell { min-width: 0; min-height: 0; }
+
+/* Round 3 UI fixes */
+.winban { z-index: 30 !important; }                      /* the win card sits above the board's numbers */
+#toast[popover], body.dlgopen #toast[popover] { top: calc(env(safe-area-inset-top) + 64px) !important; bottom: auto !important; transform: translate(-50%, -12px); opacity: 0; transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .18s; }
+#toast[popover].on, body.dlgopen #toast[popover].on { transform: translate(-50%, 0) !important; opacity: 1; }
+.week span, .cal span { color: var(--muted); }
+.week span.w-none, .week i.w-none, .cal span.w-none { border: 2px dashed var(--line); opacity: .75; }
+#badgeShelves { padding-bottom: 12px; }
+.board.enter { animation: mapin .28s cubic-bezier(.2, .8, .3, 1) both; }
+@keyframes mapin { from { opacity: 0; transform: translateX(22px) scale(.98); } }
+.floaty { font-size: 30px !important; top: 30% !important; }
+.rcount b { animation: beatlife .62s cubic-bezier(.2, 1.4, .4, 1) both !important; }
+@keyframes beatlife { 0% { transform: scale(1.6); opacity: 0; } 30% { transform: scale(1); opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(.9); opacity: 0; } }
+.rcount b.go { animation-duration: .5s !important; }
+.mpanel.pin { animation-duration: .26s; }
+@keyframes pfwd { from { opacity: 0; transform: translateX(24px); } }
+@keyframes pback { from { opacity: 0; transform: translateX(-24px); } }
+@media (max-width: 480px) { #dlgHelp .demo { grid-template-columns: 1fr; justify-items: center; text-align: left; } #dlgHelp .demo .mini { width: 160px; } }
+@media (prefers-reduced-motion: reduce) { .board.enter, .rcount b { animation: none !important; } }
+@media (min-width: 700px) and (orientation: portrait) { #side { display: none !important; } }   /* tablet portrait: one column, no second screen of extras */
+@media (orientation: landscape) and (max-height: 540px) { dialog[open] { max-height: calc(100svh - 12px); } dialog .dlg-body { overflow-y: auto; } }

@@ -110,8 +110,11 @@ await t('trail rules: Map 2 opens once Map 1 is finished (won or out of tries), 
 await t('board: other players\u2019 answers stay hidden until you finish the map', async () => {
   const [, anon] = await call('GET', `/api/board?diff=b&date=${today}`);
   assert.ok(anon.top.length && anon.top.every(x => x.stones === null && x.pour === null));
-  const [, done] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // a cleared Map 1
-  assert.ok(done.top.some(x => !x.me && Array.isArray(x.stones)), 'another player\u2019s answer shows once you finish');
+  const [, fresh] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // finished, but a brand-new account
+  assert.ok(fresh.top.every(x => x.me || x.stones === null), 'a throwaway account can\u2019t burn tries to peek');
+  for (const d of ['2026-01-01', '2026-01-02', '2026-01-03']) sql.prepare('INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, 1, 0, ?, 0)').run(d, 'b', a.uid, '[]');
+  const [, done] = await call('GET', `/api/board?diff=b&date=${today}&uid=${a.uid}`);   // finished, and has played on 3 earlier days
+  assert.ok(done.top.some(x => !x.me && Array.isArray(x.stones)), 'another player\u2019s answer shows once a real player finishes');
 });
 await t('score: two copies of one try sent at once use one try', async () => {
   const [, f] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });

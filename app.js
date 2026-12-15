@@ -493,7 +493,8 @@
   }
 
   function proSoon() { return 'From ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ', Pro gets ' + R.PRO.stones + ' stones and ' + R.PRO.flowers + ' fires'; }   // one wording everywhere
-  function tapWord() { return window.matchMedia && matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'; }   // say what the player's device does
+  var TAP = (window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches)) || 'ontouchstart' in window ? 'Tap' : 'Click';
+  function tapWord() { return TAP; }   // decided once, so every screen uses the same word
   function hint(msg) {
     var t = msg;
     if (!t) {
@@ -634,6 +635,7 @@
     practice = { n: n, size: st[0], rush: true };
     P = takeMap('ru:' + n + ':' + st[0] + ':' + st[1], n, st[0], st[1]); W = P.w; missNote = 0;
     rush.nextSeed = (Math.random() * 1e9) | 0;
+    var bd = $('board'); bd.classList.remove('enter'); void bd.offsetWidth; bd.classList.add('enter');   // the next map slides in
     var nx = rushStep(rush.maps + 1); premake('ru:' + rush.nextSeed + ':' + nx[0] + ':' + nx[1], rush.nextSeed, nx[0], nx[1]);   // the next map is ready before you need it
     day = { pours: [], stones: [] };
     rush.busy = false;
@@ -653,10 +655,10 @@
     // 10 points a flower; watering every fire doubles it, adds time and builds a combo
     var perfectRiver = r.count >= P.par;
     rush.maps++;
-    rush.combo = perfectRiver ? rush.combo + 1 : 0; rush.bestCombo = Math.max(rush.bestCombo, rush.combo);
+    rush.combo = perfectRiver && r.stones.length ? rush.combo + 1 : 0; rush.bestCombo = Math.max(rush.bestCombo, rush.combo);
     var add = perfectRiver && rush.bonus < 30 ? 2 : 0;   // a small time bonus, at most 30 s a run, so Rush stays a race
     rush.bonus += add;
-    var pts = r.count * 10 * (perfectRiver ? 2 : 1) + (rush.combo > 1 ? rush.combo * 10 : 0);   // wins in a row pay off
+    var pts = !r.stones.length ? 0 : r.count * 10 * (perfectRiver ? 2 : 1) + (rush.combo > 1 ? rush.combo * 10 : 0);   // wins in a row pay off; a pour with no stones scores nothing
     rush.score += pts;
     if (perfectRiver) rush.perfects++;
     var empty = !r.stones.length;   // pouring with no stones isn't a free skip: it costs 3 seconds
@@ -675,7 +677,7 @@
   function countBeat(t, last) {   // the Rush countdown: a big number over a soft scrim
     var bd = $('board'), el = bd.querySelector('.rcount');
     if (!el) { el = document.createElement('div'); el.className = 'rcount'; el.setAttribute('aria-hidden', 'true'); bd.appendChild(el); }
-    el.innerHTML = '<b class="' + (last ? 'go' : '') + '">' + t + '</b>';
+    el.innerHTML = '<b class="' + (last ? 'go' : '') + '">' + t + '</b>';   // each beat pops in and fades before the next
     if (last) setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 200); }, 380);
   }
   function countUp(el, to) {
@@ -1167,7 +1169,16 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Outside an open modal sheet, live text is silent to screen readers, so pop-ups live in the sheet on top. */
   function topDialog() { var top = null; document.querySelectorAll('dialog[open]').forEach(function (d) { if (!top || (+d.dataset.openedAt || 0) >= (+top.dataset.openedAt || 0)) top = d; }); return top; }
   function liveHost(el) { var host = topDialog() || document.body; if (el.parentNode !== host) { if (el.hidePopover) try { el.hidePopover(); } catch (e) {} host.appendChild(el); } }
+  /* Toasts wait their turn: a new one never wipes out one the player hasn't had time to read. */
+  var toastQ = [], toastAt = 0;
   function toast(msg) {
+    if (toastQ.indexOf(msg) >= 0 || ($('toast').classList.contains('on') && $('toast').textContent === msg)) return;
+    var busy = $('toast').classList.contains('on') && Date.now() - toastAt < 1400;
+    if (busy) { if (toastQ.length < 3) toastQ.push(msg); return; }
+    showToast(msg);
+  }
+  function showToast(msg) {
+    toastAt = Date.now();
     var t = $('toast');                      // a popover: it shows above open sheets, not behind them
     liveHost(t);
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
@@ -1177,7 +1188,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     requestAnimationFrame(function () { t.classList.add('on'); });
     clearTimeout(toastTimer); toastTimer = setTimeout(function () {
       t.classList.remove('on');
-      setTimeout(function () { if (t.hidePopover && !t.classList.contains('on')) try { t.hidePopover(); } catch (e) {} }, 300);
+      setTimeout(function () { if (t.hidePopover && !t.classList.contains('on')) try { t.hidePopover(); } catch (e) {} if (toastQ.length) showToast(toastQ.shift()); }, 300);
     }, 2600);
   }
 
@@ -1908,6 +1919,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     }, function () { rotating = false; });
   }
   setTimeout(rotateKey, 4000);   // once per phone, quietly, after the game has loaded
+  setTimeout(function () {   // has this phone's name moved to another phone? Then say so now, not at the next score
+    var a = acct(); if (!a || !a.uid || !a.token || rotating || !store.get('keyRotated', 0)) return;
+    api('check', { uid: a.uid, token: a.token }).then(function (j) {
+      if (j && j.status === 401 && !(a.pending && a.pending !== a.token)) { myAcct(true); renderName(); toast('Your leaderboard name moved to another phone. This phone has a new nickname now.'); }
+    }, function () {});
+  }, 6000);
   function flushScores() {
     var box = store.get('outbox', []);
     if (flushing || rotating || apiDown || !box.length) return;
@@ -1935,8 +1952,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     api('board?diff=t&date=' + key + (a ? '&uid=' + a.uid : '')).then(function (j) {
       if (!j || !j.ok || !j.top.length) return;
       var t = j.top[0], me = j.me, pct = me && j.total > 1 && me.below ? Math.floor(me.below / (j.total - 1) * 100) : 0;
-      $('doneLbText').textContent = (me ? 'You\u2019re #' + me.rank + ' of ' + j.total + (j.total === 1 ? ' player' : ' players') + ' today.' : '') +
-        (t && !t.me ? ' Top: ' + lbName(t) + ', ' + t.count + (t.count === 1 ? ' fire' : ' fires') + ' in ' + t.tries + (t.tries === 1 ? ' try.' : ' tries.') : '');
+      var tied = me ? (j.top || []).filter(function (x) { return x.rank === me.rank; }).length - 1 : 0;
+      $('doneLbText').textContent = (me ? (tied > 0 ? 'Tied #' + me.rank + ' with ' + tied + (tied === 1 ? ' other' : ' others') : 'You\u2019re #' + me.rank) + ' of ' + j.total + (j.total === 1 ? ' player' : ' players') + ' today.' : '') +
+        (t && !t.me && !(me && t.rank === me.rank) ? ' Top: ' + lbName(t) + ', ' + t.count + (t.count === 1 ? ' fire' : ' fires') + ' in ' + t.tries + (t.tries === 1 ? ' try.' : ' tries.') : '');
       box.hidden = false;
       if (me && me.rank <= 10 && j.total >= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
       if (me && me.rank === 1 && j.total >= 3) { var hb = store.get('badges', {}); if (!hb.champion) { hb.champion = key; store.set('badges', hb); badgeToast('champion'); } }

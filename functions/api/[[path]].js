@@ -255,6 +255,10 @@ async function getBoard(env, url) {
   if (!reveal && me) {
     const map = await loadMap(env, { url: url.href }, date, diff);
     reveal = me.tries >= TRIES[diff] || !!(map && me.count >= map.par);   // finished = every fire out, or out of tries (a lost map shows its answer too)
+    if (reveal) {   // ...and only for a real player: a throwaway account made today can't burn its tries to peek at the answers
+      const past = await env.DB.prepare('SELECT COUNT(DISTINCT date) AS n FROM gscores WHERE uid = ? AND date < ?').bind(uid, date).first();
+      reveal = !!(past && past.n >= 3);
+    }
   }
   return json({
     ok: true, date, diff, total, me,
@@ -358,12 +362,16 @@ export async function onRequest(context) {
       let body;
       try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
-      if (!['score', 'name', 'transfer', 'claim', 'rotate'].includes(route)) return bad('Not found.', 404);
+      if (!['score', 'name', 'transfer', 'claim', 'rotate', 'check'].includes(route)) return bad('Not found.', 404);
       if (await limited(env.DB, 'ip', await connKey(env, request))) return bad(SLOW, 429);
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'transfer') return await postTransfer(env, request, body);
       if (route === 'claim') return await postClaim(env, request, body);
       if (route === 'rotate') return await postRotate(env, request, body);
+      if (route === 'check') {   // is this phone's key still the player's? (it stops working after the name moves to another phone)
+        const pl = await auth(env.DB, body.uid, body.token);
+        return pl && pl !== 'wrong' ? json({ ok: true }) : pl === 'wrong' ? bad('This device\u2019s leaderboard key no longer works.', 401) : json({ ok: true, fresh: true });
+      }
       return await postName(env, request, body);
     }
     return bad('Not found.', 404);
