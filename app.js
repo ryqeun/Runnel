@@ -394,7 +394,7 @@
     fullArrows = !!practice || training();
     if (dirs && !fullArrows) {                    // after the first tries, arrows mark only where the water runs before any stone: you work out the detour
       var bare = runPour(P.spring !== undefined ? P.spring : P.pour, []);
-      dirs = Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });
+      dirs = day.stones.length ? null : Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });   // once a stone is down the old arrows would be wrong, and new ones would give the answer away
     }
     curDirs = dirs;
     var ps = perfectSol || { pour: P.pour, stones: P.stones };
