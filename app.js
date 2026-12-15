@@ -283,7 +283,7 @@
       if (d && d !== 16 && stones.length) {                          // drop arrows that point into a stone
         if ((d & 1) && stones.indexOf(i - w) >= 0) d &= ~1; if ((d & 2) && stones.indexOf(i + w) >= 0) d &= ~2;
         if ((d & 4) && stones.indexOf(i - 1) >= 0) d &= ~4; if ((d & 8) && stones.indexOf(i + 1) >= 0) d &= ~8;
-        if (!d && list === cells && P && fullArrows) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way (learning tries only), so it never looks like a dead end
+        if (!d && list === cells && P && practice) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way (learning tries only), so it never looks like a dead end
       }
       c.classList.toggle('au', !!(d & 1)); c.classList.toggle('ad', !!(d & 2));
       c.classList.toggle('al', !!(d & 4)); c.classList.toggle('ar', !!(d & 8)); c.classList.toggle('pit', d === 16);
@@ -334,8 +334,8 @@
       var dots = '';
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < day.pours.length ? 'used' : '') + '"></i>';
       var tl = Math.max(0, maxPours() - day.pours.length);
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + tl + ' tries left">' + dots + '</span><small class="dotlbl">' + (isDone() ? 'done' : tl + ' left') + '</small>';
-      $('poursBox').title = tl + ' tries left';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (isDone() ? 'Done for today' : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (isDone() ? 'done' : tl + ' left') + '</small>';
+      $('poursBox').title = isDone() ? 'Done for today' : tl + ' tries left';
     }
     renderFoot();
     $('trayBox').hidden = !practice && isDone();

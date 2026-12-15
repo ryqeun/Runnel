@@ -977,7 +977,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .cell .w, .cell .b { background: linear-gradient(180deg, color-mix(in srgb, var(--water) 82%, #fff), var(--water)); }
 .cell .n { z-index: 6; }
 /* ---- Round 5: the stream ---- */
-.cell .w, .cell .b { background: #123F7A !important; }   /* navy stream: reads on every height (Round E) */
+.cell .w, .cell .b { background: #1D5FAF !important; }   /* navy stream: reads on every height (Round E) */
 .cell .w { inset: 31%; border-radius: 50%; }
 .cell .bu { left: 31%; right: 31%; top: calc(-1 * (var(--gap) / 2 + 3px)); height: calc(50% + var(--gap) / 2 + 3px); bottom: auto; }
 .cell .bd { left: 31%; right: 31%; bottom: calc(-1 * (var(--gap) / 2 + 3px)); height: calc(50% + var(--gap) / 2 + 3px); top: auto; }
@@ -1129,11 +1129,16 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 
 /* Round E: the water path reads on every height. A navy stream (3:1+ on mid and light squares) with a cream edge (3:1+ on dark squares) */
 .cell .w, .cell .b { background: #123F7A; }
-.cell .w { box-shadow: 0 0 0 2px rgba(255, 244, 230, .92); }
-.cell .bu, .cell .bd { box-shadow: -2px 0 0 rgba(255, 244, 230, .92), 2px 0 0 rgba(255, 244, 230, .92); }   /* edges on the long sides only, so joins stay seamless */
-.cell .bl, .cell .br { box-shadow: 0 -2px 0 rgba(255, 244, 230, .92), 0 2px 0 rgba(255, 244, 230, .92); }
+.cell .w { box-shadow: 0 0 0 1.5px rgba(255, 244, 230, .9); }
+.cell .bu, .cell .bd { box-shadow: -1.5px 0 0 rgba(255, 244, 230, .9), 1.5px 0 0 rgba(255, 244, 230, .9); }   /* edges on the long sides only, so joins stay seamless */
+.cell .bl, .cell .br { box-shadow: 0 -1.5px 0 rgba(255, 244, 230, .9), 0 1.5px 0 rgba(255, 244, 230, .9); }
 
 /* Round F: dark mode keeps warnings and menu icons readable (4.5:1+) */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .warn { color: #F4A3B1; } :root:not([data-theme="light"]) .mrow-ic { color: var(--title); } }
 :root[data-theme="dark"] .warn { color: #F4A3B1; }
 :root[data-theme="dark"] .mrow-ic { color: var(--title); }
+/* A slimmer stream that leaves the height numbers and arrows readable */
+.board .cell .w { inset: 36%; }
+.board .cell .bu, .board .cell .bd { left: 38%; right: 38%; }
+.board .cell .bl, .board .cell .br { top: 38%; bottom: 38%; }
+.board .cell.src .w { inset: 26%; }
