@@ -43,6 +43,10 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 | B (Dec 14, jsdom only) | 68 | 67 (UI/a11y 64) |
 | C (Dec 14, jsdom only) | 67 | 68 (UI/a11y 66) |
 | D (Dec 14, jsdom only) | 60 | 71 (UI/a11y 65) |
+| E (Dec 15, jsdom) | 68 | 65 (UI 68) |
+| F (Dec 15, real browser) | 68 | 70 (UI 67) |
+| H (Dec 15, real browser, 1-stone Beginner) | 66 | – |
+| I (Dec 15, real browser, curve) | 68 | 74 (combined engineer/UI) |
 
 Full history, verbatim tester prompts and all measurements: `docs/PROCESS.md`. Every element/setting/key/function: `docs/REFERENCE.md`.
 
@@ -85,3 +89,15 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
   3. Versioned asset URLs in the service worker shell so a slow load never mixes versions.
   4. A bigger win moment, a 3-card help, one icon set with a key, one word ("maps") everywhere, desktop layout with the status above the board.
   5. Dead code: fog, bonus goals, challenge links, BLOCK, winNeed, unused core exports.
+
+## Dec 15 evening update (rounds G to I, PR #5, live as build 58)
+- Owner said the shared link looked cheap and the levels were "a no brainer" then "so hard". PR #5 shipped: new share preview (`og.jpg`, title, description), plain share text, the level curve from 2026-12-16 (see Map generation), spam limits, and many copy fixes.
+- Round I player (real browser, curve maps): 68, "these now feel like real levels"; Beginner 2, Intermediate 4, Pro 6 to 8 out of 10 for difficulty. Round I engineer/UI: 74 (visual 80, interaction 78, perf 85, a11y 74, responsive 77, copy 66, code 62).
+- Fixed after round I: the wet-square rule is now taught, a toast explains holes the first time, "Not a drop wasted" removed, the copy toast shows the share line, the status row waits for the water to finish.
+- Still open, by impact:
+  1. Results screen is crowded (trim to verdict, tiles, share, next).
+  2. Accessibility: decorative mini boards are focusable, rocks are buttons, a stray "▾" text node, two h1s, hint highlight vs focus outline.
+  3. Trail dots may still show a result before the water finishes; stale arrows on Beginner after a stone; desktop shows the countdown twice.
+  4. Code health: split app.js, remove dead features (see Next steps 3).
+- Test copies: branches `preview/curve` and `preview/curve2` are throwaway test branches for raw githack links (not merged). Safe to delete once no tester needs them.
+- Check on 2026-12-16 that the first curve day plays fine on the live site.
