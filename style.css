@@ -1396,7 +1396,7 @@ body.rush #par, #par .rtop { font-size: 22px; }
 .verdict.win { color: var(--ink) !important; }
 .result .rmain { align-items: baseline; }
 .sp-trail .lock i { opacity: 1 !important; color: var(--muted); }
-.sp-trail span.lock { border-style: dashed; }
+.sp-trail span.lock { border: 0; } .sp-trail span.lock i { border-style: dashed; }
 /* Dark mode: the terrain dims so the board doesn't glare */
 :root[data-theme="dark"] .board .cell:not(.wet):not(.stone) { filter: brightness(.84) saturate(.9); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .cell:not(.wet):not(.stone) { filter: brightness(.84) saturate(.9); } }
