@@ -83,7 +83,7 @@ function dateOk(date) {
   if (!/^\d{4}-\d\d-\d\d$/.test(date)) return false;
   const t = Date.parse(date + 'T00:00:00Z'), now = Date.now();
   // Local dates around the world run up to 14 hours ahead or 12 behind UTC; allow late submissions too.
-  return t >= now - 3 * 864e5 && t <= now + 864e5;
+  return t >= now - 3 * 864e5 && t <= now + 14 * 36e5;   // a day opens first at UTC+14
 }
 
 async function postScore(env, request, body) {
@@ -101,22 +101,38 @@ async function postScore(env, request, body) {
   const count = R.wateredCount(R.simulate(map.heights, map.w, map.w, pour, stones), map.flowers);
 
   let player = await auth(db, body.uid, body.token), fresh = null;
-  if (!player && PREV[diff]) return bad('Finish the earlier map first.', 409);
+  if (!player && PREV[diff]) return bad('Clear the earlier map first.', 409);
   if (!player) { fresh = await createPlayer(db, null); player = { uid: fresh.uid, name: null }; }
   const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
-  if (used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
+  // A resent try (the phone never got our answer) is already counted: answer again without using another try.
+  const t = Number.isInteger(body.t) && body.t > 0 ? body.t : 0;
+  let resend = false;
+  if (t && used && used.n >= t) {
+    // the try is counted; answer again, unless its score never got saved (then save it now, still without using a try)
+    const saved = await db.prepare('SELECT 1 AS x FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+    if (saved) return json({ ok: true, repeat: true });
+    resend = true;
+  }
+  if (!resend && used && used.n >= TRIES[diff]) return bad('No tries left on this map today.', 409);
   if (PREV[diff]) {
     const prevMap = await loadMap(env, request, date, PREV[diff]);
-    // the earlier map must be finished: every fire out, or all its tries used
+    // the earlier map must be finished: every fire out, or all its tries used (a lost map still opens the next)
     const prev = await db.prepare('SELECT count FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
     const prevTries = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, PREV[diff], player.uid).first();
-    const done = prev && prevMap && (prev.count >= prevMap.par || (prevTries && prevTries.n >= TRIES[PREV[diff]]));
-    if (!done) return bad('Finish the earlier map first.', 409);
+    const done = (prev && prevMap && prev.count >= prevMap.par) || (prevTries && prevTries.n >= TRIES[PREV[diff]]);
+    if (!done) return bad('Clear the earlier map first.', 409);
   }
   // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
-  const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? RETURNING n')
-    .bind(date, diff, player.uid, TRIES[diff]).first();
-  if (!took) return bad('No tries left on this map today.', 409);
+  if (!resend) {
+    // with a try number, count it only if that try isn't counted yet, so two copies sent at once use one try
+    const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? AND (? = 0 OR n < ?) RETURNING n')
+      .bind(date, diff, player.uid, TRIES[diff], t, t).first();
+    if (!took) {
+      const now = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
+      if (t && now && now.n >= t && now.n <= TRIES[diff]) return json({ ok: true, repeat: true });
+      return bad('No tries left on this map today.', 409);
+    }
+  }
   await db.prepare(
     'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +
@@ -140,18 +156,24 @@ async function getBoard(env, url) {
   let me = null;
   const uid = url.searchParams.get('uid');
   if (uid) {
-    const mine = await db.prepare('SELECT count, ts FROM gscores WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, uid).first();
+    const mine = await db.prepare('SELECT s.count, COALESCE(t.n, 0) AS tries FROM gscores s LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ? AND s.uid = ?').bind(date, diff, uid).first();
     if (mine) {
-      const ahead = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ? AND count > ?')
-        .bind(date, diff, mine.count).first()).n;
-      const below = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ? AND count < ?')
-        .bind(date, diff, mine.count).first()).n;
-      me = { rank: ahead + 1, count: mine.count, below };
+      // same order as the list: most fires first, then fewest tries
+      const cmp = 'SELECT COUNT(*) AS n FROM gscores s LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ? AND ';
+      const ahead = (await db.prepare(cmp + '(s.count > ? OR (s.count = ? AND COALESCE(t.n, 0) < ?))').bind(date, diff, mine.count, mine.count, mine.tries).first()).n;
+      const below = (await db.prepare(cmp + '(s.count < ? OR (s.count = ? AND COALESCE(t.n, 0) > ?))').bind(date, diff, mine.count, mine.count, mine.tries).first()).n;
+      me = { rank: ahead + 1, count: mine.count, tries: mine.tries, below };
     }
+  }
+  // Other players' stones are the answer, so they are only sent once you have finished this map (or the day is long past).
+  let reveal = Date.parse(date + 'T00:00:00Z') < Date.now() - 2 * 864e5;
+  if (!reveal && me) {
+    const map = await loadMap(env, { url: url.href }, date, diff);
+    reveal = me.tries >= TRIES[diff] || !!(map && me.count >= map.par);   // finished = every fire out, or out of tries (a lost map shows its answer too)
   }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: r.pour, stones: JSON.parse(r.stones) }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: reveal ? r.pour : null, stones: reveal ? JSON.parse(r.stones) : null }))
   });
 }
 
@@ -199,7 +221,9 @@ export async function onRequest(context) {
     if (request.method === 'POST') {
       const text = await request.text();
       if (text.length > 2000) return bad('Too large.', 413);
-      const body = JSON.parse(text || '{}');
+      let body;
+      try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
+      if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'name') return await postName(env, body);
     }

@@ -1,12 +1,12 @@
 # Runnel: status and next steps (handoff, 2026-12-12)
 
-Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v40` (on branch `ui/menu-settings-polish`, not yet merged; `main` is v39).
+Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on push to `main`). Current service-worker version: `runnel-v46`.
 
 ## The game now
 - Drip (a water drop) sits on a fixed square. Tap squares to place stones, press **Pour** (or tap Drip). Water rolls to the lowest neighbour, splits on ties, crosses flat ground, never goes uphill. Goal: reach every campfire (put it out).
 - Daily trail, shown to players as Beginner, Intermediate and Pro (internally `b`, `i`, `p`): Beginner (5×5, 1 stone, 2 fires, 4 tries, arrows shown), Intermediate (7×7 + rocks, 2 stones, 3 fires, 4 tries, no arrows), Pro (8×8 + rocks + holes, 3 stones, 4 fires, 3 tries, no arrows; 2 stones and 3 fires before 2026-12-15).
 - The guided intro ends with a second tiny map that shows water splitting on a tie.
-- Finishing a map (win or out of tries) opens the next. Leaderboard: most fires out, then fewest tries.
+- Finishing a map (every fire out, or all its tries used) opens the next. A lost map shows its answer and counts as not cleared, but the later levels still open (owner's call, Dec 14; client `mapOpen`/`trailState`, server `PREV` check). Leaderboard: most fires out, then fewest tries.
 - Share text: Wordle-style squares per try + solve time + 💡 if a hint was used.
 
 ## Menu and settings (v1.1, branch ui/menu-settings-polish)
@@ -22,6 +22,7 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 - From 2026-12-13: Map 1 is guess-resistant (`maxGuess 0.12`); Maps 2–3 are "deep" (long bare path, no stone beside Drip, a stone only the rerouted water reaches) and **anti-greedy** (`greedyWins` must fail: "block what you see" can't win).
 - Intermediate is anti-greedy for every day through **2028-12-31** (`AG_TO` in core.js), the end of `maps/`. An Intermediate map takes about 3 s to build now that Pro has its own faster rule.
 - **Pro from 2026-12-15 (`PRO_FROM`, `PRO` in core.js):** 3 stones, 4 fires, at most 2 answers, a real reroute, and anti-greedy on every day with no end date. Uses `riverSets` (only stone sets that touch the water), so a Pro map takes about 1 s to build. Pro is built through 2028-12: `node tools/build-maps.js 2026-12 2028-12 p` rebuilds only Pro and keeps the other levels from the files.
+- **Harder from 2027-01-01 (`HARD_FROM`, `HARD` in core.js):** Intermediate 4 fires, 3 stones, at most 2 answers (7×7); Pro 5 fires, 4 stones, exactly one answer (8×8). Both are deep and anti-greedy. Beginner is unchanged. Pro also starts mostly dry: with no stones the water reaches at most 2 of the 5 fires; a day that fails tries the next seed (`seed~1`, `~2`, …), so other days keep their maps. Rebuilt with `node tools/build-maps.js 2027-01 2028-12 ip` (about 6 min a month; run 4 ranges in parallel). Phones cache maps as `pz:v4:` (was v3) so no phone keeps an old 2027 map.
 - **To extend past 2028:** raise `AG_TO`, then run `node tools/build-maps.js 2029-01 2029-12` (about 2 min a month; run months in parallel), and commit `maps/` and `core.js`.
 - Phones load ready-made maps from `maps/YYYY-MM.json`; if that fails, `worker-gen.js` builds them off the main thread.
 
@@ -38,8 +39,16 @@ Live: https://runnel.ryqeun.workers.dev (Cloudflare Workers, auto-deploys on pus
 | 4 | 64 | 73 |
 | 5 | 70 | 78 |
 | 6 | stopped (usage limit) | stopped |
+| A (Dec 14, jsdom only) | 63 | 57 (UI/a11y 61) |
+| B (Dec 14, jsdom only) | 68 | 67 (UI/a11y 64) |
+| C (Dec 14, jsdom only) | 67 | 68 (UI/a11y 66) |
+| D (Dec 14, jsdom only) | 60 | 71 (UI/a11y 65) |
 
 Full history, verbatim tester prompts and all measurements: `docs/PROCESS.md`. Every element/setting/key/function: `docs/REFERENCE.md`.
+
+Rounds A and B ran with a jsdom harness (/home/claude/harness), because a real browser download was blocked in this sandbox; testers could not see pixels, animation or touch. Rounds C and D used fresh testers each time. Scores stalled in the mid 60s, so work stopped there.
+
+Still open from round D (not fixed): water path contrast on mid heights (under 3:1), focus not moved after the start screen, no "See the answer" button on the board after a loss, Yesterday building Pro on the main thread, the countdown wrapping to 23:59 with results open at midnight, a tap on Drip pours at once, the "water skips wet squares" rule isn't taught, and the CSS override layers / dead features. A tester also found Beginner's live arrows give the answer away.
 
 Goal is 95+. AI testers solve every map on the first try, which caps "fun and challenge" near 58. Real human testers would give a truer read on difficulty.
 
@@ -56,3 +65,23 @@ Goal is 95+. AI testers solve every map on the first try, which caps "fun and ch
 - Local server: `node devserver2.mjs` (static + API on node:sqlite), env `ROOT`, `PORT` (default 8767).
 - Playwright scripts: first visit/return (`g_first.py`), full trail (`g_trail.py`), tutorial (`g_tut.py`), layouts (`g_land.py`), sound-while-hidden (`g_hide.py`).
 - Tests: `node tests/api.test.mjs` (9 pass), `node tests/core.test.js` (30 pass, slow).
+
+## Dec 14 update (branch improve/high-80s)
+- A loss no longer blocks the day: the next level opens, the lost one shows ✗ and its answer, and the results open on the answer once every level is finished.
+- Tries are saved before the water animation; scores wait in an outbox and resend when back online; the solve clock pauses on the start screen, dialogs and hidden tabs; rank ties use fewest tries.
+- Saved data is checked on load (wrong kinds fall back, stones on Drip/fires dropped, each try recounted).
+- Stones can't be dragged onto Drip or a fire. Midnight waits until you finish a try. Stats never build maps.
+- Server: others' stones only sent once you've finished that map; bad JSON is a 400.
+- Look: drawn icons instead of emoji on results/start, stronger contrast (arrows, rings, water edge, dark outlines, height-3 numbers), focus vs selection distinct.
+- Still open, by points lost: maps too easy for strong solvers (needs map regeneration); results screen carries too many reward systems (drops, levels, badges, skins); dead code and Round-N CSS layers; no rate limit on player creation.
+
+## Dec 15 update (rounds E and F)
+- Harder Intermediate and Pro maps now start on 2026-12-17 (`HARD_FROM` in core.js; maps/2026-12.json rebuilt for i and p, days before the 17th unchanged). Map files run out at the end of 2028: rebuild before then.
+- Round F testers played in a real browser (remote cloud browser) on a public test copy of the branch (raw.githack.com, pinned to a commit; no leaderboard there). The browser is shared, so testers ran one at a time and later ones arrive as returning players.
+- Round E (jsdom only): player 68, engineer 65, UI 68. Round F (real browser): player 68, UI 67, engineer 70.
+- Still open, by impact:
+  1. Rate limits on POST /api/score and /api/name, and no anonymous account per score (a bot can fill the board). Needs a Workers rate-limit binding or a small D1 table.
+  2. Idempotent accounts: client-made id so a lost first reply doesn't create a second player; 401 on a bad token.
+  3. Versioned asset URLs in the service worker shell so a slow load never mixes versions.
+  4. A bigger win moment, a 3-card help, one icon set with a key, one word ("maps") everywhere, desktop layout with the status above the board.
+  5. Dead code: fog, bonus goals, challenge links, BLOCK, winNeed, unused core exports.

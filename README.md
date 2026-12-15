@@ -20,7 +20,7 @@ Play: https://runnel.ryqeun.workers.dev
 | Intermediate | 7×7 with rocks | 2 | 3 | 4 | no |
 | Pro | 8×8 with rocks and holes | 3 | 4 | 3 | no |
 
-Pro has 3 stones and 4 fires from 2026-12-15 (`PRO_FROM` in `core.js`); every Pro map has one or two answers and can't be won by just blocking the water you can see. Finishing a level (every fire out, or no tries left) opens the next. The leaderboard ranks most fires out first, then fewest tries.
+Pro has 3 stones and 4 fires from 2026-12-15 (`PRO_FROM` in `core.js`); every Pro map has one or two answers and can't be won by just blocking the water you can see. Finishing a level opens the next: put out every fire, or run out of tries. A lost level stays lost (it shows the answer and doesn't count as cleared), but you still get to play the rest of the day. From 2027-01-01 Intermediate has 4 fires and 3 stones, and Pro has 5 fires and 4 stones with one answer, and its water reaches at most 2 fires before you place a stone. The leaderboard ranks most fires out first, then fewest tries.
 
 ## How it's built
 
