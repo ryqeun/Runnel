@@ -14,9 +14,9 @@ const SCHEMA = [
   // one-time jobs already done
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY)',
   // one-time tickets that move a leaderboard player to another phone (a backup code carries one, never the secret key)
-  'CREATE TABLE IF NOT EXISTS transfers (code_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS transfers (code_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, next_hash TEXT)'
 ];
-const TRANSFER_MS = 24 * 3600e3, CODE_RE = /^[0-9a-f]{24}$/;
+const TRANSFER_MS = 24 * 3600e3, CODE_RE = /^[0-9a-f]{24}$/, NEXT_RE = /^[0-9a-f]{32}$/;
 // How much one connection or one player can send. A real player sends about a dozen scores a day,
 // so these only stop scripts; a shared connection (a school, a phone network) still has plenty of room.
 const LIMITS = {
@@ -38,7 +38,7 @@ const ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Ki
 export function aliasFor(uid) {
   let h = 2166136261;
   for (const c of String(uid)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
+  return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length] + ' ' + (10 + (h >>> 16) % 90);   // the number keeps nicknames apart
 }
 const bad = (msg, status = 400) => json({ ok: false, error: msg }, status);
 
@@ -313,32 +313,35 @@ async function postTransfer(env, request, body) {
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const code = randomHex(12);
-  await db.prepare('DELETE FROM transfers WHERE uid = ? OR exp < ?').bind(player.uid, Date.now()).run();
+  await db.prepare('DELETE FROM transfers WHERE uid = ? OR exp < ?').bind(player.uid, Date.now() - TRANSFER_MS).run();
   await db.prepare('INSERT INTO transfers (code_hash, uid, exp) VALUES (?, ?, ?)').bind(await sha(code), player.uid, Date.now() + TRANSFER_MS).run();
   return json({ ok: true, code, exp: Date.now() + TRANSFER_MS });
 }
-// Use a ticket once: the new phone gets a fresh key, so the old phone and any copy of the code stop working.
+// Use a ticket once. The new phone picks its next key itself (body.next), so a lost reply can be retried with the same key.
 async function postClaim(env, request, body) {
-  const db = env.DB, code = String(body.code || '');
-  if (!CODE_RE.test(code)) return bad('That code is not valid.');
+  const db = env.DB, code = String(body.code || ''), next = String(body.next || '');
+  if (!CODE_RE.test(code) || !NEXT_RE.test(next)) return bad('That code is not valid.');
   if (await limited(db, 'newAcct', await connKey(env, request))) return bad(SLOW, 429);
-  const row = await db.prepare('DELETE FROM transfers WHERE code_hash = ? RETURNING uid, exp').bind(await sha(code)).first();
-  if (!row || row.exp < Date.now()) return bad('That code was already used or has expired.', 410);
-  const token = randomHex(16);
-  await db.prepare('UPDATE players SET token_hash = ? WHERE uid = ?').bind(await sha(token), row.uid).run();
+  const ch = await sha(code), nh = await sha(next);
+  let row = await db.prepare('UPDATE transfers SET next_hash = ? WHERE code_hash = ? AND next_hash IS NULL AND exp >= ? RETURNING uid').bind(nh, ch, Date.now()).first();
+  if (row) await db.prepare('UPDATE players SET token_hash = ? WHERE uid = ?').bind(nh, row.uid).run();
+  else row = await db.prepare('SELECT uid FROM transfers WHERE code_hash = ? AND next_hash = ?').bind(ch, nh).first();   // the same phone retrying
+  if (!row) return bad('That code was already used or has expired.', 410);
   const p = await db.prepare('SELECT name FROM players WHERE uid = ?').bind(row.uid).first();
-  return json({ ok: true, uid: row.uid, token, name: p ? p.name : null });
+  return json({ ok: true, uid: row.uid, name: p ? p.name : null });
 }
 // Swap this phone's key for a new one (done once per phone, so keys inside old backup codes stop working).
 async function postRotate(env, request, body) {
   const db = env.DB, player = await auth(db, body.uid, body.token);
   if (!player) return json({ ok: true, fresh: true });   // not on the leaderboard yet: nothing to protect
+  if (player === 'wrong' && body.next && NEXT_RE.test(String(body.next)) && await auth(db, body.uid, body.next) && (await auth(db, body.uid, body.next)) !== 'wrong') return json({ ok: true, uid: body.uid });   // already swapped: the reply was lost
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
-  const token = randomHex(16);
-  await db.prepare('UPDATE players SET token_hash = ? WHERE uid = ?').bind(await sha(token), player.uid).run();
+  const next = String(body.next || '');
+  if (!NEXT_RE.test(next)) return bad('Bad key.');
+  await db.prepare('UPDATE players SET token_hash = ? WHERE uid = ?').bind(await sha(next), player.uid).run();   // the phone chose and saved this key before asking
   await db.prepare('DELETE FROM transfers WHERE uid = ?').bind(player.uid).run();
-  return json({ ok: true, uid: player.uid, token });
+  return json({ ok: true, uid: player.uid });
 }
 
 export async function onRequest(context) {

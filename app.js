@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 62;
+  var BUILD = 63;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -181,18 +181,31 @@
     var ts = trailState(key);
     if (ts.state !== 'playing' && !store.get('trailSeen:' + key, false)) setTimeout(function () { if (!splashOn && !document.querySelector('dialog[open]')) openDone(); }, 300);
   }
+  /* Maps for Practice and Rush are made ahead in a background thread, so starting the next one never freezes the game. */
+  var made = {}, genW = null;
+  function premake(id, seed, size, tier) {
+    if (made[id]) return;
+    try {
+      if (!genW) { genW = new Worker('worker-gen.js'); genW.onmessage = function (e) { if (e.data && e.data.t === 'pr' && e.data.P) made[e.data.id] = e.data.P; }; }
+      made[id] = null; genW.postMessage({ t: 'pr', id: id, seed: seed, size: size, tier: tier });
+    } catch (e) {}
+  }
+  function takeMap(id, seed, size, tier) { var m = made[id]; delete made[id]; return m || R.makePractice(seed, size, tier); }
+  function practiceStep(wins) { return wins < 2 ? [5, 0] : wins < 4 ? [7, 1] : wins < 7 ? [7, 2] : [8, 3]; }   // a ladder that climbs with wins, not skips
   function loadPractice(want) {
     pauseMapClock();
     if (rush) stopRush();
-    var n = store.get('practiceN', 0) + 1;
+    var n = store.get('practiceN', 0) + 1, wins = store.get('practiceWins', 0);
     store.set('practiceN', n);
-    var size = want || (n <= 2 ? 5 : 7), hard = n >= 6;   // a ladder: two small maps, then full size, then fewer ways to win
-    practice = { n: n, size: size, k: n };
-    P = R.makePractice(n, size, hard); missNote = 0;
+    var st = practiceStep(wins), size = want || st[0], tier = st[1];
+    practice = { n: n, size: size, k: wins + 1, tier: tier };
+    P = takeMap('pr:' + n + ':' + size + ':' + tier, n, size, tier); missNote = 0;
+    var nx = practiceStep(wins + 1); premake('pr:' + (n + 1) + ':' + nx[0] + ':' + nx[1], n + 1, nx[0], nx[1]);   // ready for after a win
     W = P.w;
     day = { pours: [], stones: [] };
     startBoard();
-    toast('Practice map ' + n + (hard ? ' \u00B7 hard' : size === 5 ? ' \u00B7 small' : '') + (n === 4 ? ' \u00B7 no arrows from now on' : '') + '. Nothing is scored.');
+    var tierName = ['small', 'full size', 'with rocks', 'big, rocks and holes'][tier];
+    toast('Practice \u00B7 ' + wins + (wins === 1 ? ' win' : ' wins') + ' \u00B7 ' + tierName + (wins === 3 ? ' \u00B7 no arrows from now on' : '') + '. Nothing is scored.');
   }
   function startBoard() {
     stoneHist = [];   // undo never reaches back into another map
@@ -280,7 +293,7 @@
     board.innerHTML = '';
     board.classList.remove('enter'); void board.offsetWidth; board.classList.add('enter');
     clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter'); }, 400);
-    board.style.gridTemplateColumns = 'repeat(' + W + ', 1fr)';
+    board.style.gridTemplateColumns = 'repeat(' + W + ', minmax(0, 1fr))'; board.style.gridTemplateRows = 'repeat(' + W + ', minmax(0, 1fr))';   // squares never grow with their contents
     setTimeout(sizeBoard, 0);
     cells = [];
     for (var i = 0; i < W * W; i++) {
@@ -336,7 +349,7 @@
     svg._args = [list, w, river, shown];
     var cw = list[0].offsetWidth, ch = list[0].offsetHeight;
     if (!cw) return;                                    // hidden for now: drawn when it gets a size
-    host.classList.add('svgriver'); if (host.style.getPropertyValue('--cs') !== cw + 'px') host.style.setProperty('--cs', cw + 'px');
+    host.classList.add('svgriver'); var oldCs = parseFloat(host.style.getPropertyValue('--cs')) || 0; if (Math.abs(oldCs - cw) > 0.5) host.style.setProperty('--cs', cw + 'px');
     var keys = {}, fresh = [], n = 0, size = host.clientWidth + 'x' + host.clientHeight;
     if (river) for (var j = 0; j < list.length && j < river.wet.length; j++) {
       if (!river.wet[j] || (shown && !shown[j])) continue;
@@ -352,7 +365,7 @@
     else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
     g[3].textContent = '';
     svg._keys = keys; svg._size = size; svg._live = river; svg._t = now;
-    host.style.setProperty('--cs', cw + 'px');            // the square size, for the river and the height numbers
+    if (Math.abs((parseFloat(host.style.getPropertyValue('--cs')) || 0) - cw) > 0.5) host.style.setProperty('--cs', cw + 'px');   // the square size, for the river and the numbers (with a dead-band, so it can't feed back)
     function pt(i) { var c = list[i]; return [c.offsetLeft + cw / 2, c.offsetTop + ch / 2]; }
     fresh.forEach(function (e) {
       var a = pt(e[0]), b = pt(e[1]), len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
@@ -386,11 +399,7 @@
     var parTxt = (day.pours.length > 1 && best < P.par ? '<small class="bestlbl">Best</small> ' : '') + parHtml(best);   // the count is your best try, so say so
     if (!anim && !holdPar && !(practice && practice.rush) && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
     if (practice) $('diffName').textContent = practice.rush ? 'Rush' : 'Practice';
-    else if (!holdPar) $('diffName').innerHTML = DIFF[diff].name + ' <span class="trail" aria-hidden="true">' + ORDER.map(function (d) {
-      var m = mapInfo(d), c = d === diff ? 'cur' : '';
-      c += m.perfect ? ' perf' : m.won && m.closed ? ' won' : m.closed ? ' lost' : !mapOpen(d) ? ' lock' : '';
-      return '<i class="' + c + '"></i>';
-    }).join('') + '</span>';
+    else if (!holdPar) $('diffName').textContent = DIFF[diff].name;   // one dot system on the row: the tries
     if (practice && practice.rush) $('poursBox').innerHTML = '<span class="combo' + (rush.combo > 1 ? ' on' : '') + '">' + (rush.combo > 1 ? 'combo x' + rush.combo : '') + '</span>';
     else if (practice) $('poursBox').innerHTML = '<span class="small">Unlimited</span>';
     if (practice) $('poursBox').title = practice.rush ? 'Rush' : 'Unlimited tries';
@@ -399,7 +408,7 @@
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';
       var tl = Math.max(0, maxPours() - usedN);
       var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + (tl === 1 ? ' try' : ' tries')) + '</small>';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
       $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
     renderFoot();
@@ -421,7 +430,7 @@
     document.querySelectorAll('[data-diff]').forEach(function (b) { b.setAttribute('aria-pressed', !practice && b.dataset.diff === diff); });
     $('diffBlurb').textContent = practice ? 'Practice: unlimited tries, nothing scored' : DIFF[diff].name + ': ' + blurb(diff);
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
-    $('pourDock').hidden = (isDone() && !(rush && rush.busy)) || perfect;   // in Rush the button stays put (disabled) between maps, so nothing flickers
+    $('pourDock').hidden = (isDone() && !(rush && rush.busy)) || perfect || !!(practice && !practice.rush && practice.won);   // in Rush the button stays put (disabled) between maps, so nothing flickers
     $('pourGo').disabled = !!(rush && rush.busy);
     $('pourGo').textContent = rush && rush.busy && !rush.endAtSet ? 'Get ready\u2026' : day.pours.length && !practice ? 'Pour again' : 'Pour';
     var newbie = Object.keys(store.get('hist', {})).length + Object.keys(store.get('hist:b', {})).length + Object.keys(store.get('hist:p', {})).length < 3;
@@ -609,23 +618,27 @@
     rushMap(); rush.busy = true; render();   // Pour shows "Get ready" until Go
     $('par').innerHTML = rushTop(90, 0);
     var n = 3, reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var go = function () { if (!rush) return; rush.busy = false; rush.endAtSet = true; rush.endAt = Date.now() + RUSH_MS; rush.timer = setInterval(rushTick, 100); render(); };
-    if (reduce) { go(); return; }
+    var me = rush;   // this run's countdown: a newer run cancels it
+    var go = function () { if (rush !== me) return; rush.busy = false; rush.endAtSet = true; rush.endAt = Date.now() + RUSH_MS; rush.timer = setInterval(rushTick, 100); render(); };
+    if (reduce) { countBeat('Go!', true); go(); return; }
     (function count() {
-      if (!rush) return;
+      if (rush !== me) return;
       countBeat(n ? String(n) : 'Go!', !n);
       if (settings.sound) tone(n ? 523 : 1047, 0, 0.18, 0.06);
       if (n-- > 0) setTimeout(count, 700); else setTimeout(go, 250);
     })();
   }
   function rushMap() {
-    var n = (Math.random() * 1e9) | 0, size = rush.maps < 3 ? 5 : 7;   // small maps to warm up, then full size
-    practice = { n: n, size: size, rush: true };
-    P = R.makePractice(n, size); W = P.w; missNote = 0;
+    var st = rushStep(rush.maps), n = rush.nextSeed || ((Math.random() * 1e9) | 0);
+    practice = { n: n, size: st[0], rush: true };
+    P = takeMap('ru:' + n + ':' + st[0] + ':' + st[1], n, st[0], st[1]); W = P.w; missNote = 0;
+    rush.nextSeed = (Math.random() * 1e9) | 0;
+    var nx = rushStep(rush.maps + 1); premake('ru:' + rush.nextSeed + ':' + nx[0] + ':' + nx[1], rush.nextSeed, nx[0], nx[1]);   // the next map is ready before you need it
     day = { pours: [], stones: [] };
     rush.busy = false;
     startBoard();
   }
+  function rushStep(m) { return m < 3 ? [5, 0] : m < 8 ? [7, 1] : m < 15 ? [7, 2] : [8, 3]; }   // Rush gets harder as the run goes on
   function rushTick() {
     if (!rush) return;
     if (document.hidden) { rush.endAt = Date.now() + rush.left; return; }   // pause while the app is in the background
@@ -642,11 +655,13 @@
     rush.combo = perfectRiver ? rush.combo + 1 : 0; rush.bestCombo = Math.max(rush.bestCombo, rush.combo);
     var add = perfectRiver && rush.bonus < 30 ? 2 : 0;   // a small time bonus, at most 30 s a run, so Rush stays a race
     rush.bonus += add;
-    var pts = r.count * 10 * (perfectRiver ? 2 : 1) + (rush.combo > 1 ? rush.combo * 5 : 0);
+    var pts = r.count * 10 * (perfectRiver ? 2 : 1) + (rush.combo > 1 ? rush.combo * 10 : 0);   // wins in a row pay off
     rush.score += pts;
     if (perfectRiver) rush.perfects++;
-    rush.endAt += add * 1000;
-    floatText('+' + pts + (add ? '  +' + add + 's' : ''), perfectRiver ? 'gold' : r.count ? 'blue' : '');
+    var empty = !r.stones.length;   // pouring with no stones isn't a free skip: it costs 3 seconds
+    rush.endAt += add * 1000 - (empty ? 3000 : 0);
+    floatText(empty ? '\u22123s' : pts ? '+' + pts + (add ? '  +' + add + 's' : '') : 'Miss', perfectRiver ? 'gold' : r.count ? 'blue' : 'miss');
+    if (rush.combo > 1) setTimeout(function () { floatText('Combo \u00D7' + rush.combo + '!', 'combo'); }, 260);
     rush.last = 'Last map: ' + r.count + ' of ' + P.par + ' fires' + (rush.combo > 1 ? ', combo x' + rush.combo : '') + '.';
     setTimeout(function () { if (rush) hint(perfectRiver ? 'Every fire out! Double points' + (rush.combo > 1 ? ', combo x' + rush.combo : '') + '.' : r.count + ' of ' + P.par + ' fires out. Next map!'); }, 0);
     if (perfectRiver) buzz([30, 40, 30]);
@@ -680,13 +695,13 @@
     var best = store.get('rushBest', 0), isBest = res.score > best;
     if (isBest) store.set('rushBest', res.score);
     store.set('rushRuns', store.get('rushRuns', 0) + 1);
-    countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
+    countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushMapsW').textContent = res.maps === 1 ? 'map' : 'maps'; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
     $('rushTitle').textContent = isBest && best ? 'New best!' : 'Time’s up!';
     $('rushLine').textContent = res.maps === 0 ? 'Place a stone, then Pour. Each fire you put out scores.' :
-      res.score >= 450 ? 'Incredible run! You\u2019re a fire chief.' : res.score >= 300 ? 'Great run! Drip is impressed.' : res.score >= 150 ? 'Nice run! Wins in a row build a combo.' : res.perfects ? 'Good start! Clear maps faster to fit more in and build a bigger combo.' : 'Good start! Putting out every fire doubles the points and adds time.';
+      res.score >= 1400 ? 'Incredible run! You\u2019re a fire chief.' : res.score >= 900 ? 'Great run! Drip is impressed.' : res.score >= 400 ? 'Nice run! Wins in a row build a combo.' : res.perfects ? 'Good start! Clear maps faster to fit more in and build a bigger combo.' : 'Good start! Putting out every fire doubles the points and adds time.';
     $('rushBestLine').textContent = isBest ? (best ? 'You beat your old best of ' + best + '.' : 'That’s your first score. Can you beat it?') : 'Your best: ' + best + '.';
     var hv = store.get('badges', {}), got = [];
-    [['rush100', res.score >= 250], ['rush200', res.score >= 450], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
+    [['rush100', res.score >= 600], ['rush200', res.score >= 1200], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
     store.set('badges', hv);
     loadDaily();
     openDlg('dlgRush');
@@ -865,10 +880,18 @@
       submitScore(r);
     }
     animate(r, function () {
+      nearMiss(r);
       if (practice && practice.rush) { rushScored(r); return; }
+      if (practice && r.count >= P.par && !practice.won) {   // a practice win counts toward the ladder and gets its moment
+        practice.won = true; var pw = store.get('practiceWins', 0) + 1; store.set('practiceWins', pw);
+        setTimeout(function () { winBanner(day.pours.length, 0); confetti(false); }, 250);
+        var up = practiceStep(pw)[1] > practiceStep(pw - 1)[1];
+        hint('Practice win ' + pw + '.' + (up ? ' Next maps step up: ' + ['', 'full size', 'rocks', 'big maps with holes'][practiceStep(pw)[1]] + '.' : pw === 3 ? ' No more arrows from here: read the heights.' : ''));
+        render(); buzz([40, 60, 40]); return;
+      }
       if (wonNow) setTimeout(function () {
         winBanner(day.pours.length, left);
-        confetti(true); var bd = $('board'); bd.classList.remove('celebrate'); void bd.offsetWidth; bd.classList.add('celebrate');
+        confetti(true);   // the board's glow already started when the water finished
       }, 250);
       if (r.count >= P.par) buzz([40, 60, 40]);
       if (!practice && isDone()) {
@@ -879,6 +902,16 @@
       else if (r.count >= P.par) hint(tipFor(r));
       else hint(r.count + ' of ' + P.par + ' fires out. ' + (!practice && left === 1 ? 'Last try! ' : '') + tipFor(r));   // tries left are on the dots
     });
+  }
+  /* A fire the water passed right by flares up, so a near miss reads as "so close" */
+  function nearMiss(r) {
+    var near = P.flowers.filter(function (f) {
+      if (r.wet[f]) return false;
+      var x = f % W, y = f / W | 0;
+      return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var nx = x + d[0], ny = y + d[1]; return nx >= 0 && ny >= 0 && nx < W && ny < W && r.wet[ny * W + nx]; });
+    });
+    near.forEach(function (f) { var c = cells[f]; if (!c) return; c.classList.remove('near'); void c.offsetWidth; c.classList.add('near'); setTimeout(function () { c.classList.remove('near'); }, 1300); });
+    if (near.length) buzz([15, 40, 15]);
   }
   /* A clear "you did it" moment on the board itself: big words, how many tries it took. */
   function winBanner(n, spare) {
@@ -1058,7 +1091,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var c = el && el.closest && el.closest('#board .cell');
     return c ? +c.dataset.i : -1;
   }
-  function arrowsHere() {   // arrows teach; Rush (from map 5) and Practice (from your 4th map) then make you read the heights
+  function arrowsHere() {   // arrows teach; Rush (from map 5) and Practice (after 3 wins) then make you read the heights
     if (!practice) return diff === 'b';
     if (practice.rush) return !rush || rush.maps < 4;
     return (practice.k || 1) <= 3;
@@ -1137,8 +1170,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var t = $('toast');                      // a popover: it shows above open sheets, not behind them
     liveHost(t);
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
-    t.textContent = '';
-    setTimeout(function () { t.textContent = msg; }, 30);   // set after it is shown, so screen readers announce it
+    t.textContent = msg;   // the text is there before it slides in, so its width never jumps
+    var sr = $('srLive'); if (!sr) { sr = document.createElement('div'); sr.id = 'srLive'; sr.className = 'sr'; sr.setAttribute('role', 'status'); document.body.appendChild(sr); }
+    sr.textContent = ''; setTimeout(function () { sr.textContent = msg; }, 30);   // screen readers hear it from a quiet live region
     requestAnimationFrame(function () { t.classList.add('on'); });
     clearTimeout(toastTimer); toastTimer = setTimeout(function () {
       t.classList.remove('on');
@@ -1171,6 +1205,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var top = open[0];
     if (top.id === 'dlgMenu' && top.dataset.panel && top.dataset.panel !== 'home') { menuPanel('home'); backArm(); return; }
     closeDlg(top);
+    if (top.dataset.back === 'menu') { top.dataset.back = ''; menuPanel('home'); openDlg('dlgMenu'); backArm(); return; }   // Back from a page opened in the menu returns to the menu
     if (open.length > 1) backArm();
   });
   document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () {
@@ -1391,7 +1426,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var MENU_TITLES = { home: 'Menu', stats: 'Your stats', more: 'More to play', settings: 'Settings' };
   function menuPanel(name) {
     var d = $('dlgMenu');
-    d.querySelectorAll('.mpanel').forEach(function (p) { p.hidden = p.dataset.panel !== name; });
+    d.querySelectorAll('.mpanel').forEach(function (p) { var on = p.dataset.panel === name, was = !p.hidden; p.hidden = !on; if (on && !was) { p.classList.remove('pin'); void p.offsetWidth; p.classList.add('pin', name === 'home' ? 'back' : 'fwd'); p.classList.toggle('back', name === 'home'); } });   // panels slide in the way you're going
     $('menuTitle').textContent = MENU_TITLES[name];
     $('menuBack').hidden = name === 'home';
     d.dataset.panel = name;
@@ -1785,12 +1820,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
       store.set('lastBackup', exportCode());               // recovery copy of what was here before
-      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && k !== 'runnel:v1:dev' && k !== 'runnel:v1:lastBackup') localStorage.removeItem(k); });
+      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && !NOT_IN_CODE[k]) localStorage.removeItem(k); });   // this phone's account and unsent scores stay unless a name moves here
       keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
       closeDlg($('dlgIO')); diff = store.get('diff', 'i'); loadSettings(); applyTheme(); applyCosmetics();
       applySettings(); loadDaily();
-      if (ticket) api('claim', { code: ticket }).then(function (j) {   // the name moves here; the old phone and any copy of the code stop working
-        if (j && j.ok && j.uid && j.token) { store.set('acct', { uid: j.uid, token: j.token, name: j.name || null }); store.set('keyRotated', 1); renderName(); toast('Progress restored. You are ' + (j.name || 'back on the leaderboard') + ' on this phone now.'); }
+      var next = hex(16);
+      if (ticket) api('claim', { code: ticket, next: next }).then(function (j) {   // the name moves here; the old phone and any copy of the code stop working
+        if (j && j.ok && j.uid) { store.set('acct', { uid: j.uid, token: next, name: j.name || null }); store.set('keyRotated', 1); renderName(); toast('Progress restored. You are ' + (j.name || 'back on the leaderboard') + ' on this phone now.'); }
         else toast('Progress restored. That code\u2019s name link was used or expired, so you get a new nickname here.');
       }, function () { toast('Progress restored. Go online and restore again to bring your leaderboard name.'); });
       else toast('Progress restored.');
@@ -1861,8 +1897,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var a = acct();
     if (!a || !a.uid || !a.token || store.get('keyRotated', 0) || flushing) return;
     rotating = true;   // scores wait, so none is sent with the old key mid-swap
-    api('rotate', { uid: a.uid, token: a.token }).then(function (j) {
-      if (j && j.ok && j.token && j.uid === a.uid) store.set('acct', { uid: a.uid, token: j.token, name: a.name || null });
+    var next = a.pending || hex(16);
+    a.pending = next; store.set('acct', a);   // saved before asking, so a lost reply can't strand this phone
+    api('rotate', { uid: a.uid, token: a.token, next: next }).then(function (j) {
+      if (j && j.ok && !j.fresh) store.set('acct', { uid: a.uid, token: next, name: a.name || null });
+      else if (j && j.ok) { delete a.pending; store.set('acct', a); }
       if (j && j.ok) store.set('keyRotated', 1);
       rotating = false; flushScores();
     }, function () { rotating = false; });
@@ -1876,7 +1915,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones, t: x.t }).then(function (j) {
       flushing = false;
       if (j && j.ok && j.uid && j.token) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
-      if (j && j.status === 401) { myAcct(true); flushScores(); return; }   // this phone's key was lost on the server: start a new leaderboard player
+      if (j && j.status === 401) {
+        var a1 = acct();
+        if (a1 && a1.pending && a1.pending !== a1.token) { store.set('acct', { uid: a1.uid, token: a1.pending, name: a1.name || null }); flushScores(); return; }   // a key swap whose reply was lost
+        myAcct(true); toast('Your leaderboard name moved to another phone. This phone has a new nickname now.'); flushScores(); return;
+      }
       if (j && j.status === 429) { retryFlush(); return; }   // too busy: keep the score and send it later
       if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []), sx = JSON.stringify(x), at = -1; for (var q = 0; q < b.length; q++) if (JSON.stringify(b[q]) === sx) { at = q; break; } if (at >= 0) b.splice(at, 1); store.set('outbox', b); flushScores(); }   // remove the score this request sent (another tab may have sent it already)   // sent, or refused for good (a 4xx)
       else retryFlush();   // a server hiccup: keep the score and try again later
@@ -1916,7 +1959,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
         (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'Nobody yet. Be the first!';
       $('boardList').innerHTML = j.top.map(function (r, n) {
-        return '<li><button class="lbrow' + (r.me ? ' me' : '') + '" data-row="' + n + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
+        var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
+        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
       }).join('');
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
@@ -1944,7 +1988,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var a = acct(); if (!a || !a.uid) return 'a nickname';
     var h = 2166136261, u = String(a.uid);
     for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0;
-    return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length];
+    return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length] + ' ' + (10 + (h >>> 16) % 90);
   }
   function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
     if ($('meName')) { $('meName').textContent = nm || 'No name yet'; $('meInit').textContent = nm ? nm.trim().charAt(0).toUpperCase() : '?'; $('meNameBtn').textContent = a && a.name ? 'Change name' : 'Choose a name'; }
@@ -2056,12 +2100,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     { id: 'all3', name: 'Triple tide', d: 'Finish all three levels on the same day' }
   ];
   /* Badges: a few that mean something, in four shelves, each with a Lucide icon (ISC licence, vendor/LUCIDE-LICENSE.txt) */
-  var BADGE_ICON = {"river": "<path d=\"M12 2c1 3 2.5 3.5 3.5 4.5A5 5 0 0 1 17 10a5 5 0 1 1-10 0c0-.3 0-.6.1-.9a2 2 0 1 0 3.3-2C8 4.5 11 2 12 2\" /> <path d=\"m5 22 14-4\" /> <path d=\"m5 18 14 4\" />", "firsttry": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "all3": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />", "prodelta": "<path d=\"m4.557 12.585 3.161 3.1a1 1 0 0 0 1.475-.082l1.835-2.248a1 1 0 0 1 1.49-.068l1.407 1.438a1 1 0 0 0 1.347.076l3.821-3.114\" /> <path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.06.135-6 17A1 1 0 0 0 3.001 21h18a1 1 0 0 0 .941-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\" />", "nohint": "<path d=\"M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2\" /> <path d=\"M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2\" /> <path d=\"M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8\" /> <path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\" />", "delta3": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />", "streak3": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />", "streak7": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"m9 15 2 2 4-4\" />", "days10": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "days30": "<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\" /> <path d=\"M11 12 5.12 2.2\" /> <path d=\"m13 12 5.88-9.8\" /> <path d=\"M8 7h8\" /> <circle cx=\"12\" cy=\"17\" r=\"5\" /> <path d=\"M12 18v-2h-.5\" />", "rush100": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "rush200": "<path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\" />", "combo5": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />", "named": "<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "top10": "<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" /> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" /> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" /> <path d=\"M4 22h16\" /> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" /> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />", "champion": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\" /> <path d=\"M5 21h14\" />", "friend": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "spreader": "<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />"};
-  var SHELVES = [["Fires", [{"id": "river", "name": "Firefighter", "d": "Put out every fire on a map"}, {"id": "firsttry", "name": "Bullseye", "d": "Every fire out on your very first try"}, {"id": "nohint", "name": "On my own", "d": "Clear Beginner without a hint"}, {"id": "all3", "name": "Clean sweep", "d": "Finish all three levels in one day"}, {"id": "prodelta", "name": "Summit", "d": "Put out every fire on Pro"}, {"id": "delta3", "name": "Fire chief", "d": "Every fire out on 3 maps \u00b7 unlocks the gold stone"}]], ["Habit", [{"id": "streak3", "name": "Warming up", "d": "Play 3 days in a row"}, {"id": "streak7", "name": "Week of water", "d": "Play 7 days in a row"}, {"id": "days10", "name": "Regular", "d": "Play on 10 different days"}, {"id": "days30", "name": "Devoted", "d": "Play on 30 different days"}]], ["Rush", [{"id": "rush100", "name": "Rush hour", "d": "Score 250+ in one Rush"}, {"id": "rush200", "name": "White water", "d": "Score 450+ in one Rush"}, {"id": "combo5", "name": "On a roll", "d": "Every fire out on 5 Rush maps in a row"}]], ["Friends", [{"id": "named", "name": "Name on the map", "d": "Pick a leaderboard name"}, {"id": "top10", "name": "Top ten", "d": "Finish in the top 10 of a daily board"}, {"id": "champion", "name": "Champion", "d": "Be #1 on a daily board (3+ players)"}, {"id": "friend", "name": "Rival", "d": "Beat a friend\u2019s challenge"}, {"id": "spreader", "name": "Messenger", "d": "Share on 3 different days \u00b7 unlocks Sunset water"}]]];
+  var BADGE_ICON = {"river": "<path d=\"M12 2c1 3 2.5 3.5 3.5 4.5A5 5 0 0 1 17 10a5 5 0 1 1-10 0c0-.3 0-.6.1-.9a2 2 0 1 0 3.3-2C8 4.5 11 2 12 2\" /> <path d=\"m5 22 14-4\" /> <path d=\"m5 18 14 4\" />", "firsttry": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "prodelta": "<path d=\"m4.557 12.585 3.161 3.1a1 1 0 0 0 1.475-.082l1.835-2.248a1 1 0 0 1 1.49-.068l1.407 1.438a1 1 0 0 0 1.347.076l3.821-3.114\" /> <path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.06.135-6 17A1 1 0 0 0 3.001 21h18a1 1 0 0 0 .941-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\" />", "streak3": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />", "streak7": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"m9 15 2 2 4-4\" />", "days10": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "days30": "<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\" /> <path d=\"M11 12 5.12 2.2\" /> <path d=\"m13 12 5.88-9.8\" /> <path d=\"M8 7h8\" /> <circle cx=\"12\" cy=\"17\" r=\"5\" /> <path d=\"M12 18v-2h-.5\" />", "rush100": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "rush200": "<path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\" />", "combo5": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />", "named": "<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "top10": "<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" /> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" /> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" /> <path d=\"M4 22h16\" /> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" /> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />", "champion": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\" /> <path d=\"M5 21h14\" />", "friend": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "spreader": "<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />", "win7": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />"};
+  var SHELVES = [["Fires", [{"id": "river", "name": "Firefighter", "d": "Put out every fire on a map"}, {"id": "firsttry", "name": "Bullseye", "d": "Every fire out on your very first try"}, {"id": "prodelta", "name": "Summit", "d": "Put out every fire on Pro"}, {"id": "win7", "name": "Seven wins", "d": "Put out every fire on 7 daily maps"}]], ["Habit", [{"id": "streak3", "name": "Warming up", "d": "Play 3 days in a row"}, {"id": "streak7", "name": "Week of water", "d": "Play 7 days in a row"}, {"id": "days10", "name": "Regular", "d": "Play on 10 different days"}, {"id": "days30", "name": "Devoted", "d": "Play on 30 different days"}]], ["Rush", [{"id": "rush100", "name": "Rush hour", "d": "Score 600+ in one Rush"}, {"id": "rush200", "name": "White water", "d": "Score 1,200+ in one Rush"}, {"id": "combo5", "name": "On a roll", "d": "Every fire out on 5 Rush maps in a row"}]], ["Friends", [{"id": "named", "name": "Name on the map", "d": "Pick a leaderboard name"}, {"id": "top10", "name": "Top ten", "d": "Finish in the top 10 of a daily board"}, {"id": "champion", "name": "Champion", "d": "Be #1 on a daily board (3+ players)"}, {"id": "friend", "name": "Rival", "d": "Beat a friend\u2019s challenge"}, {"id": "spreader", "name": "Messenger", "d": "Share on 3 different days \u00b7 unlocks Sunset water"}]]];
   function badgeProgress(id) {   // how close you are, for badges that count something
     var L = lifeStats(), rb = store.get('rushBest', 0), wins = 0;
     ['b', 'i', 'p'].forEach(function (d) { var h = store.get(hk(d), {}); Object.keys(h).forEach(function (k) { if (h[k].b >= h[k].p) wins++; }); });
-    var m = { streak3: [L.best, 3], streak7: [L.best, 7], days10: [L.total, 10], days30: [L.total, 30], rush100: [rb, 250], rush200: [rb, 450], delta3: [wins, 3], spreader: [store.get('sharedDays', 0), 3] }[id];
+    var m = { streak3: [L.best, 3], streak7: [L.best, 7], days10: [L.total, 10], days30: [L.total, 30], rush100: [rb, 600], rush200: [rb, 1200], win7: [wins, 7], spreader: [store.get('sharedDays', 0), 3] }[id];
     return m ? [Math.min(m[0], m[1]), m[1]] : null;
   }
   function openBadges() {
@@ -2077,7 +2121,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('badgeShelves').innerHTML = html;
     $('badgeCount').textContent = got + ' of ' + total;
     $('badgeInfo').innerHTML = '<span class="small">Tap a badge to see how to earn it.</span>';
-    closeDlg($('dlgMenu')); openDlg('dlgBadges');
+    $('dlgBadges').dataset.back = $('dlgMenu').open ? 'menu' : ''; closeDlg($('dlgMenu')); openDlg('dlgBadges');
   }
   function badgeDetail(id) {
     var b = null; SHELVES.forEach(function (sh) { sh[1].forEach(function (x) { if (x.id === id) b = x; }); }); if (!b) return;
@@ -2374,7 +2418,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
      target: the square to tap (the spring means Pour), -1 = a message with a Next/Continue button. */
   var LEARN_STEPS = [
     { map: LEARN, target: 0, say: 'This is Drip, a water drop. Press Pour (or press Drip) to let the water roll.' },
-    { map: LEARN, target: 1, say: 'Follow the arrows: the water went right, away from the fire at the bottom. Press the glowing square to put a stone there.' },
+    { map: LEARN, target: 1, say: 'The water turned right, away from the fire at the bottom. Press the glowing square to put a stone there.' },
     { map: LEARN, target: 0, say: 'The stone blocks that way. Press Pour again.' },
     { map: LEARN, target: -1, say: 'Both fires are out! One more thing to know.' },
     { map: LEARN_SPLIT, target: 1, mark: 4, say: 'Water splits too. The square with two arrows has an equally low square on each side, so the water goes both ways. Press Pour.' },
@@ -2448,7 +2492,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function learnExit() { if (store.get('learned', 0)) closeDlg($('dlgLearn')); else document.querySelector('#learnEnd [data-learn="b"]').click(); }   // a returning player goes back to the map they were on
   $('lwSkip').addEventListener('click', learnExit);
   $('learnBack').addEventListener('click', function () { closeDlg($('dlgLearn')); });
-  $('dlgLearn').addEventListener('close', function () { clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length || store.get('hist:b', null) || store.get('hist:p', null)) store.set('learned', 1); });
+  $('lwTry').addEventListener('click', function () { store.set('seenHelp', true); });
+  $('dlgLearn').addEventListener('close', function () { store.set('seenHelp', true); clearInterval(miniTimer); if (Object.keys(store.get('hist', {})).length || store.get('hist:b', null) || store.get('hist:p', null)) store.set('learned', 1); });
   $('cardBack').addEventListener('click', function () { if (cardN) { cardN--; showCard(); } });
   $('cardNext').addEventListener('click', function () { if (cardN < CARDS.length - 1) { cardN++; showCard(); } else learnExit(); });
 
@@ -2529,7 +2574,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (navigator.share) navigator.share({ text: t }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied! Paste it to a friend.'); }, function () {});
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
-  $('menuBoard').addEventListener('click', function () { openBoard(diff); });
+  $('menuBoard').addEventListener('click', function () { $('dlgBoard').dataset.back = 'menu'; openBoard('t'); });   // opens on the day total, like the results card
   $('doneLbBtn').addEventListener('click', function () { openBoard('t'); });
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = +b.dataset.bday; loadBoard(); }); });
@@ -2715,6 +2760,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       $('spStatus').textContent = (ts.state === 'cleared' ? 'You cleared today\u2019s levels!' : 'Today\u2019s levels are done.') + ' New ones come at midnight.';
       $('spPlay').textContent = 'See today\u2019s results';
     }
+    var rb = store.get('rushBest', 0);   // a finished day still has something to play
+    $('spRush').hidden = ts.state === 'playing';
+    $('spRush').textContent = rb ? 'Play Rush \u00B7 beat ' + rb : 'Try Rush: 90 seconds';
     // keep-the-streak line, like the apps people come back to
     var Ls = lifeStats(), yk = dayStep(k, -1), playedToday = !!Ls.set[k];
     var run = playedToday ? Ls.streak : (Ls.set[yk] ? Ls.streak : 0);
@@ -2728,9 +2776,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) usingKeys = true; }, true);
   document.addEventListener('pointerdown', function () { usingKeys = false; }, true);
   function hideSplash(then) {
-    var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing');
+    var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing'); cascade();   // the squares arrive while the start screen fades, once
     var mn = document.querySelector('main.app'); if (mn) mn.inert = false;
-    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); cascade(); if (then) then(); if (!document.querySelector('dialog[open]') && usingKeys) { var f = document.querySelector('#board .cell[tabindex="0"]') || $('pourGo'); try { f.focus({ preventScroll: true }); } catch (e) {} } }, 260);   // keyboard and screen reader users land on the map
+    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); if (then) then(); if (!document.querySelector('dialog[open]') && usingKeys) { var f = document.querySelector('#board .cell[tabindex="0"]') || $('pourGo'); try { f.focus({ preventScroll: true }); } catch (e) {} } }, 260);   // keyboard and screen reader users land on the map
   }
   /* The map's squares arrive in a quick wave */
   function cascade() {
@@ -2742,7 +2790,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     buzz(15);
     hideSplash(function () { if (trailState(todayKey()).state !== 'playing') openDone(); });
   });
-  $('spHow').addEventListener('click', function () { hideSplash(openLearn); });
+  $('spHow').addEventListener('click', function () { hideSplash(function () { openDlg('dlgHelp'); }); });
+  $('spRush').addEventListener('click', function () { hideSplash(startRush); });
   (function greet() {
     var today = todayKey();
     if (practice || store.get('greetDay', '') === today) return;
@@ -2772,7 +2821,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   unlockDev();
   if (cameFromFriend && store.get('seenHelp', false)) toast('A friend challenged you. Beat their score!');
-  if (!store.get('seenHelp', false)) { openLearn(); if ($('dlgLearn').open) store.set('seenHelp', true); }
+  if (!store.get('seenHelp', false)) openLearn();   // marked as seen once the player plays or skips it, not just when it appears
   else if (!cameFromFriend) showSplash();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     navigator.serviceWorker.register('sw.js').catch(function () {});

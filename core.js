@@ -291,9 +291,13 @@
     return p;
   }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
-  function makePractice(seed, n, hard) {   // hard: Pro-style fires and fewer ways to win, for later practice maps
+  /* Practice and Rush maps by tier: 0 small, 1 full size, 2 with rocks, 3 big with rocks and holes. */
+  function makePractice(seed, n, tier) {
+    tier = tier === true ? 2 : tier || 0;
     if (n === 5) return makeGarden('practice5:' + seed, 5, GARDEN.b, 8, 15, 0.8);
-    return hard ? makeGarden('practice7p:' + seed, 7, GARDEN.p, PAR_MIN, PAR_MAX, STONELESS_MAX) : makeGarden('practice7:' + seed, 7, GARDEN.i, PAR_MIN, PAR_MAX, STONELESS_MAX);
+    if (tier >= 3) return makeGarden('practice8:' + seed, 8, seed % 2 ? GARDEN.p : GARDEN.i, 22, 40, 0.6, 3, 2);
+    if (tier >= 2) return makeGarden('practice7r:' + seed, 7, GARDEN.i, 16, 32, 0.7, 2, 0);
+    return makeGarden('practice7:' + seed, 7, GARDEN.i, PAR_MIN, PAR_MAX, STONELESS_MAX);
   }
 
   /*
@@ -573,7 +577,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { BUILD: 62, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { BUILD: 63, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };

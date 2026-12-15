@@ -570,7 +570,7 @@ header .icon { display: inline-grid; place-items: center; padding: 0; width: 42p
 /* Mouse and trackpad: show what can be clicked */
 @media (hover: hover) and (pointer: fine) {
   .board .cell:not(:disabled):not(.rock):hover { outline: 3px solid var(--gold); outline-offset: -3px; }
-  .icon:hover, .cta:hover, .chip:hover, .dbtn:hover, .levelchip:hover, .close:hover { filter: brightness(1.06); transform: translateY(-1px); }
+  .icon:hover, .cta:hover, .chip:hover, .dbtn:hover, .levelchip:hover, .close:hover { filter: brightness(1.06); }   /* no lift: a moving button can flicker under a resting pointer */
   .tstone:hover { transform: scale(1.06); }
 }
 dialog:focus, dialog:focus-visible { outline: none; }
@@ -1180,10 +1180,10 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .cell.stone.lifted .s { display: block !important; opacity: 1; transform: none; inset: 22%;
   background: radial-gradient(ellipse at 50% 55%, rgba(42, 22, 14, .32) 0 55%, rgba(42, 22, 14, 0) 72%) !important; }
 .cell.ghost .s { opacity: .55; filter: drop-shadow(0 0 3px var(--gold)); }
-.cell.settle .s { animation: land .38s cubic-bezier(.2, .8, .3, 1); transform-origin: 50% 85%; }
-@keyframes land { 0% { transform: translateY(-42%) scale(1.12); filter: drop-shadow(0 14px 6px rgba(40, 20, 10, .18)); }
-  55% { transform: translateY(0) scale(1.06, .9); filter: drop-shadow(0 2px 1px rgba(40, 20, 10, .35)); }
-  78% { transform: translateY(-3%) scale(.98, 1.03); } 100% { transform: none; } }
+.cell.settle .s { animation: land .32s linear; transform-origin: 50% 85%; }
+@keyframes land { 0% { transform: translateY(-46%) scale(1.1); animation-timing-function: cubic-bezier(.55, 0, 1, .45); filter: drop-shadow(0 14px 6px rgba(40, 20, 10, .16)); }
+  52% { transform: translateY(0) scale(1.08, .88); animation-timing-function: cubic-bezier(0, .55, .45, 1); filter: drop-shadow(0 2px 1px rgba(40, 20, 10, .35)); }
+  72% { transform: translateY(-4%) scale(.97, 1.04); animation-timing-function: ease-in-out; } 100% { transform: none; } }
 .cell .s.liftoff { display: block !important; position: absolute; z-index: 9; pointer-events: none; animation: liftoff .34s cubic-bezier(.3, 0, .6, 1) forwards; }
 @keyframes liftoff { 0% { transform: none; opacity: 1; } 35% { transform: translateY(-14%) scale(1.1); opacity: 1; filter: drop-shadow(0 12px 6px rgba(40, 20, 10, .2)); } 100% { transform: translateY(-55%) scale(1.15); opacity: 0; } }
 
@@ -1287,7 +1287,7 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 .winban.out { opacity: 1 !important; }
 @keyframes wbin { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 100% { opacity: 1; transform: none; } }
 @keyframes wbout { to { opacity: 0; transform: translateY(-16px) scale(.94); } }
-.board.celebrate { animation: glow .9s ease-out 1 !important; }
+.board.celebrate { animation: glow .9s ease-out 1; }
 :root[data-theme="dark"] .winban .wb-card { background: #2A1A16; border-color: #C9AFA3; box-shadow: 0 6px 0 #120a08, 0 18px 40px rgba(0,0,0,.5); }
 :root[data-theme="dark"] .winban b { color: #FFD9A8 !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban .wb-card { background: #2A1A16; border-color: #C9AFA3; box-shadow: 0 6px 0 #120a08, 0 18px 40px rgba(0,0,0,.5); } :root:not([data-theme="light"]) .winban b { color: #FFD9A8 !important; } }
@@ -1310,16 +1310,17 @@ body.dlgopen .toast[popover].on { transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { .cell.bloom .flw .fx-smoke { animation: none; opacity: .85; } }
 
 /* ===== Dec 15d: motion and polish from the round 1 review ===== */
-/* Sheets ease in (existing keyframes) and now also ease out: the browser keeps them drawn for the exit, JS sees them closed at once */
-dialog { transition: opacity .18s ease-in, transform .2s cubic-bezier(.4, 0, 1, 1), overlay .2s allow-discrete, display .2s allow-discrete; }
-dialog:not([open]) { opacity: 0; transform: translateY(28px); }
-dialog::backdrop { transition: background-color .2s, overlay .2s allow-discrete, display .2s allow-discrete; }
+/* Sheets move both ways with transitions: @starting-style gives the entrance, removing [open] runs the exit
+   (the browser keeps the sheet drawn for its exit; scripts see it closed at once). No keyframe animation, which would block the exit. */
+dialog[open], dialog { animation: none !important; }
+dialog { opacity: 1; transform: none; will-change: transform, opacity;
+  transition: opacity .2s ease-out, transform .26s cubic-bezier(.2, .9, .3, 1), overlay .26s allow-discrete, display .26s allow-discrete; }
+dialog:not([open]) { opacity: 0; transform: translateY(32px); transition-duration: .16s, .18s, .18s, .18s; transition-timing-function: ease-in, cubic-bezier(.4, 0, 1, 1); }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(36px); } }
+dialog::backdrop { background-color: rgba(30, 15, 12, .45); transition: background-color .22s, overlay .22s allow-discrete, display .22s allow-discrete; }
 dialog:not([open])::backdrop { background-color: rgba(30, 15, 12, 0); }
-dialog[open] { animation: sheetin .28s cubic-bezier(.2, .9, .3, 1) both; }
-@keyframes sheetin { from { opacity: 0; transform: translateY(36px); } }
-dialog[open]::backdrop { animation: dimin .25s ease-out both; }
-@keyframes dimin { from { background-color: rgba(30, 15, 12, 0); } }
-@media (prefers-reduced-motion: reduce) { dialog, dialog::backdrop { transition: none; } dialog[open], dialog[open]::backdrop { animation: none; } }
+@starting-style { dialog[open]::backdrop { background-color: rgba(30, 15, 12, 0); } }
+@media (prefers-reduced-motion: reduce) { dialog, dialog::backdrop { transition: none !important; } }
 
 /* One focus ring everywhere, keyboard only */
 .board .cell:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
@@ -1366,3 +1367,41 @@ dialog[open]::backdrop { animation: dimin .25s ease-out both; }
 .board .cell .n { z-index: 9; }
 .board .cell.flower .n, .board .cell.sink .n, .board .cell.spring .n { text-shadow: 0 0 2px #FFF4E6, 0 0 4px #FFF4E6, 0 0 6px #FFF4E6; }
 .board .cell.flower.darkh .n, .board .cell.sink .n, .board .cell.spring.darkh .n { text-shadow: 0 0 2px #0B2A4A, 0 0 4px #0B2A4A; }
+.floaty.miss { color: #E9DDD5 !important; animation: missshake .5s ease-out both !important; }
+.floaty.combo { font-size: 22px !important; color: #FFD166 !important; top: 34% !important; }
+@keyframes missshake { 0% { transform: translate(-50%, 0); opacity: 0; } 15% { opacity: 1; } 25% { transform: translate(calc(-50% - 6px), 0); } 45% { transform: translate(calc(-50% + 6px), 0); } 65% { transform: translate(calc(-50% - 3px), 0); } 100% { transform: translate(-50%, -10px); opacity: 0; } }
+.rcount { background: rgba(30, 15, 12, .82) !important; }   /* the first map stays hidden until Go */
+#dlgBadges .binfo { position: sticky; bottom: -1px; z-index: 2; margin-top: 14px; box-shadow: 0 -10px 18px var(--sheet, #FFF9F0); }
+
+/* Menu pages slide the way you go: forward from the right, back from the left */
+.mpanel.pin { animation: pfwd .2s cubic-bezier(.2, .8, .3, 1) both; }
+.mpanel.pin.back { animation-name: pback; }
+@keyframes pfwd { from { opacity: 0; transform: translateX(14px); } }
+@keyframes pback { from { opacity: 0; transform: translateX(-14px); } }
+@media (prefers-reduced-motion: reduce) { .mpanel.pin { animation: none; } }
+.board.celebrate { animation: glow .9s ease-out 1; }
+@media (prefers-reduced-motion: reduce) { .board.celebrate { animation: none !important; } }
+
+/* Round 2 visual fixes */
+.dotlbl { font-size: 14px !important; font-weight: 600; }
+body.rush #par, #par .rtop { font-size: 22px; }
+#par .rtop .clk { width: 20px; height: 20px; }
+#dlgDiff .diffopt[data-mode] { display: grid; grid-template-columns: 40px 1fr; column-gap: 12px; align-items: center; text-align: left; }
+#dlgDiff .diffopt[data-mode] .mico { grid-row: span 2; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--tray); color: var(--title); }
+#dlgDiff .diffopt[data-mode] .mico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#dlgDiff .diffopt[data-mode] b::before { content: none; }
+.lbrow .lbname { font-weight: 600; }
+.lbrow.top1 .lbn, .lbrow.top2 .lbn, .lbrow.top3 .lbn { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; color: #3A1A12; font-weight: 700; }
+.lbrow.top1 .lbn { background: #F5C451; } .lbrow.top2 .lbn { background: #D5D0CB; } .lbrow.top3 .lbn { background: #E2A272; }
+.verdict.win { color: var(--ink) !important; }
+.result .rmain { align-items: baseline; }
+.sp-trail .lock i { opacity: 1 !important; color: var(--muted); }
+.sp-trail span.lock { border-style: dashed; }
+/* Dark mode: the terrain dims so the board doesn't glare */
+:root[data-theme="dark"] .board .cell:not(.wet):not(.stone) { filter: brightness(.84) saturate(.9); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .cell:not(.wet):not(.stone) { filter: brightness(.84) saturate(.9); } }
+/* Near miss: the fire flares twice */
+.cell.near .flw .fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flare .55s ease-in-out 2; }
+@keyframes flare { 0%, 100% { transform: none; } 40% { transform: scale(1.22, 1.32); filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .cell.near .flw .fx-flame { animation: none; } }
+.board .cell { min-width: 0; min-height: 0; }
