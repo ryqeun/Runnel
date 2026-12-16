@@ -2897,3 +2897,6 @@ dialog:not([open]) { will-change: auto; }
 .cell.sink.wet .sk::after { content: ""; position: absolute; left: 22%; right: 22%; top: 38%; bottom: 22%; border-radius: 50%; border: 2px solid rgba(140, 200, 255, .9); opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: no-preference) { .cell.sink.wet .sk::after { animation: sinkRing 1.2s ease-in infinite; } }
 @keyframes sinkRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(.2); } }
+/* Toasts glide down and fade in on one soft curve, and leave the same way */
+#toast[popover], body.dlgopen #toast[popover] { transform: translate(-50%, -14px) scale(.97); opacity: 0; transition: transform .45s var(--soft-out), opacity .28s ease-out !important; }
+#toast[popover].on, body.dlgopen #toast[popover].on { transform: translate(-50%, 0) scale(1) !important; opacity: 1; }

@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 85;
+  var BUILD = 86;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('firstrun') ? 2300 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -252,7 +252,7 @@
       day = readDay(key, 'w'); dayOf = { k: key, d: 'w' }; hintCells = [];
       startBoard();
       var m = mapInfo('w', key);
-      if (!m.tries) toast('Weekly challenge \u00B7 one big map until Sunday ' + weekEnds(key) + ' \u00B7 3 tries.');
+      if (!m.tries && onceThisVisit('weekly')) toast('Weekly challenge \u00B7 one big map until Sunday ' + weekEnds(key) + ' \u00B7 3 tries.');
     });
   }
   /* Maps for Practice and Rush are made ahead in a background thread, so starting the next one never freezes the game. */
@@ -279,8 +279,7 @@
     day = { pours: [], stones: [] };
     startBoard();
     var tierName = ['small', 'full size', 'with rocks', 'big, rocks and holes', 'Pro-style, 3 stones'][tier];
-    if (!quiet && store.get('practiceTold', -1) !== tier) store.set('practiceTold', tier);
-    else quiet = true;   // said when you first come in, and again only when the maps step up
+    if (quiet || !onceThisVisit('practice' + tier)) quiet = true;   // said when you first come in, and again only when the maps step up
     if (!quiet) toast('Practice \u00B7 ' + wins + (wins === 1 ? ' win' : ' wins') + ' \u00B7 ' + tierName + (wins === 3 ? ' \u00B7 no arrows from now on' : '') + '. Nothing is scored.');
   }
   /* Past days: replay any earlier daily map. Runs like Practice (nothing scored, nothing saved to the day),
@@ -309,7 +308,7 @@
       P = puzzleFor(k, d); missNote = 0; W = P.w;
       day = { pours: [], stones: [] };
       startBoard();
-      if (!store.get('pastTold', false)) { store.set('pastTold', true); toast('Replay any day you missed. Unlimited tries, and it won\u2019t touch your score or streak.'); }   // said once, not every time
+      if (onceThisVisit('past')) { toast('Replay any day you missed. Unlimited tries, and it won\u2019t touch your score or streak.'); }   // said once, not every time
     });
   }
   function startBoard() {
@@ -1552,6 +1551,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (busy) { if (toastQ.length < 3) toastQ.push(msg); return; }
     showToast(msg);
   }
+  /* Notes about a mode (Weekly, Practice, Past days) show once each time the game is opened, not on every visit to it. */
+  function onceThisVisit(k) { try { if (sessionStorage.getItem('runnel:told:' + k)) return false; sessionStorage.setItem('runnel:told:' + k, '1'); } catch (e) {} return true; }
   function showToast(msg) {
     toastAt = Date.now();
     var t = $('toast');                      // a popover: it shows above open sheets, not behind them
@@ -1560,7 +1561,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     t.textContent = msg;   // the text is there before it slides in, so its width never jumps
     var sr = $('srLive'); if (!sr) { sr = document.createElement('div'); sr.id = 'srLive'; sr.className = 'sr'; sr.setAttribute('role', 'status'); document.body.appendChild(sr); }
     sr.textContent = ''; setTimeout(function () { sr.textContent = msg; }, 30);   // screen readers hear it from a quiet live region
-    requestAnimationFrame(function () { t.classList.add('on'); });
+    if (!t.classList.contains('on')) { void t.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('on'); }); }); }   // the hidden state is drawn once first, so it always slides in instead of jumping
     clearTimeout(toastTimer); toastTimer = setTimeout(function () {
       t.classList.remove('on');
       setTimeout(function () { if (t.hidePopover && !t.classList.contains('on')) try { t.hidePopover(); } catch (e) {} if (toastQ.length) showToast(toastQ.shift()); }, 300);
