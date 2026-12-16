@@ -1079,8 +1079,8 @@
   loadSettings();
   function applyTheme() {
     var t = settings.theme, root = document.documentElement;
-    if (t === 'auto') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', t);
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');   // Auto resolves to the phone's mode, so every dark-mode style applies on a dark phone too
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); m.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#1E0F0C' : '#FFF4E6')); });
   }
   function setTheme(v, from) {
