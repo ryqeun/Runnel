@@ -1876,7 +1876,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (name === 'more') { var rb = store.get('rushBest', 0); $('rushNote').textContent = rb ? '90 seconds, one pour per map. Your best: ' + rb : '90 seconds, one pour per map'; }
     if (name === 'settings') { applySettings(); renderName(); showForget(); }
     if (name !== 'home') { try { $('menuTitle').focus({ preventScroll: true }); } catch (e) {} }
-    else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f && usingKeys) try { f.focus({ preventScroll: true }); } catch (e) {} }   // only keyboard users need their place back; on touch it left a ring on the row
+    else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f && document.documentElement.classList.contains('kbd')) try { f.focus({ preventScroll: true }); } catch (e) {} }   // only keyboard users need their place back; on touch it left a ring on the row
   }
   var menuFrom = '';
   function openMenu() { renderName();
@@ -3703,8 +3703,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   refreshSplash = showSplash;
   var usingKeys = false;   // focus only moves for keyboard players, so touch never shows a stray focus box
-  document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) usingKeys = true; }, true);
-  document.addEventListener('pointerdown', function () { usingKeys = false; }, true);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) { usingKeys = true; document.documentElement.classList.add('kbd'); } }, true);
+  document.addEventListener('pointerdown', function () { usingKeys = false; document.documentElement.classList.remove('kbd'); }, true);
   function hideSplash(then) {
     var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing'); cascade(); arrive();   // the squares arrive while the start screen fades, once
     var mn = document.querySelector('main.app'); if (mn) mn.inert = false;
