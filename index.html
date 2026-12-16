@@ -28,7 +28,7 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="67">
+<meta name="runnel-build" content="68">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -47,8 +47,8 @@
 </div>
 <main class="app">
   <header>
-    <img class="logo logo-l" src="icons/logo-light.png" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png" alt="" width="34" height="34">
-    <h1 class="mark">RUNNEL</h1>
+    <button class="brandbtn" id="btnAbout" aria-label="About Runnel, terms and our socials"><img class="logo logo-l" src="icons/logo-light.png" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png" alt="" width="34" height="34">
+    <h1 class="mark">RUNNEL</h1></button>
     <span class="num" id="num"></span>
     <button class="icon" id="btnHelp" aria-label="How to play: watch or try the tutorial again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.9 6.6a4.2 4.2 0 0 1 8.3.9c0 2.7-4.2 3-4.2 5.7" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="17.3" r="1.95" fill="currentColor"/></svg></button>
     <button class="icon" id="btnMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
@@ -111,12 +111,15 @@
 <dialog id="dlgHelp">
   <button class="close" data-close aria-label="Close"></button>
   <h2>How to play</h2>
-  <p class="lead"><b>Put stones in the water's way so it reaches every fire.</b></p>
-  <div class="demo"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><b>1. Water rolls downhill.</b> It starts at Drip and rolls to the lowest dry square next to it, as long as that square is no higher than where the water is. If every square around it is higher, it stops there. Stones can't go on Drip or on a fire. It can cross flat ground, but never goes uphill or back over its path. Numbers are heights: 1 is low, 9 is high. Beginner shows arrows.</p></div>
-  <div class="demo"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><b>2. A stone turns it.</b> Put a stone on a square (choose it again to lift it), then press <b>Pour</b>. The tray under the map shows how many stones you have.</p></div>
-  <div class="demo"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><b>3. Ties split it.</b> If two squares are equally low, the water goes both ways. Water never flows back onto a square that is already wet, so one stream can push another aside.</p></div>
-  <p class="small" id="helpDaily"><b>Each day:</b> 3 levels: Beginner, Intermediate and Pro. 4 tries each (3 on Pro). Win a level or use up its tries to open the next one.</p>
-  <p class="small"><b>Rocks</b> are grey blocks you can't move. <b>Holes</b> (Pro) swallow the water.</p>
+  <div class="goal"><span class="goal-ic" aria-hidden="true">🔥</span><span><b>Goal</b>Get the water to every fire.</span></div>
+  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>From Drip to the lowest square next to it. Flat is fine, uphill never.</p></div>
+  <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>A stone turns it</b>Drop stones in its way, then press Pour.</p></div>
+  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Ties split it</b>Two equal squares? It goes both ways.</p></div>
+  <div class="tips">
+    <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can't pass. No stones on them.</span></div>
+    <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>Pro only. Water falls in and stops.</span></div>
+    <div class="tip"><span class="tip-ic t-day" aria-hidden="true">3</span><span id="helpDaily"><b>Every day</b>3 levels. 4 tries each, 3 on Pro.</span></div>
+  </div>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
   <button class="cta alt" id="helpLearn">Watch the intro again</button>
@@ -278,7 +281,7 @@
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">
       <div class="srow"><span class="srow-t">Leaderboard name<small id="nameNote">Others see a nickname until you choose one</small></span><button class="sbtn" id="btnName" aria-describedby="nameNote">Choose</button></div>
-      <div class="srow"><span class="srow-t">Move to another phone<small>Your progress lives on this phone only</small></span><span class="sbtns"><button class="sbtn" id="menuExport">Back up</button><button class="sbtn" id="menuRestore">Restore</button></span></div>
+      <div class="srow"><span class="srow-t">Move to another phone<small>Saved on this phone</small></span><span class="sbtns"><button class="sbtn" id="menuExport">Back up</button><button class="sbtn" id="menuRestore">Restore</button></span></div>
     </div>
     <p class="mfoot">Runnel by Spry</p>
   </section>
@@ -305,7 +308,7 @@
 <dialog id="dlgBoard">
   <button class="close" data-close aria-label="Close"></button>
   <h2>Leaderboard</h2>
-  <div class="mecard"><img class="me-av" id="meAv" alt="" width="44" height="44"><span id="meInit" hidden></span><span class="me-t">You appear as<b id="meName">…</b></span><button class="cta mini-cta" id="meNameBtn">Change name</button></div>
+  <div class="mecard"><img class="me-av" id="meAv" alt="" width="44" height="44"><span id="meInit" hidden></span><span class="me-t"><b id="meName">…</b><small id="mePid"></small></span><button class="cta mini-cta" id="meNameBtn">Edit</button></div>
   <div class="fmts lv" role="group" aria-label="Level">
     <button class="dbtn" data-bd="t">Day total</button><button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
   </div>
@@ -314,6 +317,31 @@
   <ol class="board-list" id="boardList"></ol>
   <div class="replay" id="boardReplay"></div>
   <p class="small" id="boardHow"></p>
+</dialog>
+
+<dialog id="dlgAbout">
+  <button class="close" data-close aria-label="Close"></button>
+  <h2>About</h2>
+  <div class="ab-hero">
+    <img class="ab-logo logo-l" src="icons/logo-light.png" alt="" width="84" height="84"><img class="ab-logo logo-d" src="icons/logo-dark.png" alt="" width="84" height="84">
+    <b class="ab-name">Runnel</b>
+    <span class="ab-by">A daily water puzzle by Spry</span>
+  </div>
+  <p class="fieldlbl">Follow us</p>
+  <div class="ab-social" id="abSocial">
+    <a class="soc soc-ig" data-soc="instagram" href="#" aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg><span>Instagram</span></a>
+    <a class="soc soc-yt" data-soc="youtube" href="#" aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg><span>YouTube</span></a>
+    <a class="soc soc-tt" data-soc="tiktok" href="#" aria-label="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg><span>TikTok</span></a>
+    <a class="soc soc-x" data-soc="x" href="#" aria-label="X"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span>X</span></a>
+    <a class="soc soc-mail" data-soc="email" href="#" aria-label="Email us"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zm2.2-.3 6.8 5.3 6.8-5.3z"/></svg><span>Email</span></a>
+  </div>
+  <p class="fieldlbl">The small print</p>
+  <div class="ab-docs">
+    <details class="doc"><summary><i class="doc-ic">📜</i><span>Terms of use<small>The rules of the game</small></span></summary><div class="doc-body" id="docTerms"></div></details>
+    <details class="doc"><summary><i class="doc-ic">🔒</i><span>Privacy<small>What we keep, and what we never do</small></span></summary><div class="doc-body" id="docPrivacy"></div></details>
+    <details class="doc"><summary><i class="doc-ic">💛</i><span>Credits<small>Free art and code we use</small></span></summary><div class="doc-body" id="docCredits"></div></details>
+  </div>
+  <p class="small muted ab-ver" id="abVer"></p>
 </dialog>
 
 <dialog id="dlgName">
@@ -326,6 +354,7 @@
     <button class="dice" id="nameDice" type="button" aria-label="Pick a random nickname"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.6" fill="currentColor"/></svg></button></div>
   <p class="small warn" id="nameErr"></p>
   <button class="cta" id="nameSave">Save</button>
+  <div class="pidrow"><span>Player ID</span><b id="pidText">…</b><button class="pidcopy" id="pidCopy" type="button">Copy</button></div>
   <button class="linkbtn" id="nameAnon" hidden>Use a nickname instead</button>
   <p class="small muted">This is how you appear on leaderboards. No email or password: your account lives on this phone.</p>
 </dialog>

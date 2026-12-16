@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 67;
+  var BUILD = 68;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -42,6 +42,39 @@
     p: { name: 'Pro', lvl: 'Pro', pours: 3, preview: 'none', arrows: false, hints: 1, mult: 3, extra: ', rocks and holes' }
   };
   /* What a level holds today, read from today's map (Pro got 3 stones and 4 fires from R.PRO_FROM). */
+  /* A level at a glance: little chips instead of a sentence */
+  var CHIP = {
+    stone: '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="15.5" rx="7" ry="2" fill="rgba(42,22,14,.25)"/><path d="M3.5 9.5C4.5 5 9 3 13 4s4.5 5 3.5 8-5 4.5-8.5 3.5S2.8 12 3.5 9.5z" fill="#958880" stroke="#4A3A33" stroke-width="1.6"/><ellipse cx="8" cy="7" rx="2.6" ry="1.3" fill="#fff" opacity=".4"/></svg>',
+    rock: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16l1.3-7 3.8-4.4 5.2-1 3.8 3 1.4 5.4-1.4 4z" fill="#697076" stroke="#272A2D" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.8 9l3.8-4.4 5.2-1-2.2 5z" fill="#A7AEB4"/></svg>',
+    hole: '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="11" rx="8" ry="6.5" fill="#6E4D31"/><ellipse cx="10" cy="11.5" rx="6" ry="4.6" fill="#05090D"/></svg>',
+    tries: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c-2 3.4-5 5.6-5 9a5 5 0 0 0 10 0c0-3.4-3-5.6-5-9z" fill="#2F86E0" stroke="#0B3A70" stroke-width="1.5"/></svg>',
+    arrow: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  };
+  function levelChips(d) {
+    var sv = key ? savedMap(d, key) : null, pro = d === 'p' && key && key >= R.PRO_FROM;
+    var cf = key && key >= R.CURVE_FROM ? R.CURVE[d] : pro ? R.PRO : R.GARDEN[d];
+    var f = sv && sv.fl ? sv.fl.length : cf.flowers, st = sv && sv.k ? sv.k : cf.stones;
+    var c = function (ico, txt, lbl, cls) { return '<span class="lvc' + (cls ? ' ' + cls : '') + '" title="' + lbl + '">' + ico + (txt !== '' ? '<b>' + txt + '</b>' : '') + '</span>'; };
+    return '<span class="lvchips" role="img" aria-label="' + DIFF[d].name + ': ' + blurb(d) + '"><span class="lvc lvn">' + DIFF[d].name + '</span>' +
+      c(FIRE_ICON, f, f + ' fires', 'c-fire') + c(CHIP.stone, '×' + st, st + ' stones') +
+      (d !== 'b' ? c(CHIP.rock, '', 'rocks') : c(CHIP.arrow, '', 'arrows help', 'c-arrow')) + (d === 'p' ? c(CHIP.hole, '', 'holes') : '') +
+      c(CHIP.tries, DIFF[d].pours, DIFF[d].pours + ' tries') + '</span>';
+  }
+  /* A heads-up card for something new on the map: slides in under the header, goes by itself */
+  function headsUp(kind, title, text) {
+    var el = $('headsup');
+    if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
+    el.innerHTML = '<span class="hu-ic hu-' + kind + '">' + (CHIP[kind] || '') + '</span><span class="hu-t"><b>' + title + '</b>' + text + '</span>';
+    el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 4600);
+  }
+  /* A short public ID per player, for checking who is who (made from the private id, can't be turned back into it) */
+  function pidOf(uid) {
+    var A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', h1 = 2166136261, h2 = 5381, u = 'pid|' + String(uid || ''), out = '';
+    for (var i = 0; i < u.length; i++) { h1 = Math.imul(h1 ^ u.charCodeAt(i), 16777619) >>> 0; h2 = (Math.imul(h2, 33) + u.charCodeAt(i)) >>> 0; }
+    for (var k = 0; k < 4; k++) { out += A[h1 & 31]; h1 >>>= 5; } for (k = 0; k < 4; k++) { out += A[h2 & 31]; h2 >>>= 5; }
+    return out.slice(0, 4) + '-' + out.slice(4);
+  }
   function blurb(d) {
     var sv = key ? savedMap(d, key) : null, pro = d === 'p' && key && key >= R.PRO_FROM;
     var cf = key && key >= R.CURVE_FROM ? R.CURVE[d] : pro ? R.PRO : R.GARDEN[d];
@@ -121,7 +154,7 @@
     if (!isDone()) { day.closed = true; save(); }
     if (!day.reward) awardDay();
     if (!practice && !devOffset && todayKey() !== key) { clearPops(); closeDlg($('dlgDone')); ensureMaps(todayKey(), function () { loadDaily(); }); toast('It\u2019s a new day, so here are today\u2019s maps.'); return; }   // midnight passed mid-map: go to the new day, not a level of the old one
-    if (nx) { clearPops(); setDiff(nx, true); hint(DIFF[nx].name + ': ' + blurb(nx) + '.'); }
+    if (nx) { clearPops(); setDiff(nx, true); var hn = $('hint'); hn.innerHTML = levelChips(nx); hn.classList.remove('fadein'); void hn.offsetWidth; hn.classList.add('fadein'); }
     else afterPops(openDone);
   }
   function winNeed(par) { return par; }                 // win = water every fire
@@ -210,9 +243,13 @@
   function startBoard() {
     stoneHist = [];   // undo never reaches back into another map
     startMapClock();
+    if (!practice && P.heights.feat && P.heights.feat.rock && P.heights.feat.rock.length && !store.get('seenRocks', false) && !(P.heights.feat.sink && P.heights.feat.sink.length && !store.get('seenHoles', false))) {
+      store.set('seenRocks', true);
+      setTimeout(function () { headsUp('rock', 'New: rocks', 'Water can\u2019t pass them, and stones can\u2019t go on them.'); }, 700);
+    }
     if (!practice && P.heights.feat && P.heights.feat.sink && P.heights.feat.sink.length && !store.get('seenHoles', false)) {
       store.set('seenHoles', true);
-      setTimeout(function () { toast('New: holes. Water that reaches a hole falls in and stops there.'); }, 700);   // taught the first time a map has them
+      setTimeout(function () { headsUp('hole', 'New: holes', 'Water that reaches one falls in and stops.'); }, 700);   // taught the first time a map has them
     }
     if (!practice && P.heights.feat) store.set('seenRocks:' + diff, store.get('seenRocks:' + diff, 0) + (store.get('seenRocksDay:' + diff, '') === key ? 0 : 1)), store.set('seenRocksDay:' + diff, key);
     stopAnim();
@@ -1260,7 +1297,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   /* ---------- dialogs ---------- */
   function openDlg(id) {
-    var d = $(id), fresh = !d.open;
+    var d = $(id);
+    if (d.classList.contains('closing')) { clearTimeout(d._ct); d.classList.remove('closing'); }   // reopened while sliding away: keep it
+    var fresh = !d.open;
     if (fresh) { d.dataset.openedAt = Date.now(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } backArm(); }
     if (fresh) {                                   // re-rendering an open dialog keeps your place
       d.scrollTop = 0;
@@ -1271,13 +1310,21 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var tp = $('topop');
     if (tp.hidePopover && popBusy) try { if (tp.matches(':popover-open')) { tp.hidePopover(); tp.showPopover(); } } catch (e) {}
   }
-  function closeDlg(d) { try { d.close(); } catch (e) { d.removeAttribute('open'); } }
+  /* Sheets slide away while still on top, then close. (Letting the browser animate the close dropped the sheet out of
+     its layer for a frame, so it flashed at the bottom of the page with a broken layout: the "glitch" on every close.) */
+  function closeDlg(d) {
+    if (!d || !d.open || d.classList.contains('closing')) return;
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var shut = function () { d.classList.remove('closing'); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
+    if (reduce) { shut(); return; }
+    d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230);
+  }
   /* The phone's Back button closes the open sheet instead of leaving the game: one history step stands for "a sheet is open". */
   var backSkip = false;
   function backArm() { try { if (!(history.state && history.state.rd)) history.pushState({ rd: 1 }, ''); } catch (e) {} }
   window.addEventListener('popstate', function () {
     if (backSkip) { backSkip = false; return; }
-    var open = Array.prototype.slice.call(document.querySelectorAll('dialog[open]'));
+    var open = Array.prototype.slice.call(document.querySelectorAll('dialog[open]:not(.closing)'));
     if (!open.length) return;
     open.sort(function (a, b) { return (+b.dataset.openedAt || 0) - (+a.dataset.openedAt || 0); });
     var top = open[0];
@@ -1323,7 +1370,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
     $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'first try on every level' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total');
-    $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! New maps at midnight.') :
+    $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'First try on every map. Perfect!' : 'Every fire is out! New maps at midnight.') :
       ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' + tapWord() + ' a level to see its answer below. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
@@ -1540,7 +1587,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   var demoTimer = 0;
   function openHelp() {
     var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
-    $('helpDaily').innerHTML = '<b>Each day:</b> 3 levels. Beginner has ' + n1 + (n1 === 1 ? ' stone' : ' stones') + ', Intermediate ' + sc('i') + ', Pro ' + sc('p') + '.' + (key && key < R.PRO_FROM ? ' ' + proSoon() + '.' : '') + ' You get 4 tries on each (3 on Pro). Win a level or use up its tries to open the next one.';
+    $('helpDaily').innerHTML = '<b>Every day</b>3 levels. ' + n1 + ', ' + sc('i') + ' and ' + sc('p') + ' stones. 4 tries each, 3 on Pro.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -2061,7 +2108,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>Nobody here yet</b><span>Finish this level and you\u2019re first on the board.</span></li>';
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
-        if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. ' + tapWord() + ' a level above to watch their tries.'; return; }
+        if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + (rr2.pid ? ' (ID ' + rr2.pid + ')' : '') + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. ' + tapWord() + ' a level above to watch their tries.'; return; }
         if (!finished) { $('boardHow').textContent = 'Finish this map first, so nothing gets spoiled.'; return; }
         var r = j.top[+b.dataset.row];
         if (!Array.isArray(r.stones)) { $('boardHow').textContent = 'Their stones show once you finish this map.'; return; }   // the server keeps answers hidden until then
@@ -2075,7 +2122,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
   function lbScore(r) {
-    return '<b class="lbs">' + r.count + ' <small>' + (r.count === 1 ? 'fire' : 'fires') + (r.tries ? ' \u00B7 ' + r.tries + (r.tries === 1 ? ' try' : ' tries') : '') + '</small></b>';
+    return '<b class="lbs"><em class="fnum">' + r.count + '</em> <small>' + (r.count === 1 ? 'fire' : 'fires') + (r.tries ? ' \u00B7 ' + r.tries + (r.tries === 1 ? ' try' : ' tries') : '') + '</small></b>';
   }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   /* Same nickname the server gives a player with no name (functions/api aliasFor). */
@@ -2106,7 +2153,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length] + ' ' + (10 + (h >>> 16) % 90);
   }
   function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
-    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; if ($('meAv').getAttribute('src') !== avSrc(myAv())) $('meAv').src = avSrc(myAv()); $('meNameBtn').textContent = 'Edit profile'; }
+    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; if ($('meAv').getAttribute('src') !== avSrc(myAv())) $('meAv').src = avSrc(myAv()); $('meNameBtn').textContent = 'Edit'; $('mePid').textContent = a && a.uid ? 'ID ' + pidOf(a.uid) : ''; }
     $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name, again) {
     var a = myAcct(), btn = $('nameSave');
@@ -2697,7 +2744,49 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = +b.dataset.bday; loadBoard(); }); });
   $('meNameBtn').addEventListener('click', function () { $('btnName').click(); });
-  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); openDlg('dlgName'); });
+  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); $('pidText').textContent = a && a.uid ? pidOf(a.uid) : 'after your first score'; openDlg('dlgName'); });
+  /* About: socials (filled in once the accounts exist) and the small print */
+  var SOCIAL = { instagram: '', youtube: '', tiktok: '', x: '', email: '' };   // e.g. instagram: 'https://instagram.com/playrunnel', email: 'hello@example.com'
+  var DOCS = {
+    docTerms: [
+      ['Free to play', 'Runnel is free. No ads, no purchases, no sign-up.'],
+      ['Play fair', 'No bots, scripts or tricks to change scores. Scores are checked on our server and can be removed.'],
+      ['Your name', 'Pick a name that is kind and not your full real name. No hate, insults, ads or other people’s names. We can change or remove any name.'],
+      ['Young players', 'Everyone can play. If you’re under 13, use a nickname (the dice makes one) and ask a parent before sharing anything.'],
+      ['Our game', 'The maps, art and code are Spry’s, apart from the free pieces in Credits. Share your results as much as you like.'],
+      ['No promises', 'We work hard to keep Runnel running, but it comes as it is. We can’t be responsible for lost progress or the game being down.'],
+      ['Changes', 'If these terms change, the date below changes too. Playing after that means you accept them.']
+    ],
+    docPrivacy: [
+      ['What we keep', 'A random player id, your name and picture if you pick them, and your daily scores, stones and tries for the leaderboards.'],
+      ['What we never collect', 'No email, phone number, password, location, contacts or ad id. No trackers or advertising cookies.'],
+      ['On your phone', 'Your progress, settings and a secret key stay in this browser. Clearing site data removes them.'],
+      ['Spam protection', 'To stop spam, a scrambled form of your connection address is counted for a few minutes, then deleted.'],
+      ['Where it lives', 'Our servers run on Cloudflare. We never sell or share your data.'],
+      ['Your choices', 'Change or remove your name any time in your profile. To delete your scores, email us once our address is listed above.']
+    ],
+    docCredits: [
+      ['Profile pictures', 'Open Peeps by Pablo Stanley (CC0), made with DiceBear (MIT).'],
+      ['Sounds', 'ZzFX by Frank Force (MIT).'],
+      ['Confetti', 'canvas-confetti by Kiril Vatev (ISC).'],
+      ['iPhone haptics', 'Technique from ios-haptics by Tijn (MIT).'],
+      ['Icons', 'Lucide (ISC) and Simple Icons brand marks (CC0).'],
+      ['Font', 'Fredoka (SIL Open Font License).']
+    ]
+  };
+  function openAbout() {
+    Object.keys(DOCS).forEach(function (id) { var el = $(id); if (el && !el.childNodes.length) el.innerHTML = DOCS[id].map(function (r) { return '<p><b>' + r[0] + '</b>' + r[1] + '</p>'; }).join('') + (id !== 'docCredits' ? '<p class="doc-date">Updated 16 December 2026</p>' : ''); });
+    $('abVer').textContent = 'Version ' + BUILD + ' · Made by Spry';
+    document.querySelectorAll('#abSocial [data-soc]').forEach(function (a) {
+      var v = SOCIAL[a.dataset.soc]; a.classList.toggle('soon', !v);
+      a.href = v ? (a.dataset.soc === 'email' ? 'mailto:' + v : v) : '#'; if (v && a.dataset.soc !== 'email') { a.target = '_blank'; a.rel = 'noopener'; }
+    });
+    openDlg('dlgAbout');
+  }
+  $('btnAbout').addEventListener('click', openAbout);
+  $('abSocial').addEventListener('click', function (e) { var a = e.target.closest('[data-soc]'); if (a && a.classList.contains('soon')) { e.preventDefault(); a.classList.remove('nudge'); void a.offsetWidth; a.classList.add('nudge'); toast('Coming soon. We’re setting this up.'); } });
+  document.querySelectorAll('#dlgAbout details').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) document.querySelectorAll('#dlgAbout details').forEach(function (o) { if (o !== d) o.open = false; }); }); });
+  $('pidCopy').addEventListener('click', function () { var t = $('pidText').textContent; try { navigator.clipboard.writeText(t).then(function () { toast('Player ID copied.'); }, function () {}); } catch (e) {} });
   $('avPick').addEventListener('click', function (e) { var b = e.target.closest('[data-av]'); if (!b) return; pickAv = +b.dataset.av; this.querySelectorAll('[data-av]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); buzz(8); });
   $('nameDice').addEventListener('click', function () { var i = $('nameInput'); i.value = randomNick(); $('nameErr').textContent = ''; this.classList.remove('roll'); void this.offsetWidth; this.classList.add('roll'); i.classList.remove('flash'); void i.offsetWidth; i.classList.add('flash'); buzz(10); });
   $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters, or press the dice for a nickname.'; return; } saveName(v); });
@@ -2782,6 +2871,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   });
   document.querySelectorAll('dialog').forEach(function (d) {
     d.addEventListener('click', function (e) { if (e.target === d) closeDlg(d); });
+    d.addEventListener('cancel', function (e) { if (e.defaultPrevented) return; e.preventDefault(); closeDlg(d); });   // Esc slides it away too
   });
   var refreshSplash = function () {};   // set once the start screen exists
   function checkNewDay() {

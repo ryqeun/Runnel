@@ -170,6 +170,12 @@ Still open (from testers): split app.js and dedupe CSS layers; shared radius/typ
 - **Start screen:** opaque from the first frame (the game no longer shows through while it fades in), terrain-line background, staggered arrival, the three levels joined by a dashed trail.
 - Tray stones are drawn a little lower so they sit level with Undo/Reset (owner saw them "sitting high"; not reproduced exactly).
 
+## Dec 16 midday: no more sheet flash, About page, player IDs (build 68)
+- **The flash on every sheet open/close:** the browser's own close transition (overlay/display allow-discrete) dropped the sheet out of the top layer for a frame, so it rendered at the bottom of the page with a broken layout. Now `closeDlg` adds `.closing` (keyframe slide-out while still open) and calls `close()` after 230 ms; Esc goes through the same path (`cancel` handler); `openDlg` cancels a pending close. All dialog transitions are off; motion is keyframes only (`dlgIn`/`dlgOut`, `bdIn`/`bdOut`). Always close sheets with `closeDlg`, never `d.close()`.
+- **Player ID:** `pidOf(uid)` (app.js and the API, identical) gives a short public ID like `41RH-J2V0`, shown in the profile (with Copy), under your name on the leaderboard, and when you tap a Day-total row. Board rows carry `pid`. It can't be turned back into the private uid.
+- **About (tap the logo or RUNNEL):** socials (Instagram, YouTube, TikTok, X, email; fill `SOCIAL` in app.js, empty ones say "Coming soon"), Terms of use, Privacy, Credits as expandable cards (`DOCS` in app.js, dated 16 December 2026). Not legal advice: have someone check them before the game grows.
+- **Text:** level description is now chips (fires in red, stones, rocks/arrows, holes, tries); new rocks/holes get a heads-up card (`headsUp`) instead of a toast; How to play is a goal card, 3 numbered steps and tip cards; short labels never wrap (names ellipsis, "You appear as" removed); leaderboard fire counts are red. Buttons, chips and the board got depth (bevel, press-in).
+
 ## Next up (Dec 16)
 1. ~~Deeper daily puzzles~~ done (above). Have 3–5 real people play Dec 17+ Pro: AI testers can't judge difficulty. If Pro proves too hard, lower `GEN.p.want` or drop `together` for Pro and rebuild from the next unplayed day.
 2. **A share picture of the whole day**, covering all three levels (`drawPostcard`).

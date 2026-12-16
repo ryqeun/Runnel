@@ -1730,3 +1730,113 @@ dialog:not([open])::backdrop { background-color: rgba(26, 12, 9, 0) !important; 
 .mlist { border: 0 !important; box-shadow: none !important; background: var(--track) !important; border-radius: 18px !important; }
 .mlist .mrow + .mrow { border-top: 1px solid var(--hair) !important; }
 .mrow { transition: background .15s; } .mrow:active { background: rgba(58, 26, 18, .06); }
+
+/* Sheet motion, owned by keyframes (no display/overlay transitions): spring up on open, quick slide away on close */
+dialog, dialog::backdrop, dialog:not([open]) { transition: none !important; }
+dialog[open] { animation: dlgIn .44s cubic-bezier(.22, 1, .36, 1) both !important; }
+dialog[open]::backdrop { animation: bdIn .3s ease-out both; }
+dialog.closing { animation: dlgOut .23s cubic-bezier(.4, 0, .9, .55) forwards !important; pointer-events: none; }
+dialog.closing::backdrop { animation: bdOut .23s ease-in forwards; }
+@keyframes dlgIn { from { opacity: 0; transform: translateY(22px) scale(.985); } }
+@keyframes dlgOut { to { opacity: 0; transform: translateY(16px) scale(.985); } }
+@keyframes bdIn { from { background-color: rgba(26, 12, 9, 0); backdrop-filter: blur(0); } }
+@keyframes bdOut { to { background-color: rgba(26, 12, 9, 0); backdrop-filter: blur(0); } }
+@media (max-width: 600px) {
+  dialog:not([open]) { transform: none !important; }
+  @keyframes dlgIn { from { transform: translateY(100%); } }
+  @keyframes dlgOut { to { transform: translateY(100%); } }
+}
+@media (prefers-reduced-motion: reduce) { dialog[open], dialog.closing, dialog[open]::backdrop, dialog.closing::backdrop { animation: none !important; } }
+
+/* ===== Dec 16 midday: one-line labels, red fire counts, level chips, heads-up cards, About, How to play steps, depth ===== */
+/* short labels never wrap; sentences break evenly */
+p, .small, .verdict, .lead { text-wrap: pretty; }
+h2, .lbname, .me-t b, .mname, .dbtn, .chip, .sbtn, .cta, .countdown, .drops, #doneScore, .li, .lvc, .bchip { white-space: nowrap; }
+.me-t b, .lbname { overflow: hidden; text-overflow: ellipsis; display: block; }
+#doneScore { font-size: clamp(26px, 8vw, 40px); }
+.drops { font-size: clamp(17px, 5vw, 22px); }
+.mname { overflow: hidden; text-overflow: ellipsis; max-width: 100%; display: block; font-size: 12.5px; }
+/* fire counts read as fire */
+.lbs { color: var(--ink); } .lbs, .lbs b { font-variant-numeric: tabular-nums; }
+.lbs { font-weight: 800; } .lbs::first-letter { color: #E2461C; }
+.board-list .lbs { flex: none; display: inline-flex; align-items: baseline; gap: 4px; font-size: 17px; }
+/* "You appear as" was a second line: now the name, and your ID underneath in small type */
+.me-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.me-t b { font-size: 17px; }
+.me-t small { font-size: 12px; color: var(--muted); letter-spacing: .4px; font-variant-numeric: tabular-nums; }
+.pidrow { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 10px 12px; border-radius: 14px; background: var(--track); font-size: 14px; }
+.pidrow span { color: var(--muted); font-weight: 600; } .pidrow b { flex: 1; letter-spacing: 1.5px; font-variant-numeric: tabular-nums; }
+.pidcopy { border: 0; border-radius: 10px; padding: 6px 12px; font: inherit; font-weight: 700; background: var(--card); color: var(--ink); box-shadow: 0 1px 0 rgba(40, 18, 12, .12), 0 2px 6px -2px rgba(40, 18, 12, .2); }
+
+/* Level at a glance: chips instead of a sentence */
+.lvchips { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.lvc { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 10px 0 7px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 700; color: var(--ink);
+  box-shadow: 0 0 0 1px var(--hair), 0 2px 0 rgba(40, 18, 12, .08), 0 4px 10px -6px rgba(40, 18, 12, .3); animation: chipin .4s cubic-bezier(.2, 1.3, .4, 1) both; }
+.lvc:nth-child(2) { animation-delay: .04s; } .lvc:nth-child(3) { animation-delay: .08s; } .lvc:nth-child(4) { animation-delay: .12s; } .lvc:nth-child(5) { animation-delay: .16s; } .lvc:nth-child(6) { animation-delay: .2s; }
+@keyframes chipin { from { opacity: 0; transform: translateY(6px) scale(.9); } }
+.lvc svg { width: 18px; height: 18px; flex: none; } .lvc .ficon { width: 16px; height: 18px; }
+.lvc.lvn { padding: 0 12px; background: var(--ink); color: var(--card); box-shadow: 0 2px 0 rgba(0, 0, 0, .2); }
+.lvc.c-fire b { color: #E2461C; } .lvc.c-arrow { color: #2F86E0; padding: 0 8px; }
+
+/* Heads-up: a little card for something new */
+.headsup { position: fixed; z-index: 70; left: 50%; top: calc(env(safe-area-inset-top) + 64px); width: min(92vw, 380px); display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border-radius: 18px; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 18px 40px -12px rgba(40, 18, 12, .45);
+  transform: translate(-50%, -140%); opacity: 0; transition: transform .45s cubic-bezier(.2, 1.25, .35, 1), opacity .25s; pointer-events: none; }
+.headsup.on { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+.hu-ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: grid; place-items: center; background: var(--track); }
+.hu-ic svg { width: 32px; height: 32px; }
+.headsup.on .hu-ic svg { animation: huwob .7s cubic-bezier(.3, 1.6, .5, 1) .2s both; }
+@keyframes huwob { 0% { transform: scale(.4) rotate(-12deg); } 100% { transform: none; } }
+.hu-t { display: flex; flex-direction: column; font-size: 14.5px; line-height: 1.3; }
+.hu-t b { font-size: 16px; color: var(--title); }
+
+/* How to play: a goal card, numbered steps, tip cards (no walls of text) */
+.goal { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; padding: 12px 14px; border-radius: 18px; background: linear-gradient(135deg, rgba(232, 71, 27, .12), rgba(244, 185, 66, .12)); box-shadow: inset 0 0 0 1px rgba(232, 71, 27, .2); }
+.goal-ic { font-size: 26px; animation: flick 1.4s ease-in-out infinite; } @keyframes flick { 50% { transform: scale(1.12) rotate(-4deg); } }
+.goal span:last-child, .tip > span:last-child { display: flex; flex-direction: column; font-size: 15px; } .goal b, .tip b { font-size: 16px; }
+.demo.step p { position: relative; display: flex; flex-direction: column; padding-left: 40px; font-size: 15px; }
+.demo.step p b { font-size: 16.5px; margin-bottom: 2px; }
+.stepn { position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 15px; color: #fff;
+  background: linear-gradient(180deg, #3B92E8, #1D64B5); box-shadow: 0 3px 0 #0B3A70, 0 5px 10px -4px rgba(11, 58, 112, .6); }
+.tips { display: grid; gap: 8px; margin: 12px 0; }
+.tip { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: var(--track); }
+.tip-ic { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 18px; }
+.t-rock { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2.5 16l1.3-7 3.8-4.4 5.2-1 3.8 3 1.4 5.4-1.4 4z' fill='%23697076' stroke='%23272A2D' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M3.8 9l3.8-4.4 5.2-1-2.2 5z' fill='%23A7AEB4'/%3E%3C/svg%3E") center / 30px no-repeat, #8B8178; }
+.t-hole { background: radial-gradient(ellipse 34% 28% at 50% 54%, #05090D 0 70%, transparent 74%), radial-gradient(ellipse 44% 37% at 50% 52%, #6E4D31 0 80%, transparent 84%), #4C8A3C; }
+.t-day { background: linear-gradient(180deg, #FFD978, #E8A91E); color: #4A2A05; box-shadow: 0 3px 0 #A8660A; }
+
+/* About */
+.brandbtn { display: inline-flex; align-items: center; gap: 8px; border: 0; padding: 4px 8px 4px 0; background: none; color: inherit; cursor: pointer; border-radius: 14px; transition: transform .18s cubic-bezier(.2, 1.4, .4, 1); }
+.brandbtn:active { transform: scale(.95); } .brandbtn h1 { margin: 0; }
+.ab-hero { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 4px; }
+.ab-logo { width: 84px; height: 84px; filter: drop-shadow(0 10px 16px rgba(58, 26, 18, .25)); animation: sppop2 .6s cubic-bezier(.2, 1.25, .35, 1) both; }
+.ab-name { font-size: 26px; color: var(--title); letter-spacing: 1px; margin-top: 6px; } .ab-by { color: var(--muted); font-size: 14px; }
+.ab-social { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.soc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0 10px; border-radius: 16px; background: var(--track); color: var(--ink); text-decoration: none; font-size: 11.5px; font-weight: 700;
+  transition: transform .2s cubic-bezier(.2, 1.4, .4, 1); }
+.soc svg { width: 26px; height: 26px; fill: currentColor; }
+.soc-ig svg { fill: #E1306C; } .soc-yt svg { fill: #FF0000; } .soc-mail svg { fill: #2F86E0; }
+.soc:active { transform: scale(.92); } .soc.soon { opacity: .75; } .soc.nudge { animation: nudge .4s ease; }
+@keyframes nudge { 25% { transform: translateX(-4px) rotate(-3deg); } 75% { transform: translateX(4px) rotate(3deg); } }
+.ab-docs { display: grid; gap: 8px; }
+.doc { border-radius: 16px; background: var(--track); overflow: hidden; }
+.doc summary { display: flex; align-items: center; gap: 12px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.doc summary::-webkit-details-marker { display: none; }
+.doc summary::after { content: ""; margin-left: auto; width: 9px; height: 9px; border-right: 2.4px solid var(--muted); border-bottom: 2.4px solid var(--muted); transform: rotate(45deg); transition: transform .3s cubic-bezier(.2, 1.3, .4, 1); }
+.doc[open] summary::after { transform: rotate(225deg); }
+.doc-ic { font-style: normal; font-size: 22px; } .doc summary > span { display: flex; flex-direction: column; font-weight: 700; } .doc summary small { font-weight: 500; color: var(--muted); font-size: 13px; }
+.doc-body { padding: 0 14px 12px; display: grid; gap: 8px; }
+.doc[open] .doc-body p { animation: lbin .3s cubic-bezier(.22, 1, .36, 1) both; }
+.doc-body p { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--card); display: flex; flex-direction: column; font-size: 14.5px; box-shadow: 0 1px 0 rgba(40, 18, 12, .06); }
+.doc-body p b { font-size: 15px; margin-bottom: 1px; } .doc-body .doc-date { background: none; box-shadow: none; padding: 2px 4px; color: var(--muted); font-size: 12.5px; }
+.ab-ver { text-align: center; }
+
+/* Depth: buttons press into the page, chips and cards sit on it */
+.cta:not(.alt):not(.linkbtn) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 0 #0E3F7A, 0 10px 18px -8px rgba(14, 63, 122, .55) !important; transition: transform .12s, box-shadow .12s; }
+.cta:not(.alt):not(.linkbtn):active { transform: translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 1px 0 #0E3F7A, 0 4px 8px -6px rgba(14, 63, 122, .5) !important; }
+.chip, .sbtn, .cta.alt { box-shadow: 0 2px 0 rgba(40, 18, 12, .12), 0 4px 10px -6px rgba(40, 18, 12, .25) !important; transition: transform .12s; }
+.chip:active, .sbtn:active, .cta.alt:active { transform: translateY(2px); }
+.board { box-shadow: 0 1px 0 rgba(255, 255, 255, .5) inset, 0 14px 30px -14px rgba(58, 26, 18, .45) !important; }
+@media (prefers-reduced-motion: reduce) { .lvc, .headsup .hu-ic svg, .goal-ic, .ab-logo, .doc[open] .doc-body p, .soc.nudge { animation: none !important; } }
+.lbs::first-letter { color: inherit; } .lbs .fnum { font-style: normal; color: #E2461C; }
