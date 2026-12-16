@@ -2370,7 +2370,7 @@ dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit
 
 /* The How to play diagrams: no smoke over tiny fires (it was the ghost blob, cut off at the edge) */
 .mini .cell .flw .fx-smoke { display: none !important; }
-.mini .cell.bloom .flw .fx-steam circle { animation-duration: 1s; }
+.mini .cell .flw .fx-steam { display: none !important; }   /* the puff of steam was clipped at the edge of the small boards */
 .mini .cell { transition: background-color .35s ease, filter .35s ease; }
 
 /* Living tiles: soft, slow and quiet */
@@ -2395,3 +2395,14 @@ html:has(dialog[open]) { overflow: hidden; }
   #chips:not(:empty), .cell.spring.wet .drip, .cell.sink:not(.wet) .sk, .river circle.pool { animation: none !important; }
 }
 body.calm .cell.spring .drip, body.calm .cell.sink .sk, body.calm .river circle.pool { animation: none !important; }
+
+/* Leaderboard: each level tab is as wide as its name, so "Intermediate" fits; the numbers in a row share one size */
+#dlgBoard .fmts.lv .dbtn { flex: 1 1 auto !important; min-width: 0; padding: 0 10px !important; white-space: nowrap; font-size: 15px !important; }
+@media (max-width: 380px) { #dlgBoard .fmts.lv .dbtn { padding: 0 6px !important; font-size: 13.5px !important; } }
+.board-list .lbs .fnum { font-style: normal; font-size: 15px !important; font-weight: 800; color: var(--ink) !important; }
+.board-list .lbs small { font-size: 14px !important; }
+.lbs::first-letter { color: inherit !important; }
+/* Undo in the tray: a soft pill like the rest, no ink outline */
+#stUndo { border: 0 !important; background: var(--card) !important; color: var(--ink) !important; box-shadow: var(--d1) !important; border-radius: 999px; transition: transform .2s cubic-bezier(.2, 1.4, .4, 1), opacity .2s; }
+#stUndo:active { transform: scale(.95); }
+#stUndo[disabled] { opacity: .45; box-shadow: none !important; background: var(--track) !important; }

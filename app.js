@@ -1087,7 +1087,29 @@
     var t = settings.theme, root = document.documentElement;
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     root.setAttribute('data-theme', dark ? 'dark' : 'light');   // Auto resolves to the phone's mode, so every dark-mode style applies on a dark phone too
-    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); m.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#1E0F0C' : '#FFF4E6')); });
+    barTo(document.documentElement.classList.contains('themevt') ? 550 : 0);   // the phone's top bar follows the theme at the same pace as the page
+  }
+  /* The phone's top bar (theme-color) eases along with the page: with the theme change, and dimmed with the page while a sheet is open. */
+  var barCur = null, barRaf = 0;
+  function rgbOf(c) { var m = String(c || '').match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : null; }
+  function barTarget() {
+    var bg = rgbOf(getComputedStyle(document.body).backgroundColor) || (document.documentElement.dataset.theme === 'dark' ? [30, 15, 12] : [255, 244, 230]);
+    if (document.querySelector('dialog[open]:not(.closing)')) bg = bg.map(function (v, i) { return v * .58 + [26, 12, 9][i] * .42; });   // the same tint as the sheet's backdrop
+    return bg;
+  }
+  function setBar(c) {
+    var h = '#' + c.map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('').toUpperCase();
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); if (m.getAttribute('content') !== h) m.setAttribute('content', h); });
+  }
+  function barTo(ms) {
+    var to = barTarget(), from = barCur || to, t0 = performance.now();
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 0;
+    cancelAnimationFrame(barRaf);
+    (function step(now) {
+      var k = ms ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      barCur = from.map(function (v, i) { return v + (to[i] - v) * e; }); setBar(barCur);
+      if (k < 1) barRaf = requestAnimationFrame(step);
+    })(t0);
   }
   function setTheme(v, from) {
     var go = function () { settings.theme = v; store.set('theme', v); applyTheme(); applySettings(); };
@@ -1415,7 +1437,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     var shut = function () { d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     if (reduce) { shut(); return; }
-    d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230);
+    d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230); barTo(230);
   }
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
@@ -1468,6 +1490,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function syncDlg() {   // the solve clock only runs while the map itself is in front of you
     var open = !!document.querySelector('dialog[open]');
     document.body.classList.toggle('dlgopen', open);
+    barTo(300);
     if (open || splashOn) pauseMapClock(); else if (!mapOpenedAt) startMapClock();
   }
   document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () {
@@ -2272,7 +2295,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
   function lbScore(r) {
-    return '<b class="lbs"><em class="fnum">' + r.count + '</em> <small>' + (r.count === 1 ? 'fire' : 'fires') + (r.tries ? ' \u00B7 ' + r.tries + (r.tries === 1 ? ' try' : ' tries') : '') + '</small></b>';
+    return '<b class="lbs"><em class="fnum">' + r.count + '</em> <small>' + (r.count === 1 ? 'fire' : 'fires') + '</small>' + (r.tries ? ' <small>\u00B7</small> <em class="fnum">' + r.tries + '</em> <small>' + (r.tries === 1 ? 'try' : 'tries') + '</small>' : '') + '</b>';   // both numbers in one size and style
   }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   /* Same nickname the server gives a player with no name (functions/api aliasFor). */
