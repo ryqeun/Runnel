@@ -29,7 +29,7 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <style>
-#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .5s ease,visibility .5s;will-change:opacity}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .5s ease,visibility .5s}
 #boot.out{opacity:0;visibility:hidden}
 html.firstrun #boot .bt-bar b{animation-duration:2.3s}html.veryfirst #boot .bt-bar b{animation-duration:2.8s}
 html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!important}
@@ -49,12 +49,12 @@ html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!i
 @keyframes btring{0%{transform:scale(.94);opacity:.8}100%{transform:scale(1.32);opacity:0}}
 @keyframes btup{from{opacity:0;transform:translateY(14px)}}
 @keyframes btfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#3D241D,#2E1A15 70%)}html[data-theme="dark"] #boot .bt-w{color:#8C2433;text-shadow:-1.6px 0 0 #FFF4E6,1.6px 0 0 #FFF4E6,0 -1.6px 0 #FFF4E6,0 1.6px 0 #FFF4E6,-1.1px -1.1px 0 #FFF4E6,1.1px -1.1px 0 #FFF4E6,-1.1px 1.1px 0 #FFF4E6,1.1px 1.1px 0 #FFF4E6,0 3.5px 0 rgba(0,0,0,.45)}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
-@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#3D241D,#2E1A15 70%)}html:not([data-theme]) #boot .bt-w{color:#8C2433;text-shadow:-1.6px 0 0 #FFF4E6,1.6px 0 0 #FFF4E6,0 -1.6px 0 #FFF4E6,0 1.6px 0 #FFF4E6,-1.1px -1.1px 0 #FFF4E6,1.1px -1.1px 0 #FFF4E6,-1.1px 1.1px 0 #FFF4E6,1.1px 1.1px 0 #FFF4E6,0 3.5px 0 rgba(0,0,0,.45)}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
+html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#3D241D,#2E1A15 70%)}html[data-theme="dark"] #boot .bt-w{color:#FFF4E6}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#3D241D,#2E1A15 70%)}html:not([data-theme]) #boot .bt-w{color:#FFF4E6}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="92">
+<meta name="runnel-build" content="93">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -203,7 +203,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#3D
     <div class="mini learn" id="learnBoard"></div>
     <p class="learn-say" id="learnSay" aria-live="polite"><span class="ls-do" id="learnDo"></span><span class="ls-what" id="learnWhat"></span></p>
     <div class="lt-tray" id="learnTray" aria-hidden="true"><span class="lt-box"><span class="lt-stone" id="learnStone"></span></span><span class="lt-tl">Your stone</span></div>
-    <button class="cta big" id="learnPour">Pour</button>
+    <div class="lt-go"><button class="cta big" id="learnPour">Pour</button></div>
   </div>
   <div id="learnEnd" hidden>
     <div class="le-hero">

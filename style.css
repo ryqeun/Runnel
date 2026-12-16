@@ -1929,9 +1929,9 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 
 /* RUNNEL wordmark: maroon on cream, cream on maroon (never gold) */
 .mark, .splash h2, .ab-name { color: #731D27 !important; }
-:root[data-theme="dark"] .mark, :root[data-theme="dark"] .splash h2, :root[data-theme="dark"] .ab-name { color: #8C2433 !important; text-shadow: -1.6px 0 0 #FFF4E6, 1.6px 0 0 #FFF4E6, 0 -1.6px 0 #FFF4E6, 0 1.6px 0 #FFF4E6, -1.1px -1.1px 0 #FFF4E6, 1.1px -1.1px 0 #FFF4E6, -1.1px 1.1px 0 #FFF4E6, 1.1px 1.1px 0 #FFF4E6, 0 3.5px 0 rgba(0, 0, 0, .45) !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mark, :root:not([data-theme="light"]) .splash h2, :root:not([data-theme="light"]) .ab-name { color: #8C2433 !important; text-shadow: -1.6px 0 0 #FFF4E6, 1.6px 0 0 #FFF4E6, 0 -1.6px 0 #FFF4E6, 0 1.6px 0 #FFF4E6, -1.1px -1.1px 0 #FFF4E6, 1.1px -1.1px 0 #FFF4E6, -1.1px 1.1px 0 #FFF4E6, 1.1px 1.1px 0 #FFF4E6, 0 3.5px 0 rgba(0, 0, 0, .45) !important; } }
-/* dark mode keeps the maroon wordmark, outlined in cream like the logo's frame, so it reads on the dark ground */
+:root[data-theme="dark"] .mark, :root[data-theme="dark"] .splash h2, :root[data-theme="dark"] .ab-name { color: #FFF4E6 !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mark, :root:not([data-theme="light"]) .splash h2, :root:not([data-theme="light"]) .ab-name { color: #FFF4E6 !important; } }
+:root[data-theme="dark"] .mark { text-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
 .mark { text-shadow: 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 rgba(115, 29, 39, .18); }
 /* Spry, always in its maroon (a soft pill on dark backgrounds so it stays easy to read) */
 .spry { font-weight: 800; color: #731D27; letter-spacing: .2px; }
@@ -2950,3 +2950,17 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 :root[data-theme="dark"] header .icon { background: #3C241E !important; color: #FFF4E6 !important; border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #0E0605 !important; }
 :root[data-theme="dark"] header .icon:active { box-shadow: 0 1px 0 #0E0605 !important; }
 
+
+/* Tutorial on short screens (Samsung Internet's two toolbars, 360x640 phones): Pour is pinned to the bottom of the sheet,
+   so the button the tutorial asks for is always on screen, and the board gives up a little size before anything else does */
+#learnTry .lt-go { position: sticky; bottom: 0; z-index: 2; margin: 0 -20px -22px; padding: 10px 20px 22px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--card) 0%, transparent), var(--card) 16px); }
+#learnTry .lt-go #learnPour { margin-top: 0; width: 100%; }
+@media (max-height: 760px) {
+  #learnBoard { width: min(100%, max(232px, calc(100svh - 400px))); margin-inline: auto; }
+  #learnTry .learn-say { min-height: 84px; margin: 8px 0 0; }
+  #learnTry .lt-tray { height: 52px; margin: 2px 0 4px; }
+}
+#learnTry .lt-go:has(#learnPour:disabled) { position: static; }   /* the stone step: Pour is off, so the stone tray stays in view */
+#learnEnd .le-cta { position: sticky; bottom: 0; z-index: 2; margin: 0 -20px -22px; padding: 10px 20px 22px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--card) 0%, transparent), var(--card) 16px); }
