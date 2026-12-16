@@ -47,8 +47,8 @@ await t('a claimed score cannot be faked: the server recomputes it', async () =>
 await t('bad input is rejected', async () => {
   assert.strictEqual((await call('POST', '/api/score', { diff: 'x', date: today, pour: 0, stones: [] }))[0], 400);
   assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: '2020-01-01', pour: 0, stones: [] }))[0], 400);
-  // Map 1 allows 1 stone, never on Drip's square, never off the map
-  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [3, 4] }))[0], 400);
+  // Beginner allows 2 stones, never on Drip's square, never off the map
+  assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [3, 4, 5] }))[0], 400);
   assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [P.spring] }))[0], 400);
   assert.strictEqual((await call('POST', '/api/score', { diff: 'b', date: today, stones: [99] }))[0], 400);
   const rock = PI.heights.feat.rock[0];

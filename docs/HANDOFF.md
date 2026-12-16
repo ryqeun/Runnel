@@ -157,6 +157,12 @@ Still open (from testers): split app.js and dedupe CSS layers; shared radius/typ
 - Win card sits in the upper part of the board with a lighter wash so the water path stays visible; shows 1.45 s; badge and check start together. Miss messages are shorter and kinder. Results say "first try on every level" / "N tries in total".
 - Testers (2, Sonnet, capped at 25 calls each, ~93k tokens each): puzzle expert/engineer 80, casual player/designer 80. The expert could not solve Pro 2026-12-17 in 3 tries and had to look up the answer; it called Pro "clearly harder" but slightly guessy.
 
+## Dec 16 morning: board art pass (build 66)
+- How to play / board: Drip's old "water starts here" disc (`.cell.src .w`, with a cream ring) still drew under the SVG river, so the river poked out behind Drip. It is hidden on SVG-river boards; `drawRiver` now draws a pool under Drip (`.river .pool`) so the river runs out from under it. The water front is a glossy bead (per-SVG radial gradient, `riverIds`); the water's end shows ripple rings.
+- Fire (`FIRE_SVG`): three flame layers flickering out of step, glow, sparks, log ends. Put out: the flame is pressed down, steam bursts (4 puffs), embers fade, then smoke puffs keep rising and drifting (`.fx-smoke` circles, looping) instead of a static white curl.
+- Stones larger (116%) with a squash landing and a dust puff (`.cell.settle::before`). Rocks: a faceted boulder pair (SVG data URI) on stony ground. Holes: earthy rim, deep centre, a water swirl when wet (`.sk::before`).
+- The newest art lives in the last block of `style.css` ("board art pass"); earlier layers are overridden there.
+
 ## Next up (Dec 16)
 1. ~~Deeper daily puzzles~~ done (above). Have 3–5 real people play Dec 17+ Pro: AI testers can't judge difficulty. If Pro proves too hard, lower `GEN.p.want` or drop `together` for Pro and rebuild from the next unplayed day.
 2. **A share picture of the whole day**, covering all three levels (`drawPostcard`).

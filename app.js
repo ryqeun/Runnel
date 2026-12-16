@@ -267,10 +267,17 @@
   var FIRE_ICON = '<svg class="ficon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg>';
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
   // A little campfire: logs, flame, and a steam puff that shows once the water puts it out
-  var FIRE_SVG = '<svg viewBox="0 0 40 44"><g class="fx-flame"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></g>' +
-    '<g class="fx-steam" fill="#FFFFFF"><circle class="p1" cx="14" cy="24" r="5.5"/><circle class="p2" cx="22" cy="20" r="6.5"/><circle class="p3" cx="27" cy="26" r="5"/></g>' +
+  var FIRE_SVG = '<svg viewBox="0 0 40 44"><defs><radialGradient id="rfGlow"><stop offset="0" stop-color="#FFB13B" stop-opacity=".75"/><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"/></radialGradient></defs>' +
+    '<ellipse class="fx-glow" cx="20" cy="34" rx="17" ry="9" fill="url(#rfGlow)"/>' +
+    '<g class="fx-flame"><path class="f1" d="M20 2c4 8 12 12 12 22a12 12 0 0 1-24 0c0-6 4-10 5-15 2 3 3 5 5 6 1-5 0-9 2-13z" fill="#E8471B" stroke="#3A1A12" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path class="f2" d="M20 12c3 5 8 8 8 14a8 8 0 0 1-16 0c0-4 2-6 3-9 1.5 2 2.5 3 4 4 .5-3 .5-6 1-9z" fill="#FF9A1F"/>' +
+    '<path class="f3" d="M20 21c2 3 4.5 5 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-5 .8 1 1.5 1.5 2.3 2 .2-1.8.2-3.4.2-5z" fill="#FFE27A"/></g>' +
+    '<g class="fx-spark" fill="#FFC74A"><circle cx="15" cy="16" r="1.3"/><circle cx="26" cy="12" r="1.1"/></g>' +
+    '<g class="fx-steam" fill="#F3EFEB"><circle class="p1" cx="15" cy="27" r="6"/><circle class="p2" cx="22" cy="23" r="7"/><circle class="p3" cx="27" cy="28" r="5.5"/><circle class="p4" cx="19" cy="30" r="5"/></g>' +
     '<path d="M6 40l28-7M6 33l28 7" stroke="#3A1A12" stroke-width="7" stroke-linecap="round"/><path d="M6 40l28-7M6 33l28 7" class="fx-log" stroke="#9A5B33" stroke-width="3.6" stroke-linecap="round"/>' +
-    '<g class="fx-smoke" fill="none" stroke-linecap="round"><path d="M20 31c-4-4 4-7 0-11s3-7 1-10" stroke="#3A1A12" stroke-opacity=".55" stroke-width="5.4"/><path d="M20 31c-4-4 4-7 0-11s3-7 1-10" stroke="#EFE8E2" stroke-width="2.8"/></g></svg>';   // a put-out fire keeps a thin curl of smoke
+    '<g class="fx-ends" fill="#D9A06B" stroke="#3A1A12" stroke-width="1.4"><circle cx="5.6" cy="40.2" r="2.4"/><circle cx="34.4" cy="40.2" r="2.4"/></g>' +
+    '<g class="fx-ember"><circle cx="17" cy="35.5" r="1.4"/><circle cx="23" cy="35" r="1.2"/></g>' +
+    '<g class="fx-smoke"><circle class="s1" cx="20" cy="27" r="4.4"/><circle class="s2" cx="20" cy="27" r="4.4"/><circle class="s3" cx="20" cy="27" r="4.4"/></g></svg>';   // put out: steam bursts, then soft smoke keeps rising
   function makeCell(h, i, w, feat, garden) {
     var b = document.createElement('button');
     var rock = feat && feat.rock && feat.rock.indexOf(i) >= 0, sink = feat && feat.sink && feat.sink.indexOf(i) >= 0;
@@ -331,7 +338,7 @@
 
   /* The river: one drawn line over the board (a dark bank, the water, a moving shine), centre to centre,
      so it bends and splits as one stream. New stretches grow in while the water is poured. */
-  var SVGNS = 'http://www.w3.org/2000/svg';
+  var SVGNS = 'http://www.w3.org/2000/svg', riverIds = 0;
   var riverRO = window.ResizeObserver ? new ResizeObserver(function (es) {
     es.forEach(function (e) { var v = e.target._river; if (v && v._args) drawRiver(v._args[0], v._args[1], v._args[2], v._args[3], true); });
   }) : null;
@@ -361,12 +368,21 @@
     var g = svg.childNodes, old = Object.keys(svg._keys), superset = !redraw && svg._size === size && old.every(function (k) { return keys[k]; });
     var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
-    if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
+    if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; svg._pool = 0; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
     else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
     g[3].textContent = '';
     svg._keys = keys; svg._size = size; svg._live = river; svg._t = now;
     if (Math.abs((parseFloat(host.style.getPropertyValue('--cs')) || 0) - cw) > 0.5) host.style.setProperty('--cs', cw + 'px');   // the square size, for the river and the numbers (with a dead-band, so it can't feed back)
     function pt(i) { var c = list[i]; return [c.offsetLeft + cw / 2, c.offsetTop + ch / 2]; }
+    if (river && !svg._pool) {                           // Drip stands in a little pool, and the river runs out from under it
+      var si = river.pour != null ? river.pour : -1;
+      if (si < 0) for (var sj = 0; sj < list.length; sj++) if (list[sj].classList.contains('spring')) { si = sj; break; }
+      if (si >= 0 && river.wet[si] && (!shown || shown[si])) {
+        var sp = pt(si);
+        [[0, .25], [1, .2]].forEach(function (q) { var c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('class', 'pool'); c.setAttribute('cx', sp[0]); c.setAttribute('cy', sp[1]); c.setAttribute('r', (cw * q[1]).toFixed(1)); g[q[0]].insertBefore(c, g[q[0]].firstChild); });
+        svg._pool = 1;
+      }
+    }
     fresh.forEach(function (e) {
       var a = pt(e[0]), b = pt(e[1]), len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
       for (var q = 0; q < 3; q++) {
@@ -381,7 +397,9 @@
         } else l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' });
       }
       if (grow) {                                        // the front of the water
-        var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .17).toFixed(1));
+        var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .16).toFixed(1));
+        if (!svg._grad) { svg._grad = 'rh' + (++riverIds); var df = document.createElementNS(SVGNS, 'defs'); df.innerHTML = '<radialGradient id="' + svg._grad + '" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#E4F3FF"/><stop offset=".35" stop-color="#7CC0FA"/><stop offset="1" stop-color="#2F86E0"/></radialGradient>'; svg.appendChild(df); }   // after the four layers, so childNodes[0..3] stay the layers
+        h.style.fill = 'url(#' + svg._grad + ')';
         g[3].appendChild(h);
         if (h.animate) h.animate([{ transform: 'translate(' + a[0] + 'px,' + a[1] + 'px)' }, { transform: 'translate(' + b[0] + 'px,' + b[1] + 'px)' }], { duration: grow, easing: 'linear', fill: 'forwards' });
         else h.setAttribute('transform', 'translate(' + b[0] + ',' + b[1] + ')');
