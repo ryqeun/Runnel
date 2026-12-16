@@ -1426,3 +1426,49 @@ body.rush #par, #par .rtop { font-size: 22px; }
 @media (prefers-reduced-motion: reduce) { .board.enter, .rcount b { animation: none !important; } }
 @media (min-width: 700px) and (orientation: portrait) { #side { display: none !important; } }   /* tablet portrait: one column, no second screen of extras */
 @media (orientation: landscape) and (max-height: 540px) { dialog[open] { max-height: calc(100svh - 12px); } dialog .dlg-body { overflow-y: auto; } }
+
+/* Dec 16: the win card and toast, redone. A soft layered card (no heavy outline), a check that draws itself,
+   the board dims gently behind it, one smooth spring in and a quick lift out. No gold ring around the board. */
+.board.celebrate { animation: winbump .6s cubic-bezier(.3, 1.5, .5, 1) 1 !important; }
+@keyframes winbump { 40% { transform: scale(1.012); } }
+.board .winban { background: none !important; }
+.board .winban::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255, 249, 240, .72), rgba(255, 249, 240, .38)); backdrop-filter: blur(1.5px) saturate(.9);
+  animation: wbdim .32s ease-out both; }
+.board .winban.out::before { animation: wbundim .34s ease-in forwards; }
+@keyframes wbdim { from { opacity: 0; } } @keyframes wbundim { to { opacity: 0; } }
+.board .winban .wb-card { position: relative; gap: 2px; padding: 18px 30px 18px; min-width: 200px; border: 0; border-radius: 24px;
+  background: linear-gradient(180deg, #FFFEFB 0%, #FFF4E4 100%);
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(58, 26, 18, .08), 0 2px 4px rgba(58, 26, 18, .08), 0 14px 34px -6px rgba(58, 26, 18, .32);
+  animation: wbspring .62s cubic-bezier(.18, 1.25, .32, 1) both; }
+.board .winban.out .wb-card { animation: wblift .34s cubic-bezier(.5, 0, .75, 0) forwards; }
+@keyframes wbspring { 0% { opacity: 0; transform: translateY(18px) scale(.86); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes wblift { to { opacity: 0; transform: translateY(-12px) scale(.97); } }
+.winban .wb-badge { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 6px; border-radius: 50%;
+  background: linear-gradient(180deg, #2F7BD0, #1D64B5); box-shadow: 0 4px 10px -2px rgba(29, 100, 181, .5), inset 0 1px 0 rgba(255, 255, 255, .35);
+  animation: wbbadge .5s cubic-bezier(.2, 1.6, .4, 1) .12s both; }
+.winban .wb-badge svg { width: 46px; height: 46px; fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
+.winban .wb-ring { stroke-width: 2; opacity: .28; }
+.winban .wb-tick { stroke-width: 4; stroke-dasharray: 30; stroke-dashoffset: 30; animation: wbtick .38s cubic-bezier(.6, 0, .3, 1) .34s forwards; }
+@keyframes wbbadge { from { transform: scale(.3); opacity: 0; } }
+@keyframes wbtick { to { stroke-dashoffset: 0; } }
+.board .winban b { font-size: clamp(24px, 6.6vw, 34px) !important; letter-spacing: -.2px; color: #5E1A28 !important; }
+.board .winban span { margin-top: 4px; padding: 3px 12px; font-size: 14px !important; font-weight: 700; letter-spacing: .2px; color: #7A4A12;
+  background: rgba(244, 185, 66, .22); box-shadow: inset 0 0 0 1px rgba(196, 132, 24, .28); }
+:root[data-theme="dark"] .board .winban::before { background: radial-gradient(closest-side, rgba(20, 13, 11, .62), rgba(20, 13, 11, .3)); }
+:root[data-theme="dark"] .board .winban .wb-card { background: linear-gradient(180deg, #33221D, #261915); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 34px -6px rgba(0, 0, 0, .7); }
+:root[data-theme="dark"] .board .winban b { color: #FFE0B8 !important; }
+:root[data-theme="dark"] .board .winban span { color: #F6C978; background: rgba(244, 185, 66, .14); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .board .winban::before { background: radial-gradient(closest-side, rgba(20, 13, 11, .62), rgba(20, 13, 11, .3)); }
+  :root:not([data-theme="light"]) .board .winban .wb-card { background: linear-gradient(180deg, #33221D, #261915); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 34px -6px rgba(0, 0, 0, .7); }
+  :root:not([data-theme="light"]) .board .winban b { color: #FFE0B8 !important; }
+  :root:not([data-theme="light"]) .board .winban span { color: #F6C978; background: rgba(244, 185, 66, .14); } }
+@media (prefers-reduced-motion: reduce) { .board .winban::before, .board .winban .wb-card, .winban .wb-badge, .board.celebrate { animation: none !important; } .winban .wb-tick { animation: none; stroke-dashoffset: 0; } }
+
+#toast[popover], body.dlgopen #toast[popover] { padding: 11px 18px; border-radius: 16px; font-weight: 600; line-height: 1.35;
+  background: rgba(42, 24, 20, .94); color: #FFF6EA; backdrop-filter: blur(8px);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 10px 28px -8px rgba(30, 12, 8, .55);
+  transform: translate(-50%, -10px) scale(.96); transition: transform .32s cubic-bezier(.2, 1.3, .4, 1), opacity .2s ease-out; }
+#toast[popover].on, body.dlgopen #toast[popover].on { transform: translate(-50%, 0) scale(1) !important; }
+.board.wonglow { box-shadow: 0 0 0 2px rgba(244, 185, 66, .55), 0 10px 30px -6px rgba(244, 185, 66, .45) !important; transition: box-shadow .5s ease-out; }

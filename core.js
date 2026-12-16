@@ -76,6 +76,41 @@
     return { wet: wet, inc: inc, steps: steps, count: count };
   }
 
+  /* Same water as simulate(), only the wet squares, with reused buffers: the generator calls this
+     hundreds of thousands of times. Returns a fresh Uint8Array (safe to keep). */
+  var FW = { st: new Uint8Array(0), fa: new Int16Array(0), fb: new Int16Array(0) };
+  function wetOf(h, w, ht, pour, stones) {
+    var size = w * ht, i;
+    if (FW.st.length < size) FW = { st: new Uint8Array(size), fa: new Int16Array(size), fb: new Int16Array(size) };
+    var st = FW.st, wet = new Uint8Array(size), feat = h.feat, sink = feat && feat.sink, rock = feat && feat.rock;
+    st.fill(0, 0, size);
+    for (i = 0; i < stones.length; i++) st[stones[i]] = 1;
+    if (rock) for (i = 0; i < rock.length; i++) st[rock[i]] = 1;
+    if (st[pour]) return wet;
+    var cur = FW.fa, nxt = FW.fb, nc = 1, nn, t;
+    cur[0] = pour; wet[pour] = 1;
+    while (nc) {
+      nn = 0;
+      for (var f = 0; f < nc; f++) {                      // pick targets against the board before this step
+        var c = cur[f], r = (c / w) | 0, col = c % w, hc = h[c], best = 99, x;
+        if (sink && sink.indexOf(c) >= 0) continue;
+        if (r > 0) { x = c - w; if (!wet[x] && !st[x] && h[x] <= hc && h[x] < best) best = h[x]; }
+        if (r < ht - 1) { x = c + w; if (!wet[x] && !st[x] && h[x] <= hc && h[x] < best) best = h[x]; }
+        if (col > 0) { x = c - 1; if (!wet[x] && !st[x] && h[x] <= hc && h[x] < best) best = h[x]; }
+        if (col < w - 1) { x = c + 1; if (!wet[x] && !st[x] && h[x] <= hc && h[x] < best) best = h[x]; }
+        if (best === 99) continue;
+        if (r > 0) { x = c - w; if (!wet[x] && !st[x] && h[x] === best) nxt[nn++] = x; }
+        if (r < ht - 1) { x = c + w; if (!wet[x] && !st[x] && h[x] === best) nxt[nn++] = x; }
+        if (col > 0) { x = c - 1; if (!wet[x] && !st[x] && h[x] === best) nxt[nn++] = x; }
+        if (col < w - 1) { x = c + 1; if (!wet[x] && !st[x] && h[x] === best) nxt[nn++] = x; }
+      }
+      var k = 0;
+      for (i = 0; i < nn; i++) if (!wet[nxt[i]]) { wet[nxt[i]] = 1; nxt[k++] = nxt[i]; }
+      t = cur; cur = nxt; nxt = t; nc = k;
+    }
+    return wet;
+  }
+
   /*
    * Exact best score over every pour cell and every pair of stones.
    * A stone only changes the river if it sits on a cell that would otherwise get wet,
@@ -282,6 +317,14 @@
                               : cfg.forks ? [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, forks: 1 }, { deep: 0, forks: 0, hidden: 0 }, { deep: 0, forks: 0, hidden: 0, holeTrap: false }, { deep: 0, forks: 0, hidden: 0, antiGreedy: false, holeTrap: false }]
                               : cfg.holeTrap ? [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, holeTrap: false }, { deep: 0, antiGreedy: false, holeTrap: false }]   // a shortcut-proof map beats a hole trap
                               : [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, antiGreedy: false }];
+    if (key >= GEN_FROM && key <= GEN_TO) {             // many good maps per day, keep the hardest (see hardness)
+      var pick = GEN[diff];
+      for (var g6 = 0; g6 < 2 * ladder.length && !p; g6++) {     // first every rung with stones that must work together (not Beginner), then without
+        var c6 = {}; for (var x6 in cfg) c6[x6] = cfg[x6]; for (x6 in ladder[g6 % ladder.length]) c6[x6] = ladder[g6 % ladder.length][x6];
+        if (g6 < ladder.length && diff !== 'b') c6.together = true;
+        try { p = pickHardest('runnel-v6-' + diff + ':' + key + (g6 ? '~' + g6 : ''), d.n, c6, d, pick.want, pick.budget); } catch (e) { }
+      }
+    }
     for (var r = 0; r < 6 && !p; r++) for (var g = 0; g < ladder.length && !p; g++) {
       var c2 = {}; for (var x in cfg) c2[x] = cfg[x]; for (x in ladder[g]) c2[x] = ladder[g][x];
       try { p = makeGarden(base + (r ? '~' + r : ''), d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { }
@@ -319,16 +362,19 @@
   }
   /* Only the stone sets that change the water: each stone sits on a square the water reaches once the
      stones before it are down (any other stone changes nothing). Exact, and fast enough for 3 stones. */
-  function riverSets(h, w, spring, maxStones) {
-    var out = [[]], seen = { '': 1 };
+  function riverSets(h, w, spring, maxStones, wetsOut) {
+    var out = [[]], seen = new Map();                              // number keys: much faster than strings
+    if (wetsOut) wetsOut.length = 0;
     (function grow(st) {
+      var wt = wetOf(h, w, w, spring, st);
+      if (wetsOut) wetsOut.push(wt);
       if (st.length >= maxStones) return;
-      var r = simulate(h, w, w, spring, st);
       for (var c = 0; c < w * w; c++) {
-        if (!r.wet[c] || c === spring || st.indexOf(c) >= 0) continue;
-        var s2 = st.concat(c).sort(function (a, b) { return a - b; }), k = s2.join(',');
-        if (seen[k]) continue;
-        seen[k] = 1; out.push(s2); grow(s2);
+        if (!wt[c] || c === spring || st.indexOf(c) >= 0) continue;
+        var s2 = st.concat(c).sort(function (a, b) { return a - b; }), k = 0;
+        for (var i = 0; i < s2.length; i++) k = k * 97 + s2[i] + 1;
+        if (seen.has(k)) continue;
+        seen.set(k, 1); out.push(s2); grow(s2);
       }
     })([]);
     return out;
@@ -338,21 +384,23 @@
   var PRO_FROM = '2026-12-15';  // first day of the harder Pro map (3 stones, 4 fires). Days before keep their maps.
   var PRO = { flowers: 4, stones: 3, maxSol: 2, deep: 6, antiGreedy: true, pruned: true };
   var CURVE_FROM = '2026-12-16';
-  var DEEP_TO = '2027-03-31';     // last day whose ready-made Pro map also needs two stones found a step ahead and a river that splits twice (rebuild maps/ and move this on together)
+  var DEEP_TO = '2028-12-31';     // last day whose ready-made Pro map also needs two stones found a step ahead and a river that splits twice (rebuild maps/ and move this on together)
   var HOLE_FROM = '2026-12-17';   // from here a Pro map's bare water (or a near miss) falls in a hole, and the answer steers clear
   var CURVE = { b: { flowers: 3, stones: 2, maxSol: 2, maxGuess: 0.12, deep: 4, quick: true },
                 i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, quick: true },
                 p: { flowers: 4, stones: 3, maxSol: 1, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
+  var GEN_FROM = '2026-12-17', GEN_TO = '2028-12-31';   // days whose maps are the hardest of several (pickHardest); maps/ is built to match
+  var GEN = { b: { want: 16, budget: 2500 }, i: { want: 10, budget: 2500 }, p: { want: 8, budget: 4000 } };
   var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
   function greedyWins(h, w, spring, flowers, stoneMax) {
     var n = w * w, rocks = (h.feat && h.feat.rock) || [], frontier = [[]];
     for (var k = 0; k < stoneMax; k++) {
       var best = -1, next = [];
       for (var f = 0; f < frontier.length; f++) {
-        var st = frontier[f], r = simulate(h, w, w, spring, st);
+        var st = frontier[f], r = { wet: wetOf(h, w, w, spring, st) };
         for (var c = 0; c < n; c++) {
           if (!r.wet[c] || c === spring || st.indexOf(c) >= 0 || rocks.indexOf(c) >= 0 || flowers.indexOf(c) >= 0) continue;
-          var s2 = st.concat(c), got = wateredCount(simulate(h, w, w, spring, s2), flowers);
+          var s2 = st.concat(c), got = wateredCount({ wet: wetOf(h, w, w, spring, s2) }, flowers);
           if (got > best) { best = got; next = [s2]; } else if (got === best) next.push(s2);
         }
       }
@@ -369,10 +417,11 @@
     var springs = cand.slice(0, 7), sets = null;
     for (var si = 0; si < springs.length; si++) {
       var s = springs[si];
-      var plain = simulate(h, w, w, s, []).wet;                           // check the bare water first: most springs stop here
+      var plain = wetOf(h, w, w, s, []);                           // check the bare water first: most springs stop here
       if (cfg.deep) { var bare = 0; for (var bi = 0; bi < n; bi++) if (plain[bi] && bi !== s) bare++; if (bare < cfg.deep) continue; }
-      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones) : stoneSets(h, n, s, cfg.stones);
-      var wets = sets.map(function (st, q) { return q ? simulate(h, w, w, s, st).wet : plain; });
+      var wets = [];
+      sets = cfg.pruned ? riverSets(h, w, s, cfg.stones, wets) : stoneSets(h, n, s, cfg.stones);
+      if (!cfg.pruned) wets = sets.map(function (st, q) { return q ? simulate(h, w, w, s, st).wet : plain; });
       var exact = []; for (var q = 0; q < sets.length; q++) if (sets[q].length === cfg.stones) exact.push(q);
       for (var t = 0; t < 60; t++) {
         var sol = exact[(rng() * exact.length) | 0], wet = wets[sol], pool = [];
@@ -428,6 +477,10 @@
           if (!onPath || onWin / onPath > cfg.maxGuess) continue;
         }
         if (cfg.antiGreedy && greedyWins(h, w, s, fl, cfg.stones)) continue;
+        if (cfg.together) {                                                  // stones must work together: no stone-by-stone route that never loses a fire
+          var solsT = []; for (q = 0; q < sets.length; q++) { if (sets[q].length !== cfg.stones) continue; var okT = true; for (k = 0; k < fl.length; k++) if (!wets[q][fl[k]]) { okT = false; break; } if (okT) solsT.push(sets[q]); }
+          if (solsT.some(function (so) { return stepwise(h, w, s, fl, so); })) continue;
+        }
         var spread = 0; for (k = 0; k < fl.length; k++) for (var m = k + 1; m < fl.length; m++) spread += Math.abs(fl[k] % w - fl[m] % w) + Math.abs((fl[k] / w | 0) - (fl[m] / w | 0));
         var score = spread * 2 - count * 3 + rng();
         if (!best || score > best.score) best = { score: score, spring: s, flowers: fl.sort(function (a, b) { return a - b; }), stones: sets[sol].slice() };
@@ -436,8 +489,82 @@
     }
     return best;
   }
+  /* How hard a map really is, measured (used from GEN_FROM to pick the hardest of several good maps):
+     space  = stone setups that change the water (what a player has to think through),
+     sols   = setups that win, hidden = answer stones on squares the bare water never reaches,
+     forks  = splits in the answer's river, weak = a stone-by-stone route to the answer that never loses a fire,
+     hill   = chance that a player who keeps any stone that puts out one more fire (else any stone on the water) wins. */
+  function stepwise(h, w, s, fl, sol) {                         // can the answer go down one stone at a time, each on wet ground, never losing a fire?
+    var firesOf = function (st) { return wateredCount({ wet: wetOf(h, w, w, s, st) }, fl); };
+    var walk = function (st, left, prev) {
+      if (!left.length) return true;
+      var wt = wetOf(h, w, w, s, st);
+      for (var i = 0; i < left.length; i++) {
+        if (!wt[left[i]]) continue;
+        var st2 = st.concat(left[i]), k = firesOf(st2);
+        if (k >= prev && walk(st2, left.slice(0, i).concat(left.slice(i + 1)), k)) return true;
+      }
+      return false;
+    };
+    return walk([], sol, firesOf([]));
+  }
+  function hardness(h, w, s, fl, K) {
+    var sets = riverSets(h, w, s, K), memo = {}, sols = [], plain = simulate(h, w, w, s, []).wet;
+    var firesOf = function (st) { return wateredCount({ wet: wetOf(h, w, w, s, st) }, fl); };
+    for (var q = 0; q < sets.length; q++) if (sets[q].length === K && firesOf(sets[q]) === fl.length) sols.push(sets[q]);
+    var space = 0; for (q = 0; q < sets.length; q++) if (sets[q].length === K) space++;
+    var hill = function (st) {
+      var key = st.slice().sort(function (a, b) { return a - b; }).join(',');
+      if (key in memo) return memo[key];
+      var cur = firesOf(st);
+      if (cur === fl.length) return (memo[key] = 1);
+      if (st.length >= K) return (memo[key] = 0);
+      var r = { wet: wetOf(h, w, w, s, st) }, up = [], any = [];
+      for (var c = 0; c < w * w; c++) {
+        if (!r.wet[c] || c === s || fl.indexOf(c) >= 0 || st.indexOf(c) >= 0) continue;
+        any.push(c); if (firesOf(st.concat(c)) > cur) up.push(c);
+      }
+      var pool = up.length ? up : any, sum = 0;
+      for (var i = 0; i < pool.length; i++) sum += hill(st.concat(pool[i]));
+      return (memo[key] = pool.length ? sum / pool.length : 0);
+    };
+    var weak = false;
+    var walk = function (st, left, prev) {                        // place the answer's stones in some order, each on wet ground, never losing a fire
+      if (!left.length) return true;
+      var r = { wet: wetOf(h, w, w, s, st) };
+      for (var i = 0; i < left.length; i++) {
+        if (!r.wet[left[i]]) continue;
+        var st2 = st.concat(left[i]), k = firesOf(st2);
+        if (k >= prev && walk(st2, left.slice(0, i).concat(left.slice(i + 1)), k)) return true;
+      }
+      return false;
+    };
+    var base = firesOf([]);
+    for (q = 0; q < sols.length && !weak; q++) weak = walk([], sols[q], base);
+    var sol = sols[0] || [], hidden = sol.filter(function (c) { return !plain[c]; }).length;
+    var forks = sol.length ? riverShape(simulate(h, w, w, s, sol), w, w).forks : 0;
+    var out = { space: space, sols: sols.length, hidden: hidden, forks: forks, weak: weak, hill: hill([]), greedy: greedyWins(h, w, s, fl, K) };
+    out.score = Math.log(space + 1) + 0.6 * hidden + 0.3 * Math.min(forks, 3) - 6 * out.hill - (weak ? 4 : 0) - 0.8 * (sols.length - 1) - (out.greedy ? 3 : 0);
+    return out;
+  }
+  /* Several good maps for one day from one pass over the land (deterministic), then the hardest by hardness(). */
+  function pickHardest(seed, n, cfg, d, want, budget) {
+    var found = [];
+    for (var a = 0; a < budget && found.length < want; a++) {
+      var p = build(seed + '#' + a, n, d.min, d.max, d.ratio, d.rocks, d.sinks, true);
+      var g = null;
+      try { g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg); } catch (e) { }   // a spring whose water goes nowhere
+      if (!g) continue;
+      p.pour = g.spring; p.spring = g.spring; p.flowers = g.flowers; p.stones = g.stones; p.stoneMax = cfg.stones; p.par = g.flowers.length;
+      p.hard = hardness(p.heights, n, g.spring, g.flowers, cfg.stones);
+      found.push(p);
+    }
+    if (!found.length) throw new Error('no map for ' + seed);
+    found.sort(function (x, y) { return y.hard.score - x.hard.score; });
+    return found[0];
+  }
   function makeGarden(seed, n, cfg, min, max, ratio, rocks, sinks) {
-    for (var a = 0; a < (cfg.quick ? 1500 : cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40); a++) {
+    for (var a = 0; a < (cfg.cap || (cfg.quick ? 1500 : cfg.maxGuess ? 400 : cfg.antiGreedy ? 300 : cfg.deep ? 120 : 40)); a++) {
       var p = build(seed + (a ? '#' + a : ''), n, min, max, ratio, rocks, sinks, cfg.quick);
       var g = gardenFor(p.heights, n, mulberry32(hashStr('garden:' + seed + ':' + a)), cfg);
       if (!g) continue;
@@ -578,7 +705,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { BUILD: 64, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { BUILD: 65, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };

@@ -143,8 +143,16 @@ Done on this branch:
 - Tests: 21 API tests (move codes, rotation), 34 core tests.
 Still open (from testers): split app.js and dedupe CSS layers; shared radius/type tokens; graded hints that name the missed fire; share picture covering all three levels.
 
+## Dec 16 night: hardest-of-several maps (build 65)
+- **Generator:** from `GEN_FROM` (2026-12-17) to `GEN_TO` (2028-12-31), `curveDaily` calls `pickHardest`: one pass over the land collects several valid maps (`GEN`: Beginner 16, Intermediate 10, Pro 8) and keeps the best by `hardness()`. Intermediate and Pro first require `together` (no stone-by-stone route to the answer that never loses a fire, `stepwise()`), then fall back to the old ladder. `DEEP_TO` (Pro's two hidden stones and two splits) now runs to 2028-12-31.
+- **`hardness()`** measures `space` (stone setups that change the water), `sols`, `hidden` (answer stones the bare water never touches), `forks`, `weak` (stone-by-stone solvable), `hill` (exact win chance of a player who keeps any stone that puts out one more fire), `greedy`. Score = ln(space+1) + 0.6·hidden + 0.3·forks − 6·hill − 4·weak − 0.8·(extra answers) − 3·greedy. Check a day: `node -e "R=require('./core.js');console.log(R.makeDaily('2027-01-05','p').hard)"`.
+- **All 746 days from 2026-12-17, old → new:** Beginner hill-climber win 55% → 21%, "block what you see" wins 643 → 97 days (still the gentle level, arrows on). Intermediate setups to think through 33 → 55, stone-by-stone solvable 354 → 0 days. Pro stone-by-stone 558 → 0 days, greedy wins 15 → 0, always one answer.
+- **Speed:** `wetOf()` is a buffer-reusing copy of `simulate()` that returns only the wet squares (identical on 7,400 checked cases); `riverSets` uses number keys and returns each set's water. About 3× faster. A Pro day ~5.5 s; a full rebuild (`node tools/build-maps.js 2026-12 2027-12` and `2028-01 2028-12` in parallel) ~45 min on 2 cores.
+- Days before 2026-12-17 are byte-identical in `maps/`. Phones keep the new maps under `pz:v6:`.
+- **Win card redone:** soft layered card, a check badge that draws itself, the board dims gently behind it, smoother spring in and lift out, no gold ring flashing round the board (softer glow while Next waits). Toast: frosted pill with a small spring. Dark mode and reduced motion covered.
+
 ## Next up (Dec 16)
-1. **Deeper daily puzzles** (puzzle 70, player 72): Pro reads like a harder Intermediate, and Beginner is still read at a glance. Rework the `PRO`/`CURVE` rules in `core.js` so stones have to work together, rebuild `maps/` (`tools/build-maps.js`), and keep old days unchanged.
+1. ~~Deeper daily puzzles~~ done (above). Have 3–5 real people play Dec 17+ Pro: AI testers can't judge difficulty. If Pro proves too hard, lower `GEN.p.want` or drop `together` for Pro and rebuild from the next unplayed day.
 2. **A share picture of the whole day**, covering all three levels (`drawPostcard`).
 3. **Code health:** split `app.js` into modules and merge the CSS patch layers into shared radius and type tokens.
 Then run a blind review round (docs/WORKFLOW.md) and aim for every tester in the high 80s.
