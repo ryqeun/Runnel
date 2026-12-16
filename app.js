@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 86;
+  var BUILD = 87;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('firstrun') ? 2300 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -3360,7 +3360,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
     var sc = Number(store.get('rushLast', 0)) || Number($('rushScore').textContent) || 0, cb = $('rushCombo').textContent;
-    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' pts\n\n\u23F1\uFE0F 90 s \u00B7 ' + $('rushMaps').textContent + ' maps\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
+    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' pts\n\n\u23F1\uFE0F 90 s \u00B7 ' + $('rushMaps').textContent + ' maps' + (+$('rushPerf').textContent ? '\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' : '') + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff, diff === 'w' ? 'week' : 0); });
   $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card
