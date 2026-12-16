@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 90;
+  var BUILD = 91;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -312,7 +312,8 @@
     });
   }
   function startBoard() {
-    stoneHist = []; pourNote = '';   // undo never reaches back into another map
+    stoneHist = []; pourNote = '';
+    var hu = $('headsup'); if (hu) { clearTimeout(hu._t); hu.classList.remove('on'); }   // a tip about the last map never lingers over the next one   // undo never reaches back into another map
     startMapClock();
     if (!practice && P.heights.feat && P.heights.feat.rock && P.heights.feat.rock.length && !store.get('seenRocks', false) && !(P.heights.feat.sink && P.heights.feat.sink.length && !store.get('seenHoles', false))) {
       store.set('seenRocks', true);
@@ -409,9 +410,12 @@
     var board = $('board'), fx = modeFx; modeFx = 0;
     board.innerHTML = '';
     board.classList.remove('enter', 'modein'); void board.offsetWidth; board.classList.add(fx ? 'modein' : 'enter');
-    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein'); }, fx ? 900 : 400);
+    var rvd = (2 * W - 2) * 22 + 260, sp = P.spring !== undefined ? P.spring : P.pour;   // the water comes after the last square lands, spreading out from Drip
+    if (fx) { board.style.setProperty('--rvd', rvd + 'ms'); board.style.setProperty('--rx', ((sp % W + .5) / W * 100).toFixed(1) + '%'); board.style.setProperty('--ry', (((sp / W | 0) + .5) / W * 100).toFixed(1) + '%'); }
+    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein'); }, fx ? rvd + 700 : 400);
     if (fx) {   // switching level: a little wave of squares from the side you moved to, and the level chip flips
       var lc = $('btnDiff'); lc.classList.remove('flipin'); void lc.offsetWidth; lc.classList.add('flipin');
+      sfx('map', 0.14); if (day && day.pours && day.pours.length) sfx('trickle', rvd / 1000);   // the sweep, then the water as it spreads back
     }
     board.style.gridTemplateColumns = 'repeat(' + W + ', minmax(0, 1fr))'; board.style.gridTemplateRows = 'repeat(' + W + ', minmax(0, 1fr))';   // squares never grow with their contents
     setTimeout(sizeBoard, 0);
@@ -796,6 +800,7 @@
       var b = $('board'); b.classList.remove('celebrate'); void b.offsetWidth; b.classList.add('celebrate');
       chime();
     } else if (cb && practice && !practice.rush && river.count >= P.par) chime(true);
+    else if (cb && !(practice && practice.rush) && !settings.calm) sfx('short');   // fell short: a soft cue, so a miss is heard as well as seen
     if (cb) cb();
   }
 
@@ -1314,6 +1319,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     undo: function (X, t) { blip(X, t, 'sine', 700, 420, 0.09, 0.004, 0.09); blip(X, t + 0.06, 'triangle', 210, 140, 0.18, 0.003, 0.09); },   // a quick step back, then the stone lands
     fizz: function (X, t) { burst(X, t, 'bandpass', 5200, 1300, 1.1, 0.2, 0.012, 0.5);   // steam: a hiss that sinks, with a small soft pop as the flame goes
       blip(X, t, 'sine', 190, 80, 0.16, 0.004, 0.14); burst(X, t + 0.04, 'highpass', 6000, 3500, 0.5, 0.05, 0.02, 0.35); },
+    short: function (X, t) { blip(X, t, 'sine', 523, 470, 0.05, 0.01, 0.2); blip(X, t + 0.13, 'sine', 440, 392, 0.045, 0.01, 0.3); },   // the water settles short: two soft falling notes, a nudge, not a buzzer
+    map: function (X, t) { burst(X, t, 'bandpass', 900, 1700, 1.2, 0.05, 0.03, 0.22); blip(X, t + 0.03, 'sine', 392, 587, 0.035, 0.01, 0.16); },   // a new map sweeps in
+    trickle: function (X, t) { burst(X, t, 'lowpass', 900, 1600, 0.7, 0.09, 0.05, 0.45); blip(X, t + 0.02, 'sine', 330, 560, 0.04, 0.01, 0.14); },   // the water spreads back over a finished map
     pour: function (X, t) { burst(X, t, 'lowpass', 1500, 500, 0.8, 0.18, 0.02, 0.32); blip(X, t, 'sine', 300, 520, 0.06, 0.01, 0.12); }   // instant water: one splash
   };
   var uiAt = 0;
