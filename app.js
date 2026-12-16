@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 83;
+  var BUILD = 84;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('firstrun') ? 2300 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -909,7 +909,7 @@
   function endRush() {
     if (!rush) return;
     var res = rush; stopRush();
-    var best = store.get('rushBest', 0), isBest = res.score > best;
+    var best = store.get('rushBest', 0), isBest = res.score > best; store.set('rushLast', res.score);
     if (isBest) store.set('rushBest', res.score);
     store.set('rushRuns', store.get('rushRuns', 0) + 1);
     countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushMapsW').textContent = res.maps === 1 ? 'map' : 'maps'; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
@@ -1303,6 +1303,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     env(X, g, t, peak, a, d); o.connect(g); g.connect(sndOut()); o.start(t); o.stop(t + a + d + 0.05);
   }
   var FX = {
+    /* Interface sounds, quiet and watery so they sit under the game's own sounds */
+    open: function (X, t) { blip(X, t, 'sine', 420, 760, 0.045, 0.01, 0.12); blip(X, t + 0.05, 'sine', 880, 1180, 0.018, 0.006, 0.08); },   // a drop rising: a sheet comes up
+    close: function (X, t) { blip(X, t, 'sine', 640, 360, 0.04, 0.008, 0.11); },   // and falling back
+    tick: function (X, t) { blip(X, t, 'triangle', 1500, 1300, 0.03, 0.002, 0.035); },   // a switch or a choice
+    swish: function (X, t) { blip(X, t, 'sine', 520, 700, 0.03, 0.01, 0.09); },   // moving between pages of a sheet
+    step: function (X, t) { blip(X, t, 'sine', 660, 660, 0.04, 0.006, 0.14); blip(X, t + 0.09, 'sine', 990, 990, 0.035, 0.006, 0.18); },   // the tutorial moves on
     stone: function (X, t) { var p = 0.92 + Math.random() * 0.16;   // a pebble set down on wet ground: a woody knock with a tiny tick on top
       blip(X, t, 'triangle', 230 * p, 120 * p, 0.32, 0.003, 0.11); burst(X, t, 'highpass', 2600, 2600, 0.7, 0.16, 0.001, 0.025); blip(X, t + 0.01, 'sine', 520 * p, 380 * p, 0.06, 0.002, 0.05); },
     lift: function (X, t) { blip(X, t, 'sine', 480, 920, 0.11, 0.004, 0.07); burst(X, t, 'bandpass', 1800, 3200, 2, 0.04, 0.002, 0.05); },   // a soft pluck upward
@@ -1311,6 +1317,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       blip(X, t, 'sine', 190, 80, 0.16, 0.004, 0.14); burst(X, t + 0.04, 'highpass', 6000, 3500, 0.5, 0.05, 0.02, 0.35); },
     pour: function (X, t) { burst(X, t, 'lowpass', 1500, 500, 0.8, 0.18, 0.02, 0.32); blip(X, t, 'sine', 300, 520, 0.06, 0.01, 0.12); }   // instant water: one splash
   };
+  var uiAt = 0;
+  function uiSound(n) { var now = Date.now(); if (now - uiAt < 90) return; uiAt = now; sfx(n); }   // never two interface sounds on top of each other
   function sfx(name, when) {
     if (!settings.sound || document.hidden) return;
     try { var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume(); (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
@@ -1372,7 +1380,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!settings.music) stopMusic();
     requestAnimationFrame(segSlide);   // the pill in each switch glides to the new choice
   }
-  function setSetting(k, v) { settings[k] = v; store.set(k, v); applySettings(); if (P) render(); if (k === 'haptics' && v) { try { navigator.vibrate && navigator.vibrate([45, 70, 45]); } catch (e) {} if (navigator.vibrate) toast('Vibration on. No buzz? Your phone may be on silent: Chrome won\u2019t vibrate then.'); } }
+  function setSetting(k, v) { uiSound('tick'); settings[k] = v; store.set(k, v); applySettings(); if (P) render(); if (k === 'haptics' && v) { try { navigator.vibrate && navigator.vibrate([45, 70, 45]); } catch (e) {} if (navigator.vibrate) toast('Vibration on. No buzz? Your phone may be on silent: Chrome won\u2019t vibrate then.'); } }
 
   /* Days played across all levels: the friendly streak (any finished or attempted map counts). */
   function playedDays() {
@@ -1567,6 +1575,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     how = how || d._how; d._how = null;
     if (fresh) { d.classList.remove('push', 'pushback'); if (how) d.classList.add(how); }
     var sb = d.querySelector('.sback'); if (sb && fresh) { sb.hidden = !d.dataset.back; sb.setAttribute('aria-label', d.dataset.back === 'done' ? 'Back to results' : d.dataset.back === 'menu' ? 'Back to menu' : 'Back'); }
+    if (fresh && !how && !$('boot')) uiSound('open');
     if (fresh) { d.dataset.openedAt = Date.now(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } backArm(); }
     if (fresh) {                                   // re-rendering an open dialog keeps your place
       d.scrollTop = 0;
@@ -1583,6 +1592,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!d || !d.open || d.classList.contains('closing')) return;
     var done = false, shut = function () { if (done) return; done = true; clearTimeout(d._ct); d.removeEventListener('animationend', end); d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback', 'swiped'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     var end = function (e) { if (!d.classList.contains('closing')) { d.removeEventListener('animationend', end); return; } if (e.target === d && /^dlg/.test(e.animationName)) shut(); };   // reopened meanwhile: let go
+    if (!d.classList.contains('swap')) uiSound('close');
     d.classList.add('closing'); clearTimeout(d._ct);
     if (fromY !== undefined && d.animate) {         // swiped down: carry on from where the finger let go, never jump back up first
       d.classList.add('swiped');
@@ -1772,7 +1782,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
   var SHARE_IC = '<svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H6.5A2.5 2.5 0 0 0 4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14a2.5 2.5 0 0 0-2.5-2.5H16"/></svg>';
   /* The invite: what it is, why it's nice, where to play. Short enough to read in a chat bubble. */
-  function inviteText() { return 'Runnel \uD83D\uDCA7\nA small water puzzle, new every day. Place a few stones and lead the water to every fire.\nFree, no sign-up.\n\n' + SHARE_LINK; }
+  function inviteText() { return 'Runnel \uD83D\uDCA7 a daily water puzzle\nSteer the water with a few stones and put out every fire. 3 new maps a day, free.\n\n' + SHARE_LINK; }
   function manualCopy(text) {
     $('ioText').value = text; $('ioText').readOnly = true;
     $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = tapWord() === 'Tap' ? 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.' : 'Your browser blocked automatic copying. The text below is selected: press Ctrl+C (Cmd+C on a Mac) to copy it.';
@@ -1781,34 +1791,47 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     openDlg('dlgIO');
     try { $('ioText').focus(); $('ioText').select(); } catch (e) {}
   }
-  /* The sharing reward comes only once something was really shared or copied, not when the share sheet is cancelled. */
-  function shareText(text) {
-    var copy = function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it in any chat.'); markShared(); }, function () { manualCopy(text); });
-      else manualCopy(text);
-    };
-    if (navigator.share) navigator.share({ text: text }).then(function () { toast('Sent.'); markShared(); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
-    else copy();
+  /* Sharing opens a small card: what will be sent, then Copy or Share. So the message after always says what really
+     happened: "Copied" for Copy, "Shared" for Share. The reward comes only once something was really copied or shared. */
+  var sendText = '';
+  function shareText(text, title) {
+    sendText = text;
+    $('sendTitle').textContent = title || 'Share';
+    $('sendPrev').textContent = text;
+    $('sendShare').hidden = !navigator.share; $('sendCopy').className = 'cta' + (navigator.share ? ' alt' : '');
+    var c = $('sendPrev').parentNode; c.classList.remove('sendin'); void c.offsetWidth; c.classList.add('sendin');
+    pushDlg('dlgSend');
   }
+  function sendDone(msg) { closeDlg($('dlgSend')); toast(msg); markShared(); sfx('pour'); buzz(12); }
+  $('sendCopy').addEventListener('click', function () {
+    var t = sendText;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { sendDone('Copied! Paste it in any chat.'); }, function () { closeDlg($('dlgSend')); manualCopy(t); });
+    else { closeDlg($('dlgSend')); manualCopy(t); }
+  });
+  $('sendShare').addEventListener('click', function () {
+    var t = sendText;
+    navigator.share({ text: t }).then(function () { sendDone('Shared!'); }, function (e) { if (e && e.name !== 'AbortError') toast('Couldn’t open sharing here. Use Copy instead.'); });
+  });
   function shareChallenge() {
     share();
   }
   function clock(ms) { var s = Math.max(1, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function share() {
-    // Wordle-style and calm: one square per try (blue = every fire out, yellow = some, black = none), one row per level,
-    // each row led by its level's mark (sprout, sapling, tree: the level grows). The link last, on its own line, so chats show the preview card.
-    var tot = 0, all = 0, MARK = { b: '\uD83C\uDF31', i: '\uD83C\uDF3F', p: '\uD83C\uDF33' }, lines = ORDER.map(function (d) {
+    // Like Wordle and friends: a short title with the score, a spoiler-free grid, the link last on its own line.
+    // One row per level, led by its mark (sprout, sapling, tree: the level grows); one square per try:
+    // blue = every fire out, yellow = some, white = none. Each row ends with its tries, or X when it ran out.
+    var tot = 0, all = 0, MARK = { b: '🌱', i: '🌿', p: '🌳' }, lines = ORDER.map(function (d) {
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
-      all += pz.par; if (m.tries) tot += m.best;
-      var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE6' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
-      return MARK[d] + ' ' + (sq || '\uD83D\uDD12');
+      all += pz.par; if (m.tries) tot += Math.max(0, m.best);
+      var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '🟦' : x.c ? '🟨' : '⬜'; }).join('');
+      var tail = m.perfect ? '  ' + m.tries + '/' + triesFor(d, key) : m.closed ? '  X' : '';
+      return MARK[d] + ' ' + (sq || '🔒') + tail;
     });
     var ts = trailState(key), perfectDay = ts.state === 'cleared' && ORDER.every(function (d) { return mapInfo(d, key).tries === 1; });
     var stk = lifeStats().streak;
-    // "6 of 10" reads as a date to some phones (they underline it), so the count is said another way. One link, full https, last on its own line.
-    var verdict = perfectDay ? 'All ' + all + ' fires out, first try' : tot >= all ? 'All ' + all + ' fires out' : tot + ' out of ' + all + ' fires out';
-    var text = 'Runnel #' + R.puzzleNumber(key) + ' \u00B7 ' + verdict + '\n' + (stk > 1 ? '\uD83D\uDD25 ' + stk + '-day streak\n' : '') + '\n' + lines.join('\n') + '\n\n' + SHARE_LINK + '?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
-    shareText(text);
+    var badge = perfectDay ? ' ✨' : tot >= all ? ' 💧' : '';
+    var text = 'Runnel #' + R.puzzleNumber(key) + ' · 🔥 ' + tot + '/' + all + badge + '\n\n' + lines.join('\n') + '\n' + (stk > 1 ? '\n' + stk + '-day streak 🔥' : '') + '\n' + SHARE_LINK + '?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
+    shareText(text, 'Share today');
   }
 
 
@@ -1868,6 +1891,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function menuPanel(name) {
     var d = $('dlgMenu');
     d.querySelectorAll('.mpanel').forEach(function (p) { var on = p.dataset.panel === name, was = !p.hidden; p.hidden = !on; if (on && !was) { p.classList.remove('pin'); void p.offsetWidth; p.classList.add('pin', name === 'home' ? 'back' : 'fwd'); p.classList.toggle('back', name === 'home'); } });   // panels slide in the way you're going
+    if (d.dataset.panel && d.dataset.panel !== name) uiSound('swish');
     $('menuTitle').textContent = MENU_TITLES[name];
     $('menuBack').hidden = name === 'home';
     d.dataset.panel = name;
@@ -2764,10 +2788,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var have = store.get('badges', {}), rk = { c: 0, u: 1, r: 2, e: 3, l: 4 }, mine = Object.keys(have).filter(shelfBadge);
     mine.sort(function (x, y) { return rk[RARITY[y] || 'c'] - rk[RARITY[x] || 'c']; });
     var DOT = { c: '\u26AA', u: '\uD83D\uDFE2', r: '\uD83D\uDD35', e: '\uD83D\uDFE3', l: '\uD83D\uDFE1' };   // the rarity colours from the Badges page
-    var top = mine.slice(0, 3).map(function (id) { var r = RARITY[id] || 'c'; return DOT[r] + ' ' + shelfBadge(id).name + ' \u00B7 ' + RNAME[r].toLowerCase(); }).join('\n');   // the rarity in words too: a friend doesn't know what the dot colours mean
+    var top = mine.slice(0, 3).map(function (id) { var r = RARITY[id] || 'c'; return DOT[r] + ' ' + shelfBadge(id).name + ' (' + RNAME[r].toLowerCase() + ')'; }).join('\n');   // the rarity in words too: a friend doesn't know what the dot colours mean
     var total = SHELVES.reduce(function (a, sh) { return a + sh[1].length; }, 0);
-    var txt = '\uD83C\uDFC5 Runnel badges \u00B7 ' + mine.length + ' out of ' + total + '\n\n' + (top ? (mine.length > 3 ? 'Best ones:\n' : '') + top + '\n\n' : '') + SHARE_LINK;
-    shareText(txt);
+    var txt = 'Runnel badges \uD83C\uDFC5 ' + mine.length + '/' + total + '\n\n' + (top ? top + '\n\n' : '') + SHARE_LINK;
+    shareText(txt, 'Share your badges');
   }
   function noteDna(k) { var d = store.get('dna', {}); if (!d[k]) { d[k] = key; store.set('dna', d); } }
   function checkBadges(ctx) {
@@ -3208,7 +3232,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var st = LEARN_STEPS[learn.step];
     if (st.act === 'pour') { learnPourNow(); return; }
     if (st.act === 'next' && !st.last) {     // Next: on to the splitting map
-      learn.step++;
+      uiSound('step'); learn.step++;
       if (LEARN_STEPS[learn.step].map !== learn.map) learnMap(LEARN_STEPS[learn.step].map);
       learnShow(); return;
     }
@@ -3326,15 +3350,16 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('calGrid').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('calGrid').querySelectorAll('.pick').forEach(function (x) { x.classList.remove('pick'); }); b.classList.add('pick'); $('calTip').textContent = b.dataset.says; });
   $('btnChallenge').addEventListener('click', shareChallenge);
   $('shText').addEventListener('click', share);
-  $('shLink').addEventListener('click', function () { shareText(inviteText()); });
-  $('menuShareGame').addEventListener('click', function () { shareText(inviteText()); });
+  $('shLink').addEventListener('click', function () { shareText(inviteText(), 'Invite a friend'); });
+  $('menuShareGame').addEventListener('click', function () { shareText(inviteText(), 'Invite a friend'); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
   $('rushAgain').addEventListener('click', startRush);
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
-    shareText('Runnel Rush \u26A1\n' + $('rushScore').textContent + ' points in 90 seconds\n' + $('rushMaps').textContent + ' maps, ' + $('rushPerf').textContent + ' with every fire out\n\n' + SHARE_LINK);
+    var sc = Number(store.get('rushLast', 0)) || Number($('rushScore').textContent) || 0, cb = $('rushCombo').textContent;
+    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' pts\n\n\u23F1\uFE0F 90 s \u00B7 ' + $('rushMaps').textContent + ' maps\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff, diff === 'w' ? 'week' : 0); });
   $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card

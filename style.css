@@ -2853,3 +2853,20 @@ dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !
 .trypill b { font-size: 17px; line-height: 1; color: var(--water-deep); }
 :root[data-theme="dark"] .trypill b { color: #8EC3F5; }
 #poursBox:has(.trypill) { min-width: 0; overflow: visible; }
+/* The share card: exactly what will be sent, in a raised chat-bubble card, then Copy or Share */
+.sendcard { margin: 4px 0 14px; padding: 14px 16px; border-radius: 18px 18px 18px 6px; background: var(--track, var(--tray)); background-image: var(--card-grad); box-shadow: var(--lift-hi), var(--lift-1); }
+.sendprev { margin: 0; white-space: pre-wrap; word-break: break-word; font: 600 15px/1.5 Fredoka, system-ui, sans-serif; color: var(--ink); max-height: 46vh; overflow: auto; }
+.sendcard.sendin { animation: sendIn .5s var(--spring) both; }
+@keyframes sendIn { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+.sendbtns .bic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -4px; margin-right: 6px; }
+.sendbtns .cta[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .sendcard.sendin { animation: none; } }
+/* Height numbers never glow: dark ink on light squares, cream on dark squares, the same with or without water on the
+   square. (Water and fire squares used to add a cream or blue halo, so some 4s and 3s looked lit up.) */
+.board .cell .n, .mini .cell .n, .nums .board .cell.wet .n, .nums .board .cell.stone .n { text-shadow: none !important; }
+.board .cell.darkh .n, .mini .cell.darkh .n, .nums .board .cell.darkh.wet .n { text-shadow: 0 1px 0 rgba(0, 0, 0, .35) !important; }
+.nums .board .cell.wet:not(.darkh) .n { color: rgba(40, 18, 10, .92) !important; }
+/* In How to play and the intro, the stone is placed the way you'd place it: it comes down from above, lands with a little
+   squash and settles, instead of popping into view */
+@keyframes miniDrop { 0% { opacity: 0; transform: translateY(-70%) scale(1.15); } 55% { opacity: 1; transform: translateY(4%) scale(1.04, .92); } 78% { transform: translateY(-3%) scale(.98, 1.03); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .mini .cell.settle .s { animation: miniDrop .6s cubic-bezier(.3, .7, .4, 1) both !important; transform-origin: 50% 88%; } }
