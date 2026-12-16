@@ -251,6 +251,15 @@ await t('rotating a key retires every older copy of it', async () => {
   assert.strictEqual((await call('POST', '/api/name', { uid, token: nx, name: 'Rotor' }))[0], 200);
   assert.deepStrictEqual((await call('POST', '/api/rotate', { uid: 'feedfacecafe0003', token }))[1].fresh, true);   // unknown phone: nothing to rotate
 });
+await t('check says whether a player has anything on the server, so Delete shows only for them', async () => {
+  assert.strictEqual((await call('POST', '/api/check', { uid: a.uid, token: a.token }))[1].records, true);   // has scores
+  const uid = 'feedfacecafe0007', token = 'd'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: '' }))[0], 200);   // a player with no name and no scores
+  assert.strictEqual((await call('POST', '/api/check', { uid, token }))[1].records, false);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Named Only' }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/check', { uid, token }))[1].records, true);   // a chosen name counts
+  assert.ok((await call('POST', '/api/check', { uid: 'feedfacecafe0008', token }))[1].fresh);   // unknown phone: nothing there
+});
 await t('a phone can delete its player, and only its own', async () => {
   const uid = 'feedfacecafe0004', token = 'c'.repeat(32);
   assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Leaver' }))[0], 200);

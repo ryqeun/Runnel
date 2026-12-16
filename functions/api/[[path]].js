@@ -475,7 +475,11 @@ export async function onRequest(context) {
       if (route === 'push') return json({ ok: true, off: true });   // reminders are gone; an old phone saying "turn mine off" just gets an ok
       if (route === 'check') {   // is this phone's key still the player's? (it stops working after the name moves to another phone)
         const pl = await auth(env.DB, body.uid, body.token);
-        return pl && pl !== 'wrong' ? json({ ok: true }) : pl === 'wrong' ? bad('This device\u2019s leaderboard key no longer works.', 401) : json({ ok: true, fresh: true });
+        if (pl && pl !== 'wrong') {   // records: does this player have anything of theirs on the server (a score or a chosen name)?
+          const sc = await env.DB.prepare('SELECT 1 AS x FROM gscores WHERE uid = ? LIMIT 1').bind(pl.uid).first();
+          return json({ ok: true, records: !!(sc || pl.name) });
+        }
+        return pl === 'wrong' ? bad('This device\u2019s leaderboard key no longer works.', 401) : json({ ok: true, fresh: true });
       }
       return await postName(env, request, body);
     }

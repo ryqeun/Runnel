@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 79;
+  var BUILD = 80;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -1226,7 +1226,7 @@
   function tone(freq, start, dur, vol, soft) {
     if (document.hidden) return;                       // never make sound while the app isn't on screen
     try {
-      var X = audioCtx(); if (X.state === 'suspended') X.resume();
+      var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume();
       var o = X.createOscillator(), g = X.createGain(), t = X.currentTime + start;
       o.type = soft ? 'triangle' : 'sine'; o.frequency.setValueAtTime(freq, t); if (!soft) o.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);   // a soft start: no click
@@ -1237,6 +1237,20 @@
 
   /* Sound effects: ZzFX micro synth by Frank Force (MIT, github.com/KilledByAPixel/ZzFX), sharing our one AudioContext. */
   function audioCtx() { return (actx = actx || new (window.AudioContext || window.webkitAudioContext)()); }
+  /* iPhone Safari: sound only starts from a tap, and the ringer's silent switch mutes web sound unless the page
+     says it is playing on purpose. So the first touch unlocks the sound, and with Music on we ask for 'playback'. */
+  function wakeCtx() {
+    try { var X = audioCtx(); if (X.state === 'running' || X.state === 'closed') return;
+      X.resume(); var b = X.createBufferSource(); b.buffer = X.createBuffer(1, 1, 22050); b.connect(X.destination); b.start(0);   // a silent blip, played inside the tap, is what iOS needs
+    } catch (e) {}
+  }
+  function audioMode() { try { if (navigator.audioSession) navigator.audioSession.type = settings.music ? 'playback' : 'ambient'; } catch (e) {} }
+  function unlockAudio() {
+    if ((!settings.sound && !settings.music) || document.hidden) return;
+    audioMode(); wakeCtx();
+    if (settings.music && !musicTimer) startMusic();
+  }
+  ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockAudio, true); });
   var sndBus = null;   // every sound goes through one gentle limiter, so stacked sounds never crackle or jump in loudness
   function sndOut() {
     var X = audioCtx();
@@ -1288,7 +1302,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   };
   function sfx(name, when) {
     if (!settings.sound || document.hidden) return;
-    try { var X = audioCtx(); if (X.state === 'suspended') X.resume(); (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
+    try { var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume(); (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
   /* The water's sound, laid out on the audio clock for the whole pour at once, so it moves with the water:
@@ -1299,7 +1313,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     stopFlow();
     if (!settings.sound || document.hidden || n < 1) return;
     try {
-      var X = audioCtx(); if (X.state === 'suspended') X.resume();
+      var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume();
       var t0 = X.currentTime + 0.03 + (lead || 0), dur = Math.max(0.25, n * stepMs / 1000), end = t0 + dur;
       var src = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(), lfo = X.createOscillator(), lg = X.createGain();
       src.buffer = noise(X); src.loop = true;
@@ -1342,6 +1356,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     });
     var hr = $('rowHaptics'); if (hr) hr.hidden = !canVibrate;   // no vibration here: don't show a switch that can't work
     var nn = $('numsNote'); if (nn) nn.textContent = settings.contrast ? 'Always on with High contrast' : '1 is low, 9 is high';
+    audioMode();
     if (settings.music && !musicTimer) startMusic();
     if (!settings.music) stopMusic();
     requestAnimationFrame(segSlide);   // the pill in each switch glides to the new choice
@@ -1841,7 +1856,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
     if (name === 'stats') renderStats();
     if (name === 'more') { var rb = store.get('rushBest', 0); $('rushNote').textContent = rb ? '90 seconds, one pour per map. Your best: ' + rb : '90 seconds, one pour per map'; }
-    if (name === 'settings') { applySettings(); renderName(); }
+    if (name === 'settings') { applySettings(); renderName(); showForget(); }
     if (name !== 'home') { try { $('menuTitle').focus({ preventScroll: true }); } catch (e) {} }
     else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
@@ -2359,6 +2374,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     flushing = true;
     api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones, t: x.t }).then(function (j) {
       flushing = false;
+      if (j && j.ok) store.set('hasRecords', true);
       if (j && j.ok && j.uid && j.token) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
       if (j && j.status === 401) {
         var a1 = acct();
@@ -2943,12 +2959,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function startMusic() {
     stopMusic();
     var tick = function () {
-      if (!settings.music) return;
+      if (!settings.music || !actx || actx.state !== 'running') return;   // still locked (iPhone before the first tap): wait, don't queue notes
       var f = MSCALE[(Math.random() * MSCALE.length) | 0] / (Math.random() < 0.3 ? 2 : 1);
-      tone(f, 0, 2.6, 0.022, true);
-      if (Math.random() < 0.35) tone(f * 1.5, 0.5, 2.2, 0.012, true);
+      if (f < 300) f *= 2;   // phone speakers barely play the low notes
+      tone(f, 0, 2.6, 0.03, true);
+      if (Math.random() < 0.35) tone(f * 1.5, 0.5, 2.2, 0.015, true);
     };
-    tick(); musicTimer = setInterval(tick, 2600);
+    audioMode(); wakeCtx(); tick(); musicTimer = setInterval(tick, 2600);
   }
   function stopMusic() { clearInterval(musicTimer); musicTimer = 0; }
 
@@ -3183,10 +3200,19 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.disabled = true;
     api('forget', { uid: a.uid, token: a.token }).then(function (j) {
       b.disabled = false;
-      if (j && j.ok) { store.set('outbox', []); myAcct(true); renderName(); toast('Deleted from our server. Your progress on this phone stays.'); }
+      if (j && j.ok) { store.set('outbox', []); store.set('hasRecords', false); $('rowForget').hidden = true; myAcct(true); renderName(); toast('Deleted from our server. Your progress on this phone stays.'); }
       else toast(j && j.error ? j.error : 'Couldn\u2019t delete right now. Try again in a minute.');
     }, function () { b.disabled = false; toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
   });
+  /* The Delete row shows only for players who have something on our server (a score or a chosen name). */
+  function showForget() {
+    var row = $('rowForget'), a = acct(); if (!row) return;
+    row.hidden = !store.get('hasRecords', false);
+    if (!a || !a.uid || !a.token) { row.hidden = true; store.set('hasRecords', false); return; }
+    api('check', { uid: a.uid, token: a.token }).then(function (j) {
+      var has = !!(j && j.ok && j.records); store.set('hasRecords', has); row.hidden = !has;
+    }, function () {});
+  }
   $('menuRestore').addEventListener('click', doRestorePrompt);
   $('ioGo').addEventListener('click', ioGo);
   window.addEventListener('online', renderFoot);
@@ -3496,7 +3522,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   // Leaving the app (other tab, home screen, lock screen) silences everything at once; coming back restores music if it was on.
   function hushAudio() { stopMusic(); if (actx && actx.state === 'running') try { actx.suspend(); } catch (e) {} }
-  function wakeAudio() { if (actx && actx.state === 'suspended') try { actx.resume(); } catch (e) {} if (settings.music && !musicTimer) startMusic(); }
+  function wakeAudio() { if (actx && actx.state !== 'running' && actx.state !== 'closed') try { actx.resume(); } catch (e) {} if (settings.music && !musicTimer) startMusic(); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) hushAudio(); else { wakeAudio(); checkNewDay(); armMidnight(); } });
   window.addEventListener('pagehide', hushAudio);
   window.addEventListener('blur', function () { if (document.hidden) hushAudio(); });
