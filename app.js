@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 88;
+  var BUILD = 89;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -1554,6 +1554,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Notes about a mode (Weekly, Practice, Past days) show once each time the game is opened, not on every visit to it. */
   function onceThisVisit(k) { try { if (sessionStorage.getItem('runnel:told:' + k)) return false; sessionStorage.setItem('runnel:told:' + k, '1'); } catch (e) {} return true; }
   function showToast(msg) {
+    if ($('boot')) { setTimeout(function () { showToast(msg); }, 350); return; }   // never over the launch screen: it waits until the game is on screen
     toastAt = Date.now();
     var t = $('toast');                      // a popover: it shows above open sheets, not behind them
     liveHost(t);
@@ -1603,7 +1604,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (sa) { sa.onfinish = function () { shut(); try { sa.cancel(); } catch (e) {} }; d._ct = setTimeout(shut, 700); barTo(260); return; }
     }
     d.addEventListener('animationend', end);        // shut once the fade has really finished, never halfway
-    d._ct = setTimeout(shut, 620); barTo(320);      // in case the animation never runs
+    d._ct = setTimeout(shut, 700); barTo(380);      // in case the animation never runs
   }
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
@@ -3725,7 +3726,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (run >= 1) $('spStatus').textContent += playedToday ? (run === 1 ? ' Day 1 of your streak.' : ' ' + run + ' days in a row.') : ' Play today to make it ' + (run + 1) + ' days in a row.';
     splashOn = true; pauseMapClock(); $('splash').hidden = false; document.body.classList.add('splashing');
     var mn = document.querySelector('main.app'); if (mn) mn.inert = true;      // keyboard focus stays on the start screen
-    setTimeout(function () { try { $('spPlay').focus({ preventScroll: true }); } catch (e) {} }, 50);
+    setTimeout(function () { if (document.documentElement.classList.contains('kbd')) try { $('spPlay').focus({ preventScroll: true }); } catch (e) {} }, 50);   // a focus ring only for keyboard players
   }
   refreshSplash = showSplash;
   var usingKeys = false;   // focus only moves for keyboard players, so touch never shows a stray focus box

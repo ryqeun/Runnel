@@ -29,8 +29,8 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <style>
-#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .45s cubic-bezier(.4,0,.2,1),visibility .45s,transform .45s cubic-bezier(.4,0,.2,1);will-change:opacity}
-#boot.out{opacity:0;visibility:hidden;transform:scale(1.04)}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .5s ease,visibility .5s;will-change:opacity}
+#boot.out{opacity:0;visibility:hidden}
 html.firstrun #boot .bt-bar b{animation-duration:2.3s}html.veryfirst #boot .bt-bar b{animation-duration:2.8s}
 html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!important}
 #boot .bt{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:-24px}
@@ -54,7 +54,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="88">
+<meta name="runnel-build" content="89">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -148,7 +148,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
     <div class="tip"><span class="tip-ic t-day" aria-hidden="true"></span><span id="helpDaily"><b>Every day</b>3 levels, 4 tries each.</span></div>
   </div>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
-  <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
+  <button class="cta" data-close id="helpPlay">Play today's map</button>
   <button class="cta alt" id="helpLearn">Watch the intro again</button>
 </dialog>
 
