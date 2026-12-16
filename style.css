@@ -2078,3 +2078,113 @@ dialog, dialog .dlg-body { overflow-x: hidden; }
 /* The start screen's Play button arrives with the rest (its own dock-in had no fill, so it showed, vanished and came back: the blue flash) */
 .sp-in > .cta.big { animation: spup .55s var(--ease-out) .22s both !important; }
 @media (prefers-reduced-motion: reduce) { .sp-in > .cta.big { animation: none !important; } }
+
+/* ===== Dec 16 evening: one segmented look, side-sliding sheets, picture pages, calm stats, compact Done ===== */
+/* The name reads as a name: Runnel, not RUNNEL */
+.mark, .splash h2 { text-transform: none !important; letter-spacing: .01em !important; }
+
+/* Every segmented control: one groove, one sliding key (same as the leaderboard tabs) */
+.pillseg { position: relative; display: flex !important; gap: 0 !important; padding: 4px !important; border: 0 !important; border-radius: 14px !important; overflow: visible !important;
+  background: rgba(58, 26, 18, .09) !important; box-shadow: inset 0 2px 4px rgba(40, 18, 12, .22), inset 0 -1px 0 rgba(255, 255, 255, .5) !important; }
+.pillseg > button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 4px; margin: 0 !important; border: 0 !important; border-radius: 10px !important;
+  background: transparent !important; box-shadow: none !important; color: var(--muted) !important; font-weight: 700; white-space: nowrap; transition: color .2s; }
+.pillseg > button[aria-pressed="true"] { color: var(--ink) !important; background: transparent !important; box-shadow: none !important; }
+.pillseg > button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.pillseg .seg-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 10px; pointer-events: none;
+  background: linear-gradient(180deg, #FFFDF8, #F6EADB); box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(40, 18, 12, .18), 0 6px 12px -6px rgba(40, 18, 12, .4);
+  transition: transform .38s var(--ease-spring, cubic-bezier(.3, 1.3, .5, 1)), width .38s var(--ease-spring, cubic-bezier(.3, 1.3, .5, 1)); }
+.rivers .pillseg { margin-bottom: 10px; }
+:root[data-theme="dark"] .pillseg { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
+:root[data-theme="dark"] .pillseg .seg-ind { background: linear-gradient(180deg, #4A3129, #36231D); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pillseg { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
+  :root:not([data-theme="light"]) .pillseg .seg-ind { background: linear-gradient(180deg, #4A3129, #36231D); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
+}
+
+/* Back buttons on sheets opened from the menu */
+.sback[hidden] { display: none !important; }
+
+/* Sheets opened from the menu slide in from the side, like the menu's own pages; Back slides them out the same way */
+dialog.push[open]:not(.closing) { animation: dlgPush .42s cubic-bezier(.22, 1, .36, 1) both !important; }
+dialog.pushback[open]:not(.closing) { animation: dlgPushBack .42s cubic-bezier(.22, 1, .36, 1) both !important; }
+dialog.closing.swap { animation: dlgSwap .28s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+dialog.closing.pop { animation: dlgPop .28s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !important; }
+dialog.closing.swap::backdrop, dialog.closing.pop::backdrop { animation: none !important; background-color: transparent !important; backdrop-filter: none !important; }
+@keyframes dlgPush { from { opacity: 0; transform: translateX(48px); } }
+@keyframes dlgPushBack { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes dlgSwap { to { opacity: 0; transform: translateX(-36px); } }
+@keyframes dlgPop { to { opacity: 0; transform: translateX(48px); } }
+@media (max-width: 600px) {
+  @keyframes dlgPush { from { opacity: 1; transform: translateX(100%); } }
+  @keyframes dlgPushBack { from { opacity: .4; transform: translateX(-28%); } }
+  @keyframes dlgSwap { to { opacity: .4; transform: translateX(-28%); } }
+  @keyframes dlgPop { to { opacity: 1; transform: translateX(100%); } }
+}
+@media (prefers-reduced-motion: reduce) { dialog.push[open], dialog.pushback[open], dialog.closing.swap, dialog.closing.pop { animation: none !important; } }
+
+/* Profile pictures: pages of 15, swipe sideways, page number and dots */
+.avhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.avpage { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.avpick { display: flex !important; gap: 0 !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -6px; }
+.avpick::-webkit-scrollbar { display: none; }
+.avpg { flex: 0 0 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: min-content; align-content: start; gap: 10px; padding: 8px; scroll-snap-align: start; scroll-snap-stop: always; }
+.avdots { display: flex; justify-content: center; gap: 4px; margin: 8px 0 2px; }
+.avdots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.avdots button::before { content: ""; width: 7px; height: 7px; border-radius: 99px; background: var(--hair, rgba(58, 26, 18, .2)); transition: width .3s var(--ease-spring, ease), background .2s; }
+.avdots button[aria-current="true"]::before { width: 20px; background: var(--ink); }
+
+/* Stats: one calm palette that follows light and dark; only the numbers stand out */
+.stat, .st-blue, .st-green, .st-gold, .st-grey, .st-fire, .st-purple { --t1: var(--ink) !important; background: var(--track) !important; box-shadow: none !important; }
+.st-ic { background: linear-gradient(180deg, #3A2620, #24140F) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .25) !important; }
+:root[data-theme="dark"] .st-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #120806 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #120806 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; } }
+.stat span { white-space: normal !important; line-height: 1.25; }
+.stat b { padding-right: 34px; }
+
+/* Badges: legend sits at the top, share button sits at the end, nothing floats over the shelves */
+#dlgBadges .binfo { position: static !important; box-shadow: none !important; }
+#dlgBadges .binfo:empty { display: none !important; }
+#badgeShelves .rarkey { margin: 2px 0 6px; }
+.badgeshare { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 18px 0 4px !important; position: static !important; }
+.badgeshare svg, .sharenow svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Done sheet: less text, share first */
+.sharerow { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+.sharerow .cta { margin: 0 !important; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.bic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.donelb { flex-direction: row !important; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 8px 0 !important; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: var(--track); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: transform .15s; }
+.donelb:active { transform: scale(.98); }
+.donelb .go { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+button.bchip.more { cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; }
+.nextrow { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+.nextrow .cta { margin: 0 !important; min-width: 0; }
+.sharenow { display: flex !important; align-items: center; justify-content: center; gap: 7px; }
+
+/* Switching level: the map arrives as a quick wave from the side you moved to, and the level chip flips */
+.board.modein { animation: none !important; }
+.cell.modepop { animation: modepop .44s cubic-bezier(.2, 1.3, .4, 1) var(--cd, 0ms) backwards !important; }
+@keyframes modepop { from { opacity: 0; transform: translateX(var(--mx, 14px)) scale(.6); } }
+#btnDiff.flipin { animation: flipin .5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes flipin { 0% { transform: perspective(300px) rotateX(-80deg); opacity: .3; } 100% { transform: none; opacity: 1; } }
+
+/* Replay: changing between your try and the answer cross-fades the water instead of rebuilding the map */
+.rp-board.rpswap { animation: rpswap .32s ease-out; }
+@keyframes rpswap { from { opacity: .45; transform: scale(.985); } }
+
+/* Theme change: the new colours spread out in a circle from the button you pressed */
+html.themevt::view-transition-old(root) { animation: none; }
+html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(.4, 0, .2, 1); }
+@keyframes vtcircle { from { clip-path: circle(0 at var(--vx, 50%) var(--vy, 50%)); } to { clip-path: circle(150vmax at var(--vx, 50%) var(--vy, 50%)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.modepop, #btnDiff.flipin, .rp-board.rpswap, .avdots button::before { animation: none !important; transition: none !important; }
+  html.themevt::view-transition-new(root) { animation: none; }
+}
+
+/* Undo: one button with its daily count; How to play leaves the top bar after three days (it stays in the menu) */
+#btnHelp[hidden] { display: none !important; }
+#stUndo { display: inline-flex; align-items: center; gap: 6px; }
+#stUndo .uic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#stUndo .ucount { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--track); color: var(--ink); }

@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 70;
+  var BUILD = 71;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -279,7 +279,7 @@
     if (day.pours.length) {
       var hist = store.get(hk(d), {});
       hist[k] = { b: bestPour().c, p: P.par, h: day.hints || 0 };
-      store.set(hk(d), hist);
+      store.set(hk(d), hist); helpIcon();
     }
   }
 
@@ -340,19 +340,25 @@
     if (rock) b.setAttribute('aria-disabled', 'true');   // a rock can't take a stone
     return b;
   }
+  var modeFx = 0;
   function buildBoard() {
-    var board = $('board');
+    var board = $('board'), fx = modeFx; modeFx = 0;
     board.innerHTML = '';
-    board.classList.remove('enter'); void board.offsetWidth; board.classList.add('enter');
-    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter'); }, 400);
+    board.classList.remove('enter', 'modein'); void board.offsetWidth; board.classList.add(fx ? 'modein' : 'enter');
+    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein'); }, fx ? 900 : 400);
+    if (fx) {   // switching level: a little wave of squares from the side you moved to, and the level chip flips
+      var lc = $('btnDiff'); lc.classList.remove('flipin'); void lc.offsetWidth; lc.classList.add('flipin');
+    }
     board.style.gridTemplateColumns = 'repeat(' + W + ', minmax(0, 1fr))'; board.style.gridTemplateRows = 'repeat(' + W + ', minmax(0, 1fr))';   // squares never grow with their contents
     setTimeout(sizeBoard, 0);
     cells = [];
     for (var i = 0; i < W * W; i++) {
       var c = makeCell(P.heights[i], i, W, P.heights.feat, P);
       c.tabIndex = i === 0 ? 0 : -1;      // one tab stop; arrow keys move inside the map
+      if (fx) { var col = i % W, row = i / W | 0; c.style.setProperty('--cd', ((fx > 0 ? col : W - 1 - col) + row) * 22 + 'ms'); c.style.setProperty('--mx', (fx > 0 ? 14 : -14) + 'px'); c.classList.add('modepop'); }
       board.appendChild(c); cells.push(c);
     }
+    if (fx) { var mine = cells; setTimeout(function () { mine.forEach(function (c) { c.classList.remove('modepop'); }); }, 900); }
   }
   function firesOut() {                                  // fires put out by any pour on this map today
     var n = day && day.pours ? day.pours.length - (anim || holdPar ? 1 : 0) : 0;   // while the water runs, the new pour hasn't put anything out yet
@@ -505,8 +511,10 @@
     for (var t = 0; t < free; t++) tray += '<span class="plate"><button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '" aria-label="Stone: drag it onto the map, or press it and then press a square"></button></span>';
     for (var t2 = free; t2 < stoneMax(); t2++) tray += '<span class="plate empty" aria-hidden="true"></span>';   // an empty dish: that stone is on the map
     tray += '</span>';
-    tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && !isDone() ? '' : ' disabled') + '>Undo</button>' +
-      '<button class="chip small-chip" id="stReset"' + (day.stones.length && !isDone() ? '' : ' disabled') + '>Reset</button></span>';
+    var ul = undosLeft();   // one Undo button; Reset is gone (a stone you tap lifts off, so clearing two or three is a tap each)
+    tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && ul && !isDone() ? '' : ' disabled') +
+      ' aria-label="Undo' + (ul === Infinity ? '' : ', ' + ul + ' left today') + '"><svg class="uic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9"/></svg>Undo' +
+      (ul === Infinity ? '' : '<b class="ucount">' + ul + '</b>') + '</button></span>';
     var fa = document.activeElement, keep = fa && $('tray').contains(fa) ? (fa.id ? '#' + fa.id : '.tstone') : null;
     $('tray').innerHTML = tray;
     if (keep) { var back = $('tray').querySelector(keep + ':not([disabled])') || $('tray').querySelector('.tstone, button:not([disabled])'); if (back) back.focus(); }   // keyboard focus survives the redraw
@@ -558,7 +566,7 @@
     var chips = '', b = bestPour(), nx = practice ? null : nextMap(), wonMap = !!b && b.c >= winNeed(P.par), next = '';
     if (!practice) {
       if (isDone()) {
-        next = nx && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>' : '<button class="cta big" id="chipResult">See today\u2019s results</button>';
+        next = nx && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>' : '<div class="nextrow"><button class="cta big" id="chipResult">See results</button><button class="cta alt big sharenow" id="nextShare" aria-label="Share your result">' + SHARE_IC + '<span>Share</span></button></div>';
         if (!b || b.c < P.par) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
       }
     }
@@ -567,8 +575,11 @@
       else if (day.pours.length >= 2) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">Show the answer</button>';
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
-    $('nextBox').innerHTML = next; $('nextBox').hidden = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
-    if (beat) setTimeout(render, celebrateUntil - Date.now() + 20); else if (next) $('nextBox').classList.add('slidein');
+    var nbx = $('nextBox'), nbHide = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
+    if (nbx._html !== next) { nbx._html = next; nbx.innerHTML = next; nbx._shown = false; }   // the same buttons stay put: re-drawing them made them flash
+    nbx.hidden = nbHide;
+    if (beat) setTimeout(render, celebrateUntil - Date.now() + 20);
+    else if (next && !nbHide && !nbx._shown) { nbx._shown = true; nbx.classList.remove('slidein'); void nbx.offsetWidth; nbx.classList.add('slidein'); }
     $('board').classList.toggle('wonglow', beat);
     if (!practice && !isDone() && DIFF[diff].hints) {
       var left = DIFF[diff].hints - (day.hints || 0);
@@ -655,6 +666,7 @@
     if (cells[river.pour]) cells[river.pour].classList.add('end');
     var stepMs = reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length));   // a long river runs faster, so a pour never drags past ~2.5 s
     if (stepMs) flowSound(river.steps.length, stepMs); else if (settings.sound) sfx('pour');
+    var t0 = performance.now();   // each step is timed from the start, like the sound, so the water and its bubbles never drift apart
     function tick() {
       if (step >= river.steps.length) { finishAnim(); return; }
       var cur = river.steps[step++];
@@ -667,9 +679,8 @@
       var before = day.pours.slice(0, -1).reduce(function (m, x) { return Math.max(m, x.c); }, 0);   // earlier tries only: this pour counts as the water arrives
       if (!(practice && practice.rush)) $('par').innerHTML = parHtml(Math.max(got, before));   // live count while the water runs
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
-      if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); if (won) setTimeout(function () { chime(true); }, 250); }
-      if (won && !anim.wonFx) { anim.wonFx = 1; if (!reduce) chime(true); }
-      anim.timer = setTimeout(tick, stepMs);
+      if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); }   // the hiss lands on the same frame the fire goes out; the win chord waits for the map's celebration
+      anim.timer = setTimeout(tick, stepMs ? Math.max(0, t0 + step * stepMs - performance.now()) : 0);
     }
     tick();
   }
@@ -684,7 +695,7 @@
     if (cb && river.count >= P.par && !practice) {
       var b = $('board'); b.classList.remove('celebrate'); void b.offsetWidth; b.classList.add('celebrate');
       chime();
-    }
+    } else if (cb && practice && !practice.rush && river.count >= P.par) chime(true);
     if (cb) cb();
   }
 
@@ -934,8 +945,12 @@
   function isRock(i) { var f = P.heights.feat; return !!(f && f.rock && f.rock.indexOf(i) >= 0); }
   var stoneHist = [];
   function pushStones() { stoneHist.push(day.stones.slice()); if (stoneHist.length > 30) stoneHist.shift(); }
-  function undoStones() { if (!stoneHist.length || !canEdit()) return; day.stones = stoneHist.pop().filter(function (i, n, a) { return canHoldStone(i) && a.indexOf(i) === n; }).slice(0, stoneMax()); view = null; clearSel(); save(); render(); thock(); }
-  function resetStones() { if (!day.stones.length || !canEdit()) return; pushStones(); day.stones = []; view = null; clearSel(); save(); render(); thock(); }
+  var UNDO_MAX = { b: 5, i: 4, p: 3 };   // undos per map per day: fewer as the level gets harder (practice and Rush stay free)
+  function undosLeft() { return practice ? Infinity : Math.max(0, (UNDO_MAX[diff] || 3) - (day.undos || 0)); }
+  function undoStones() { if (!stoneHist.length || !canEdit()) return;
+    if (!undosLeft()) { toast('No undos left today on this level. Tap a stone to lift it.'); return; }
+    if (!practice) day.undos = (day.undos || 0) + 1;
+    day.stones = stoneHist.pop().filter(function (i, n, a) { return canHoldStone(i) && a.indexOf(i) === n; }).slice(0, stoneMax()); view = null; clearSel(); save(); render(); sfx('undo'); buzz(8); }
   function liftOff(i) {   // a picked-up stone floats up and fades instead of blinking out
     var c = cells && cells[i], st = c && c.querySelector('.s');
     if (!st || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1068,8 +1083,14 @@
     var dark = t === 'dark' || (t === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
     document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) { m.removeAttribute('media'); m.setAttribute('content', getComputedStyle(document.body).backgroundColor || (dark ? '#1E0F0C' : '#FFF4E6')); });
   }
-  function setTheme(v) {
-    settings.theme = v; store.set('theme', v); applyTheme(); applySettings();
+  function setTheme(v, from) {
+    var go = function () { settings.theme = v; store.set('theme', v); applyTheme(); applySettings(); };
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!document.startViewTransition || reduce || settings.theme === v) { go(); return; }
+    var r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, root = document.documentElement;
+    root.style.setProperty('--vx', (r ? r.left + r.width / 2 : innerWidth / 2) + 'px'); root.style.setProperty('--vy', (r ? r.top + r.height / 2 : innerHeight / 2) + 'px');
+    root.classList.add('themevt');
+    try { var t = document.startViewTransition(go); t.finished.then(function () { root.classList.remove('themevt'); }, function () { root.classList.remove('themevt'); }); } catch (e) { root.classList.remove('themevt'); go(); }
   }
   function buzz(ms) {   // phones can't feel pulses under ~20 ms, so taps get 25+ ms
     if (!settings.haptics || !navigator.vibrate) return;
@@ -1081,17 +1102,24 @@
   function tone(freq, start, dur, vol, soft) {
     if (document.hidden) return;                       // never make sound while the app isn't on screen
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      var o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + start;
-      o.type = 'sine'; o.frequency.setValueAtTime(freq, t); if (!soft) o.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
-      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+      var X = audioCtx(); if (X.state === 'suspended') X.resume();
+      var o = X.createOscillator(), g = X.createGain(), t = X.currentTime + start;
+      o.type = soft ? 'triangle' : 'sine'; o.frequency.setValueAtTime(freq, t); if (!soft) o.frequency.exponentialRampToValueAtTime(freq * 0.55, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);   // a soft start: no click
+      o.connect(g); g.connect(sndOut()); o.start(t); o.stop(t + dur + 0.02);
     } catch (e) {}
   }
   var SCALE = [392, 440, 523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760];
 
   /* Sound effects: ZzFX micro synth by Frank Force (MIT, github.com/KilledByAPixel/ZzFX), sharing our one AudioContext. */
   function audioCtx() { return (actx = actx || new (window.AudioContext || window.webkitAudioContext)()); }
+  var sndBus = null;   // every sound goes through one gentle limiter, so stacked sounds never crackle or jump in loudness
+  function sndOut() {
+    var X = audioCtx();
+    if (!sndBus || sndBus.context !== X) { var c = X.createDynamicsCompressor(); c.threshold.value = -14; c.knee.value = 12; c.ratio.value = 4; c.attack.value = 0.004; c.release.value = 0.18;
+      var g = X.createGain(); g.gain.value = 0.9; g.connect(c); c.connect(X.destination); sndBus = g; }
+    return sndBus;
+  }
   var zzfxCore = (p=1,k=.05,b=220,e=0,r=0,t=.1,q=0,D=1,u=0,y=0,v=0,z=0,l=0,E=0,A=0,F=0,c=0,w=1,m=0,B=0
 ,N=0)=>{let M=Math,d=2*M.PI,R=44100,G=u*=500*d/R/R,C=b*=(1-k+2*k*M.random(k=[]))*d/R,
 g=0,H=0,a=0,n=1,I=0,J=0,f=0,h=N<0?-1:1,x=d*h*N*2/R,L=M.cos(x),Z=M.sin,K=Z(x)/4,O=1+K,
@@ -1103,16 +1131,40 @@ f:(f<0?-1:1)*M.abs(f)**D)*(a<e?a/e:a<e+m?1-(a-e)/m*(1-w):a<e+m+r?w:a<h-c?(h-a-c)
 0),f=c?f/2+(c>a?0:(a<h-c?1:(h-a)/c)*k[a-c|0]/2/p):f,N?f=W=S*T+Q*(T=U)+P*(U=f)-Y*V-X*(
 V=W):0),x=(b+=u+=y)*M.cos(A*H++),g+=x+x*E*(a*a*d%2-1),n&&++n>z&&(b+=v,C+=v,n=0),!l||++I%l
 ||(b=C,u=G,n=n||1);X=audioCtx(),p=X.createBuffer(1,h,R);p.getChannelData(0).set(k);b=X.
-createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
+createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var SFX = {
     stone: [.7, .05, 140, .005, .02, .07, 4, 1.6, , , , , , .4, , , , .7],        // a stone clacking down
     lift:  [.4, .05, 260, .005, .02, .05, 1, 1.2, 6],                         // picking it back up
     fizz:  [.9, .1, 900, .01, .08, .35, 4, 1.8, -2, , , , , .8, , .2, , .5, .1], // fire hissing out into steam
     pour:  [.35, .05, 330, .04, .18, .3, 0, 1.4, 3, , , , , , , , .05, .6]        // the water setting off
   };
-  function sfx(name) {
+  function noise(X) {   // two seconds of soft (brown-ish) noise, made once
+    if (!noiseBuf || noiseBuf.sampleRate !== X.sampleRate) { noiseBuf = X.createBuffer(1, X.sampleRate * 2, X.sampleRate); var ch = noiseBuf.getChannelData(0), b = 0; for (var i = 0; i < ch.length; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); ch[i] = b * 6; } }
+    return noiseBuf;
+  }
+  function env(X, g, t, peak, a, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+  function burst(X, t, type, f0, f1, q, peak, a, d) {   // a shaped puff of noise: clicks, splashes and steam are all made from this
+    var n = X.createBufferSource(), f = X.createBiquadFilter(), g = X.createGain();
+    n.buffer = noise(X); f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+    env(X, g, t, peak, a, d); n.connect(f); f.connect(g); g.connect(sndOut()); n.start(t, Math.random() * 1.5); n.stop(t + a + d + 0.05);
+  }
+  function blip(X, t, type, f0, f1, peak, a, d) {
+    var o = X.createOscillator(), g = X.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+    env(X, g, t, peak, a, d); o.connect(g); g.connect(sndOut()); o.start(t); o.stop(t + a + d + 0.05);
+  }
+  var FX = {
+    stone: function (X, t) { var p = 0.92 + Math.random() * 0.16;   // a pebble set down on wet ground: a woody knock with a tiny tick on top
+      blip(X, t, 'triangle', 230 * p, 120 * p, 0.32, 0.003, 0.11); burst(X, t, 'highpass', 2600, 2600, 0.7, 0.16, 0.001, 0.025); blip(X, t + 0.01, 'sine', 520 * p, 380 * p, 0.06, 0.002, 0.05); },
+    lift: function (X, t) { blip(X, t, 'sine', 480, 920, 0.11, 0.004, 0.07); burst(X, t, 'bandpass', 1800, 3200, 2, 0.04, 0.002, 0.05); },   // a soft pluck upward
+    undo: function (X, t) { blip(X, t, 'sine', 700, 420, 0.09, 0.004, 0.09); blip(X, t + 0.06, 'triangle', 210, 140, 0.18, 0.003, 0.09); },   // a quick step back, then the stone lands
+    fizz: function (X, t) { burst(X, t, 'bandpass', 5200, 1300, 1.1, 0.2, 0.012, 0.5);   // steam: a hiss that sinks, with a small soft pop as the flame goes
+      blip(X, t, 'sine', 190, 80, 0.16, 0.004, 0.14); burst(X, t + 0.04, 'highpass', 6000, 3500, 0.5, 0.05, 0.02, 0.35); },
+    pour: function (X, t) { burst(X, t, 'lowpass', 1500, 500, 0.8, 0.18, 0.02, 0.32); blip(X, t, 'sine', 300, 520, 0.06, 0.01, 0.12); }   // instant water: one splash
+  };
+  function sfx(name, when) {
     if (!settings.sound || document.hidden) return;
-    try { zzfxCore.apply(null, SFX[name]); } catch (e) {}
+    try { var X = audioCtx(); if (X.state === 'suspended') X.resume(); (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
   /* The water's sound, laid out on the audio clock for the whole pour at once, so it moves with the water:
@@ -1125,21 +1177,20 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     try {
       var X = audioCtx(); if (X.state === 'suspended') X.resume();
       var t0 = X.currentTime + 0.03 + (lead || 0), dur = Math.max(0.25, n * stepMs / 1000), end = t0 + dur;
-      if (!noiseBuf) { noiseBuf = X.createBuffer(1, X.sampleRate * 2, X.sampleRate); var ch = noiseBuf.getChannelData(0), b = 0; for (var i = 0; i < ch.length; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); ch[i] = b * 6; } }   // soft (brown-ish) noise
       var src = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(), lfo = X.createOscillator(), lg = X.createGain();
-      src.buffer = noiseBuf; src.loop = true;
+      src.buffer = noise(X); src.loop = true;
       bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.9;
       lfo.frequency.value = 5.5; lg.gain.value = 260; lfo.connect(lg); lg.connect(bp.frequency);   // the gurgle
       g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.08);
       g.gain.setValueAtTime(0.11, Math.max(t0 + 0.09, end - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.28);   // fades as the water settles
-      src.connect(bp); bp.connect(g); g.connect(X.destination);
+      src.connect(bp); bp.connect(g); g.connect(sndOut());
       src.start(t0); lfo.start(t0); src.stop(end + 0.32); lfo.stop(end + 0.32);
       var nodes = [src, lfo];
       for (var k = 0; k < n; k++) {                       // a bubble per step, on the same clock as the squares lighting up
         var o = X.createOscillator(), og = X.createGain(), t = t0 + k * stepMs / 1000, f = 420 + Math.random() * 260 + Math.min(k, 12) * 18;
         o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.9, t + 0.06);   // bubbles rise in pitch
         og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.045, t + 0.008); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
-        o.connect(og); og.connect(X.destination); o.start(t); o.stop(t + 0.08); nodes.push(o);
+        o.connect(og); og.connect(sndOut()); o.start(t); o.stop(t + 0.08); nodes.push(o);
       }
       flowNow = { nodes: nodes, g: g, X: X };
     } catch (e) { flowNow = null; }
@@ -1149,7 +1200,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var f = flowNow; flowNow = null;
     try { var t = f.X.currentTime; f.g.gain.cancelScheduledValues(t); f.g.gain.setTargetAtTime(0.0001, t, 0.03); f.nodes.forEach(function (o) { try { o.stop(t + 0.12); } catch (e) {} }); } catch (e) {}
   }
-  function chime(quiet) { if (settings.calm) return; if (settings.sound) [660, 880, 1320].forEach(function (f, k) { tone(f, k * 0.11, 0.35, 0.06, true); }); if (!quiet) buzz(30); }
+  function chime(quiet) { if (settings.calm) return;
+    if (settings.sound) [523.25, 659.25, 783.99, 1046.5].forEach(function (f, k) { tone(f, k * 0.085, 0.5, 0.07, true); tone(f * 2, k * 0.085 + 0.01, 0.25, 0.012, true); tone(f, k * 0.085 + 0.24, 0.45, 0.018, true); });   // up the chord, with a soft echo
+    if (!quiet) buzz(30); }
   function thock() { sfx('stone'); }
 
   function applySettings() {
@@ -1167,6 +1220,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var nn = $('numsNote'); if (nn) nn.textContent = settings.contrast ? 'Always on with High contrast' : '1 is low, 9 is high';
     if (settings.music && !musicTimer) startMusic();
     if (!settings.music) stopMusic();
+    requestAnimationFrame(segSlide);   // the pill in each switch glides to the new choice
   }
   function setSetting(k, v) { settings[k] = v; store.set(k, v); applySettings(); if (P) render(); if (k === 'haptics' && v) { try { navigator.vibrate && navigator.vibrate([45, 70, 45]); } catch (e) {} if (navigator.vibrate) toast('Vibration on. No buzz? Your phone may be on silent: Chrome won\u2019t vibrate then.'); } }
 
@@ -1179,6 +1233,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     Object.keys(won).forEach(function (k) { if (won[k] >= 3) set[k] = 3; });
     return set;
   }
+  function helpIcon() { $('btnHelp').hidden = Object.keys(playedDays()).length >= 3; }   // after three days of play, How to play lives in the menu only
   function dayStep(k, n) { var d = new Date(Date.parse(k + 'T12:00:00')); d.setDate(d.getDate() + n); return R.dateKeyLocal(d); }
   function lifeStats() {
     var set = playedDays(), keys = Object.keys(set).sort(), today = todayKey();
@@ -1330,17 +1385,19 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
 
   /* ---------- dialogs ---------- */
-  function openDlg(id) {
+  function openDlg(id, how) {
     var d = $(id);
-    if (d.classList.contains('closing')) { clearTimeout(d._ct); d.classList.remove('closing'); }   // reopened while sliding away: keep it
+    if (d.classList.contains('closing')) { clearTimeout(d._ct); d.classList.remove('closing', 'swap', 'pop'); }   // reopened while sliding away: keep it
     var fresh = !d.open;
+    if (fresh) { d.classList.remove('push', 'pushback'); if (how) d.classList.add(how); }
+    var sb = d.querySelector('.sback'); if (sb && fresh) sb.hidden = d.dataset.back !== 'menu';
     if (fresh) { d.dataset.openedAt = Date.now(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } backArm(); }
     if (fresh) {                                   // re-rendering an open dialog keeps your place
       d.scrollTop = 0;
       var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
       d.tabIndex = -1; try { d.focus({ preventScroll: true }); } catch (e) {}
     }
-    syncDlg();
+    syncDlg(); requestAnimationFrame(segSlide);   // pills inside a sheet only get a width once it shows
     var tp = $('topop');
     if (tp.hidePopover && popBusy) try { if (tp.matches(':popover-open')) { tp.hidePopover(); tp.showPopover(); } } catch (e) {}
   }
@@ -1349,9 +1406,20 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function closeDlg(d) {
     if (!d || !d.open || d.classList.contains('closing')) return;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function () { d.classList.remove('closing'); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
+    var shut = function () { d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback'); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     if (reduce) { shut(); return; }
     d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230);
+  }
+  /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
+  function pushDlg(id) {
+    var m = $('dlgMenu'), d = $(id), from = m.open && !m.classList.contains('closing');
+    d.dataset.back = from ? 'menu' : '';
+    if (from) { m.classList.add('swap'); closeDlg(m); }
+    openDlg(id, from ? 'push' : '');
+  }
+  function sheetBack(d) {
+    d.dataset.back = ''; d.classList.add('pop'); closeDlg(d);
+    menuPanel('home'); openDlg('dlgMenu', 'pushback'); backArm();
   }
   /* The phone's Back button closes the open sheet instead of leaving the game: one history step stands for "a sheet is open". */
   var backSkip = false;
@@ -1363,8 +1431,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     open.sort(function (a, b) { return (+b.dataset.openedAt || 0) - (+a.dataset.openedAt || 0); });
     var top = open[0];
     if (top.id === 'dlgMenu' && top.dataset.panel && top.dataset.panel !== 'home') { menuPanel('home'); backArm(); return; }
+    if (top.dataset.back === 'menu') { sheetBack(top); return; }   // Back from a page opened in the menu returns to the menu
     closeDlg(top);
-    if (top.dataset.back === 'menu') { top.dataset.back = ''; menuPanel('home'); openDlg('dlgMenu'); backArm(); return; }   // Back from a page opened in the menu returns to the menu
     if (open.length > 1) backArm();
   });
   document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () {
@@ -1405,7 +1473,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
     $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'first try on every level' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total');
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'First try on every map. Perfect!' : 'Every fire is out! New maps at midnight.') :
-      ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' + tapWord() + ' a level to see its answer below. New maps at midnight.' :
+      ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
     var fold = document.querySelector('#dlgDone details.more'); if (fold && ts.state === 'over') fold.open = true;   // after a loss the answer is the first thing you want
@@ -1450,6 +1518,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Look at another map of today's levels (behind the results, or from the trail sheet) */
   function viewMap(d) {
     pauseMapClock();
+    modeFx = d === diff ? 0 : ORDER.indexOf(d) > ORDER.indexOf(diff) ? 1 : -1;
     diff = d; settings.nums = numsPref(); applySettings();
     P = puzzleFor(key); W = P.w; missNote = 0;
     day = readDay(key, diff); dayOf = { k: key, d: diff };
@@ -1473,6 +1542,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var stonesTxt = function (n) { return n ? n + (n === 1 ? ' stone' : ' stones') : 'no stones'; };
     var show = function (which, sol) {
       document.querySelectorAll('[data-rv]').forEach(function (x) { x.setAttribute('aria-pressed', x.dataset.rv === which); });
+      requestAnimationFrame(segSlide);
       if (which === 'mine') { mountReplay($('doneReplay'), P, b); $('doneRvText').textContent = 'Your best try, step by step.'; }
       else {
         var x = sol || { pour: P.pour, stones: P.stones, count: P.par };
@@ -1500,6 +1570,9 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     render();
   }
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
+  var SHARE_IC = '<svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H6.5A2.5 2.5 0 0 0 4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14a2.5 2.5 0 0 0-2.5-2.5H16"/></svg>';
+  /* The invite: what it is, why it's nice, where to play. Short enough to read in a chat bubble. */
+  function inviteText() { return 'Runnel \uD83D\uDCA7 a tiny water puzzle, new every day.\nDrop a few stones, guide the water, put out every fire. Three levels, free, no sign-up.\n' + SHARE_LINK; }
   function manualCopy(text) {
     $('ioText').value = text; $('ioText').readOnly = true;
     $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = tapWord() === 'Tap' ? 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.' : 'Your browser blocked automatic copying. The text below is selected: press Ctrl+C (Cmd+C on a Mac) to copy it.';
@@ -1511,7 +1584,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* The sharing reward comes only once something was really shared or copied, not when the share sheet is cancelled. */
   function shareText(text) {
     var copy = function () {
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied \u201C' + text.split('\n')[0] + '\u2026\u201D Paste it anywhere.'); markShared(); }, function () { manualCopy(text); });
+      if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it in any chat.'); markShared(); }, function () { manualCopy(text); });
       else manualCopy(text);
     };
     if (navigator.share) navigator.share({ text: text }).then(function () { toast('Shared!'); markShared(); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
@@ -1522,19 +1595,18 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function clock(ms) { var s = Math.max(1, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function share() {
-    // Wordle-style: one square per try (blue = every fire out, yellow = some, black = none); unused tries are left off
-    var tot = 0, all = 0, lines = ORDER.map(function (d) {
+    // Wordle-style and calm: one square per try (blue = every fire out, yellow = some, black = none), one row per level,
+    // each row led by its level's mark (sprout, mountain, crown). The link last, on its own line, so chats show the preview card.
+    var tot = 0, all = 0, MARK = { b: '\uD83C\uDF31', i: '\u26F0\uFE0F', p: '\uD83D\uDC51' }, lines = ORDER.map(function (d) {
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
       all += pz.par; if (m.tries) tot += m.best;
       var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE6' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
-      return (sq || '\u2796') + ' ' + { b: '\u26AA', i: '\uD83D\uDD35', p: '\uD83D\uDFE1' }[d] + ' ' + DIFF[d].name + (rec.ms && m.won ? ' ' + clock(rec.ms) : '') + (rec.hints ? ' \uD83D\uDCA1' : '');   // squares first so rows line up, then which level
+      return MARK[d] + ' ' + (sq || '\uD83D\uDD12');
     });
-    var ts = trailState(key), headline = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day' : 'All three cleared') : ts.state === 'over' ? ORDER.filter(function (d) { return mapInfo(d, key).won; }).length + ' of 3 cleared' : '';
-    var pm = mapInfo('p', key), prec = store.get(dk(key, 'p'), {});
-    if (ts.state === 'cleared' && headline !== 'Perfect day' && pm.tries === 1 && !prec.hints) headline = 'Pro on the first try';   // the brag worth posting
+    var ts = trailState(key), perfectDay = ts.state === 'cleared' && ORDER.every(function (d) { return mapInfo(d, key).tries === 1; });
     var stk = lifeStats().streak;
-    var foot = [headline, stk > 1 ? stk + '-day streak' : ''].filter(Boolean).join(' \u00B7 ');
-    var text = 'Runnel #' + R.puzzleNumber(key) + '  ' + tot + '/' + all + ' \uD83D\uDD25\n\n' + lines.join('\n') + '\n\n' + (foot ? foot + '\n' : '') + SHARE_URL + '/?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
+    var head = 'Runnel #' + R.puzzleNumber(key) + ' \u00B7 ' + tot + '/' + all + ' \uD83D\uDD25' + (perfectDay ? ' \u00B7 perfect day' : '');
+    var text = head + '\n\n' + lines.join('\n') + '\n\n' + (stk > 1 ? stk + '-day streak\n' : '') + SHARE_URL + '/?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
     shareText(text);
   }
 
@@ -1568,7 +1640,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   function renderDays() {
     var L = lifeStats(), today = todayKey(), cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    $('daysGrid').innerHTML = statCell(L.total, L.total === 1 ? 'Day played' : 'Days played', 'cal', 'blue') + statCell(L.streak, 'Current streak', 'flame', 'fire') + statCell(L.best, 'Longest streak', 'up', 'purple') + statCell(Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length, 'Days with every fire out', 'star', 'gold');
+    $('daysGrid').innerHTML = statCell(L.total, L.total === 1 ? 'Day played' : 'Days played', 'cal', 'blue') + statCell(L.streak, 'Current streak', 'flame', 'fire') + statCell(L.best, 'Longest streak', 'up', 'purple') + statCell(Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length, 'Perfect days', 'star', 'gold');
     // show only the weeks since you started (up to 4), so a new player doesn't see a big empty grid
     var since = L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) : 0, rows = Math.min(4, Math.max(1, Math.ceil((since + 1) / 7)));
     var html = '', start = dayStep(today, -(rows * 7 - 1));
@@ -1664,17 +1736,25 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
 
   /* ---------- Flow Replay: play, pause and step through any river ---------- */
   function mountReplay(el, puz, pour) {
+    if (el._rpStop) el._rpStop();          // the last replay's timer stops with it
     var w = puz.w, list = [], r = R.simulate(puz.heights, w, w, pour.p, pour.s);
     r.pour = pour.p;
     var n = r.steps.length, k = n, timer = 0;
     var dna = R.riverShape(r, w, w);
-    el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',minmax(0,1fr))"></div>' +
-      '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
-      '<button data-rp="play" class="rp-play" aria-label="Play">&#9654;</button><button data-rp="fwd" aria-label="Step forward">&rsaquo;</button>' +
-      '<span class="rp-step" aria-live="polite"></span></div>' +
-      '<p class="sr">' + (puz.flowers ? R.wateredCount(r, puz.flowers) + ' of ' + puz.flowers.length + ' fires out.' : r.count + ' squares.') + '</p>';
-    var board = el.firstChild;
-    Array.prototype.forEach.call(puz.heights, function (v, i) { var c = makeCell(v, i, w, puz.heights.feat, puz); c.tabIndex = -1; c.disabled = true; board.appendChild(c); list.push(c); });
+    var srTxt = puz.flowers ? R.wateredCount(r, puz.flowers) + ' of ' + puz.flowers.length + ' fires out.' : r.count + ' squares.';
+    if (el._rp && el._rp.puz === puz && el.contains(el._rp.list[0])) {   // same map: keep the squares and buttons, only the water changes
+      list = el._rp.list; el.querySelector('p.sr').textContent = srTxt;
+      var rb = el.firstChild; rb.classList.remove('rpswap'); void rb.offsetWidth; rb.classList.add('rpswap');
+    } else {
+      el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',minmax(0,1fr))"></div>' +
+        '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
+        '<button data-rp="play" class="rp-play" aria-label="Play">&#9654;</button><button data-rp="fwd" aria-label="Step forward">&rsaquo;</button>' +
+        '<span class="rp-step" aria-live="polite"></span></div>' +
+        '<p class="sr">' + srTxt + '</p>';
+      var board = el.firstChild;
+      Array.prototype.forEach.call(puz.heights, function (v, i) { var c = makeCell(v, i, w, puz.heights.feat, puz); c.tabIndex = -1; c.disabled = true; board.appendChild(c); list.push(c); });
+      el._rp = { puz: puz, list: list };
+    }
     function show() {
       var shown = new Uint8Array(w * w), cnt = 0;
       for (var j = 0; j < k; j++) r.steps[j].forEach(function (i) { shown[i] = 1; cnt++; });
@@ -1682,7 +1762,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var fw = 0; (puz.flowers || []).forEach(function (f) { if (shown[f]) fw++; });
       el.querySelector('.rp-step').textContent = puz.flowers ? fw + ' of ' + puz.flowers.length + ' fires out' : 'Step ' + k + '/' + n;
     }
-    function stop() { if (timer && k < n) stopFlow(); clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); }
+    function stop() { if (timer && k < n) stopFlow(); clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); if (b.getAttribute('aria-label') !== 'Play') { b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); } }
+    el._rpStop = stop;
     function play() {
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { k = n; show(); return; }
       if (k >= n) k = 0;
@@ -1944,6 +2025,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var data = {};
     try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && !NOT_IN_CODE[k]) data[k] = localStorage.getItem(k); }); } catch (e) {}
     if (ticket) data._t = ticket;
+    var av = acct(); if (av && av.av >= 0) data._av = av.av;   // the picture you chose comes along too
     return 'RUNNEL1:' + btoa(unescape(encodeURIComponent(JSON.stringify(data))));
   }
   function doExport() {
@@ -1979,7 +2061,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
       var ticket = typeof data._t === 'string' && /^[0-9a-f]{24}$/.test(data._t) ? data._t : null;
-      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v[3456]:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[456]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+)$/;
+      var okKey = /^runnel:v1:(gd:[bip]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p)?|pz:(v[3456]:)?[bip]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[456]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+|practiceWins|badgeQ)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
@@ -1988,9 +2070,12 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
       closeDlg($('dlgIO')); diff = store.get('diff', 'i'); loadSettings(); applyTheme(); applyCosmetics();
       applySettings(); loadDaily();
+      var pic = typeof data._av === 'number' && data._av >= 0 && data._av < AV_COUNT ? data._av : -1;
+      var setPic = function () { var a = acct(); if (pic < 0 || !a || !a.uid) return; a.av = pic; store.set('acct', a); renderName(); };   // only onto a real account
+      setPic();
       var next = hex(16);
       if (ticket) api('claim', { code: ticket, next: next }).then(function (j) {   // the name moves here; the old phone and any copy of the code stop working
-        if (j && j.ok && j.uid) { store.set('acct', { uid: j.uid, token: next, name: j.name || null }); store.set('keyRotated', 1); renderName(); toast('Progress restored. You are ' + (j.name || 'back on the leaderboard') + ' on this phone now.'); }
+        if (j && j.ok && j.uid) { store.set('acct', { uid: j.uid, token: next, name: j.name || null }); store.set('keyRotated', 1); setPic(); renderName(); toast('Progress restored. You are ' + (j.name || 'back on the leaderboard') + ' on this phone now.'); }
         else toast('Progress restored. That code\u2019s name link was used or expired, so you get a new nickname here.');
       }, function () { toast('Progress restored. Go online and restore again to bring your leaderboard name.'); });
       else toast('Progress restored.');
@@ -2105,8 +2190,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       if (!j || !j.ok || !j.top.length) return;
       var t = j.top[0], me = j.me, pct = me && j.total > 1 && me.below ? Math.floor(me.below / (j.total - 1) * 100) : 0;
       var tied = me ? (j.top || []).filter(function (x) { return x.rank === me.rank; }).length - 1 : 0;
-      $('doneLbText').textContent = (me ? (tied > 0 ? 'Tied #' + me.rank + ' with ' + tied + (tied === 1 ? ' other' : ' others') : 'You\u2019re #' + me.rank) + ' of ' + j.total + (j.total === 1 ? ' player' : ' players') + ' today.' : '') +
-        (t && !t.me && !(me && t.rank === me.rank) ? ' Top: ' + lbName(t) + ', ' + t.count + (t.count === 1 ? ' fire' : ' fires') + ' in ' + t.tries + (t.tries === 1 ? ' try.' : ' tries.') : '');
+      $('doneLbText').innerHTML = me ? '<b>' + (tied > 0 ? 'Tied #' : '#') + me.rank + '</b> of ' + j.total + ' today' : 'Today\u2019s leaderboard';
       box.hidden = false;
       if (me && me.rank <= 10 && j.total >= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
       if (me && me.rank === 1 && j.total >= 3) { var hb = store.get('badges', {}); if (!hb.champion) { hb.champion = key; store.set('badges', hb); badgeToast('champion'); } }
@@ -2114,17 +2198,21 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   }
   var boardDiff = 't', boardDay = 0;
   function segSlide() {                                   // the pill behind the pressed tab glides to it
-    document.querySelectorAll('#dlgBoard .fmts').forEach(function (g) {
+    document.querySelectorAll('#dlgBoard .fmts, .pillseg').forEach(function (g) {
       var on = g.querySelector('[aria-pressed="true"]'), ind = g.querySelector('.seg-ind');
       if (!ind) { ind = document.createElement('i'); ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true'); g.insertBefore(ind, g.firstChild); }
       if (!on || !on.offsetWidth) return;
+      var first = !ind._ok; if (first) ind.style.transition = 'none';   // the first time it just sits there; after that it glides
       ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px'; ind.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+      if (first) { void ind.offsetWidth; ind.style.transition = ''; ind._ok = true; }
     });
   }
+  window.addEventListener('resize', function () { requestAnimationFrame(segSlide); });
+  document.addEventListener('toggle', function (e) { if (e.target.tagName === 'DETAILS' && e.target.open) requestAnimationFrame(segSlide); }, true);
   function openBoard(d) {
     boardDiff = d || 't'; boardDay = 0;
-    closeDlg($('dlgMenu')); closeDlg($('dlgDone'));
-    renderName(); openDlg('dlgBoard'); loadBoard(); requestAnimationFrame(function () { $('dlgBoard').classList.add('segready'); segSlide(); });
+    closeDlg($('dlgDone'));
+    renderName(); pushDlg('dlgBoard'); loadBoard(); requestAnimationFrame(function () { $('dlgBoard').classList.add('segready'); segSlide(); });
   }
   function loadBoard() {
     document.querySelectorAll('[data-bd]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bd === boardDiff); });
@@ -2181,10 +2269,22 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     }
     return 'River Fox';
   }
+  var AV_PER = 15;   // pictures come in pages of 15 (five by three); swipe sideways for more
   function renderAvPick() {
-    var box = $('avPick'), h = '';
-    for (var k = 0; k < AV_COUNT; k++) h += '<button type="button" role="radio" class="avopt" data-av="' + k + '" aria-checked="' + (k === pickAv) + '" aria-label="Picture ' + (k + 1) + '"><img src="' + avSrc(k) + '" alt="" width="52" height="52" loading="lazy"></button>';
-    box.innerHTML = h;
+    var box = $('avPick'), h = '', pages = Math.ceil(AV_COUNT / AV_PER), dots = '';
+    for (var g = 0; g < pages; g++) {
+      h += '<div class="avpg">';
+      for (var k = g * AV_PER; k < Math.min(AV_COUNT, (g + 1) * AV_PER); k++) h += '<button type="button" role="radio" class="avopt" data-av="' + k + '" aria-checked="' + (k === pickAv) + '" aria-label="Picture ' + (k + 1) + '"><img src="' + avSrc(k) + '" alt="" width="52" height="52"' + (g ? ' loading="lazy"' : '') + '></button>';
+      h += '</div>';
+      dots += '<button type="button" data-avpg="' + g + '" aria-label="Pictures, page ' + (g + 1) + ' of ' + pages + '"></button>';
+    }
+    box.innerHTML = h; $('avDots').innerHTML = dots;
+  }
+  function avGo(g, instant) { var box = $('avPick'); requestAnimationFrame(function () { box.scrollTo({ left: g * box.clientWidth, behavior: instant ? 'instant' : 'smooth' }); avMark(g); }); }
+  function avMark(g) {
+    var pages = Math.ceil(AV_COUNT / AV_PER); g = Math.max(0, Math.min(pages - 1, g));
+    $('avPage').textContent = (g + 1) + ' / ' + pages;
+    $('avDots').querySelectorAll('[data-avpg]').forEach(function (d) { d.setAttribute('aria-current', String(+d.dataset.avpg === g)); });
   }
   function aliasForNum(num) { var N = NICK_A.length * NICK_B.length, k = (Number(num) * 7919) % N; return NICK_A[k % NICK_A.length] + ' ' + NICK_B[Math.floor(k / NICK_A.length)]; }   // same as the server: one nickname per player number
   function myNum() { var a = acct(); return a && a.num ? a.num : 0; }
@@ -2194,7 +2294,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
     if ($('mpAv').getAttribute('src') !== avSrc(myAv())) $('mpAv').src = avSrc(myAv());
     $('mpName').textContent = nm || 'Your profile'; $('mpPid').textContent = myNum() ? 'Player #' + myNum() : 'Picture, name and player number';
-    $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
+  }
   function saveName(name, again) {
     var a = myAcct(), btn = $('nameSave');
     $('nameErr').textContent = ''; btn.disabled = true; btn.classList.add('busy');
@@ -2213,6 +2313,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function setDiff(d, announce) {
     if (!DIFF[d]) return;
     if (!mapOpen(d, todayKey())) { toast('Finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' to open ' + DIFF[d].name + '.'); return; }
+    modeFx = d === diff ? 0 : ORDER.indexOf(d) > ORDER.indexOf(diff) ? 1 : -1;
     diff = d; store.set('diff', d);
     settings.nums = numsPref(); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });
@@ -2410,9 +2511,11 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     }).join('');
     $('badgeShelves').innerHTML = html;
     $('badgeCount').textContent = got + ' of ' + total;
-    $('badgeInfo').innerHTML = '<span class="rarkey"><i class="rk-c">Common</i><i class="rk-u">Uncommon</i><i class="rk-r">Rare</i><i class="rk-e">Epic</i><i class="rk-l">Legendary</i></span><button class="cta alt" id="badgeShare">Share my badges</button>';
+    $('badgeShelves').insertAdjacentHTML('afterbegin', '<span class="rarkey"><i class="rk-c">Common</i><i class="rk-u">Uncommon</i><i class="rk-r">Rare</i><i class="rk-e">Epic</i><i class="rk-l">Legendary</i></span>');
+    $('badgeShelves').insertAdjacentHTML('beforeend', '<button class="cta alt badgeshare" id="badgeShare">' + SHARE_IC + 'Share my badges</button>');
+    $('badgeInfo').innerHTML = '';
     $('badgeShare').onclick = shareBadges;
-    $('dlgBadges').dataset.back = $('dlgMenu').open ? 'menu' : ''; closeDlg($('dlgMenu')); openDlg('dlgBadges');
+    pushDlg('dlgBadges');
   }
   function badgeDetail(id) {                            // a little card floats up, waits, and goes; tap the same badge again to close it
     var b = shelfBadge(id); if (!b) return;
@@ -2431,10 +2534,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   function shareBadges() {
     var have = store.get('badges', {}), rk = { c: 0, u: 1, r: 2, e: 3, l: 4 }, mine = Object.keys(have).filter(shelfBadge);
     mine.sort(function (x, y) { return rk[RARITY[y] || 'c'] - rk[RARITY[x] || 'c']; });
-    var top = mine.slice(0, 3).map(function (id) { return shelfBadge(id).name + ' (' + RNAME[RARITY[id] || 'c'] + ')'; }).join(', ');
-    var txt = 'I’ve earned ' + mine.length + ' badges in Runnel' + (top ? ', including ' + top : '') + '. Can you beat that?\n' + location.origin + '/';
-    markShared();
-    if (navigator.share) navigator.share({ text: txt }).catch(function () {}); else { try { navigator.clipboard.writeText(txt); toast('Copied. Paste it anywhere.'); } catch (e) {} }
+    var DOT = { c: '\u26AA', u: '\uD83D\uDFE2', r: '\uD83D\uDD35', e: '\uD83D\uDFE3', l: '\uD83D\uDFE1' };   // the rarity colours from the Badges page
+    var top = mine.slice(0, 3).map(function (id) { return DOT[RARITY[id] || 'c'] + ' ' + shelfBadge(id).name; }).join('\n');
+    var txt = 'My Runnel badges \uD83C\uDFC5 ' + mine.length + ' of ' + SHELVES.reduce(function (a, sh) { return a + sh[1].length; }, 0) + '\n\n' + (top ? top + '\n\n' : '') + SHARE_LINK;
+    shareText(txt);
   }
   function noteDna(k) { var d = store.get('dna', {}); if (!d[k]) { d[k] = key; store.set('dna', d); } }
   function checkBadges(ctx) {
@@ -2542,13 +2645,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var up = z.lv > a.lv, un = unlocksBetween(a.lv, z.lv);
     var shown = rw.badges.filter(shelfBadge);   // only badges that mean something are announced
     var badgesHtml = shown.slice(0, 2).map(function (id) { var bd = badgeName(id); return '<span class="bchip" title="' + esc(bd.d) + '">\u2605 ' + bd.name + '</span>'; }).join('') +
-      (shown.length > 2 ? '<span class="bchip more">+' + (shown.length - 2) + ' more in Badges</span>' : '');
+      (shown.length > 2 ? '<button class="bchip more" id="doneMoreBadges">+' + (shown.length - 2) + '</button>' : '');
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
     nbEl.hidden = !badgesHtml;
-    nbEl.innerHTML = badgesHtml ? '<p class="small">' + (rw.badges.length === 1 ? 'New badge' : 'New badges') + '</p><div class="newbadges">' + badgesHtml + '</div>' : '';
+    nbEl.innerHTML = badgesHtml ? '<div class="newbadges">' + badgesHtml + '</div>' : '';
     var stk = lifeStats().streak;
     var newbie = Object.keys(playedDays()).length < 3;   // the first days keep this to drops and the streak
-    el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>' + (newbie ? '' : '\u00B7 Level ' + (z.lv + 1) + ', ' + z.name) + (stk > 1 ? ' \u00B7 ' + stk + '-day streak' : stk === 1 ? ' \u00B7 Day 1 of your streak' : '') + '</small></div>' +
+    el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>' + (newbie ? '' : 'Level ' + (z.lv + 1)) + (stk > 1 ? (newbie ? '' : ' \u00B7 ') + stk + '-day streak' : '') + '</small></div>' +
       '<div class="lvlbar" aria-hidden="true"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
       (up && first ? '<p class="levelup">Level up!' + (un.length ? ' New in your Collection: ' + un.join(', ') + '.' : '') + '</p>' : '');
     if (first) {
@@ -2614,7 +2717,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     };
     $('colStones').innerHTML = skin(STONES, store.get('stoneSkin', 'pebble'), 'stone');
     $('colWater').innerHTML = skin(WATERS, store.get('waterSkin', 'blue'), 'water');
-    openDlg('dlgCollection');
+    if (!$('dlgCollection').open) pushDlg('dlgCollection');
   }
 
   /* ---------- Music: soft generated water tones, off by default ---------- */
@@ -2624,8 +2727,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var tick = function () {
       if (!settings.music) return;
       var f = MSCALE[(Math.random() * MSCALE.length) | 0] / (Math.random() < 0.3 ? 2 : 1);
-      tone(f, 0, 2.2, 0.025, true);
-      if (Math.random() < 0.35) tone(f * 1.5, 0.4, 1.8, 0.015, true);
+      tone(f, 0, 2.6, 0.022, true);
+      if (Math.random() < 0.35) tone(f * 1.5, 0.5, 2.2, 0.012, true);
     };
     tick(); musicTimer = setInterval(tick, 2600);
   }
@@ -2813,8 +2916,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (c) onCell(+c.dataset.i);
   });
   $('tray').addEventListener('click', function (e) {
-    if (e.target.id === 'stUndo') { undoStones(); return; }
-    if (e.target.id === 'stReset') { resetStones(); return; }
+    if (e.target.closest('#stUndo')) { undoStones(); return; }
     if (suppressClick || !e.target.closest('.tstone') || !canEdit()) return;
     armed = !armed; clearSel(); render();
   });
@@ -2835,7 +2937,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-set]').forEach(function (b) {
     b.addEventListener('click', function () {
       if (b.getAttribute('aria-disabled') === 'true') { if (b.dataset.set === 'nums') toast('Height numbers stay on while High contrast is on'); return; }
-      if (b.dataset.set === 'theme') { setTheme(b.dataset.val); return; }
+      if (b.dataset.set === 'theme') { setTheme(b.dataset.val, b); return; }
       if (b.dataset.val) { setSetting(b.dataset.set, b.dataset.val); return; }
       setSetting(b.dataset.set, !settings[b.dataset.set]);
       if (b.dataset.set === 'sound' && settings.sound) { drip(1, 4); setTimeout(function () { drip(3, 4); }, 140); }
@@ -2872,23 +2974,25 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('btnPicture').addEventListener('click', openPostcard);
   $('btnChallenge').addEventListener('click', shareChallenge);
   $('shText').addEventListener('click', share);
-  $('shLink').addEventListener('click', function () { shareText('Runnel: a new water puzzle every day. ' + HOWTO + ' ' + SHARE_LINK); });
+  $('shLink').addEventListener('click', function () { shareText(inviteText()); });
+  $('menuShareGame').addEventListener('click', function () { shareText(inviteText()); });
   document.querySelectorAll('[data-fmt]').forEach(function (b) {
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
   $('rushAgain').addEventListener('click', startRush);
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
-    var t = 'Runnel Rush: ' + $('rushScore').textContent + ' points in 90 seconds (' + $('rushMaps').textContent + ' maps, ' + $('rushPerf').textContent + ' perfect). Can you beat it?\n' + SHARE_LINK;
+    var t = 'Runnel Rush \u26A1 ' + $('rushScore').textContent + ' points\n' + $('rushMaps').textContent + ' maps in 90 seconds, ' + $('rushPerf').textContent + ' with every fire out\n' + SHARE_LINK;
     if (navigator.share) navigator.share({ text: t }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied! Paste it to a friend.'); }, function () {});
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
-  $('menuBoard').addEventListener('click', function () { $('dlgBoard').dataset.back = 'menu'; openBoard('t'); });   // opens on the day total, like the results card
-  $('doneLbBtn').addEventListener('click', function () { openBoard('t'); });
+  $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card
+  $('doneLb').addEventListener('click', function () { openBoard('t'); });
+  $('doneBadges').addEventListener('click', function (e) { if (e.target.closest('#doneMoreBadges')) { closeDlg($('dlgDone')); openBadges(); } });
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = b.dataset.bday === 'all' ? 'all' : +b.dataset.bday; loadBoard(); }); });
-  $('menuProfile').addEventListener('click', function () { closeDlg($('dlgMenu')); $('btnName').click(); });
-  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); $('pidText').textContent = myNum() ? '#' + myNum() : 'after your first score'; pfPreview(); openDlg('dlgName'); });
+  function openProfile() { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); $('pidText').textContent = myNum() ? '#' + myNum() : 'after your first score'; pfPreview(); pushDlg('dlgName'); avGo(Math.floor(Math.max(0, pickAv) / AV_PER), true); }
+  $('menuProfile').addEventListener('click', openProfile);
   function pfPreview() { var a = acct(); $('pfAv').src = avSrc(pickAv >= 0 ? pickAv : myAv()); $('pfName').textContent = $('nameInput').value.trim() || myAlias(); $('pfPid').textContent = myNum() ? 'Player #' + myNum() : ''; }
   $('nameInput').addEventListener('input', function () { pfPreview(); });
   /* About: socials (filled in once the accounts exist) and the small print */
@@ -2944,6 +3048,8 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   $('abSocial').addEventListener('click', function (e) { var a = e.target.closest('[data-soc]'); if (a && a.classList.contains('soon')) { e.preventDefault(); a.classList.remove('nudge'); void a.offsetWidth; a.classList.add('nudge'); toast('Coming soon. We’re setting this up.'); } });
   document.querySelectorAll('#dlgAbout details').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) document.querySelectorAll('#dlgAbout details').forEach(function (o) { if (o !== d) o.open = false; }); }); });
   $('pidCopy').addEventListener('click', function () { var t = $('pidText').textContent; try { navigator.clipboard.writeText(t).then(function () { toast('Player ID copied.'); }, function () {}); } catch (e) {} });
+  $('avPick').addEventListener('scroll', function () { var b = this; cancelAnimationFrame(b._sr); b._sr = requestAnimationFrame(function () { avMark(Math.round(b.scrollLeft / Math.max(1, b.clientWidth))); }); }, { passive: true });
+  $('avDots').addEventListener('click', function (e) { var d = e.target.closest('[data-avpg]'); if (d) avGo(+d.dataset.avpg); });
   $('avPick').addEventListener('click', function (e) { var b = e.target.closest('[data-av]'); if (!b) return; pickAv = +b.dataset.av; this.querySelectorAll('[data-av]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); pfPreview(); var pa = $('pfAv'); pa.classList.remove('pop'); void pa.offsetWidth; pa.classList.add('pop'); buzz(8); });
   $('nameDice').addEventListener('click', function () { var i = $('nameInput'); i.value = randomNick(); $('nameErr').textContent = ''; this.classList.remove('roll'); void this.offsetWidth; this.classList.add('roll'); i.classList.remove('flash'); void i.offsetWidth; i.classList.add('flash'); pfPreview(); buzz(10); });
   $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters, or press the dice for a nickname.'; return; } saveName(v); });
@@ -3016,11 +3122,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     if (b.id === 'nextMap') moveOn();
     if (b.id === 'nextPractice') loadPractice();
     if (b.id === 'chipResult') openDone();
+    if (b.id === 'nextShare') share();
   });
   document.querySelectorAll('[data-learn]').forEach(function (b) {
     b.addEventListener('click', function () { store.set('learned', 1); closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
   });
-  $('menuCollection').addEventListener('click', function () { closeDlg($('dlgMenu')); openCollection(); });
+  $('menuCollection').addEventListener('click', function () { openCollection(); });
+  document.querySelectorAll('.sback').forEach(function (b) { b.addEventListener('click', function () { sheetBack(b.closest('dialog')); }); });
   $('menuBadges').addEventListener('click', openBadges);
   $('badgeShelves').addEventListener('click', function (e) { var m = e.target.closest('.medal'); if (m) badgeDetail(m.dataset.badge); });
   document.querySelectorAll('[data-close]').forEach(function (b) {
@@ -3220,7 +3328,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       hadController = true;
     });
   }
-  unlockDev();
+  unlockDev(); helpIcon();
   if (cameFromFriend && store.get('seenHelp', false)) toast('A friend challenged you. Beat their score!');
   if (!store.get('seenHelp', false)) openLearn();   // marked as seen once the player plays or skips it, not just when it appears
   else if (!cameFromFriend) showSplash();
