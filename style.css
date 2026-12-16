@@ -2038,8 +2038,8 @@ dialog.snapback { transition: transform .35s cubic-bezier(.2, 1.25, .35, 1) !imp
 .diffopt::before { transform: none !important; width: 40px !important; height: 40px !important; margin-top: -20px !important; left: 13px !important; border-radius: 12px !important; }
 .diffopt::after { content: ""; position: absolute; left: 21px; top: 50%; width: 24px; height: 24px; margin-top: -12px; background: #fff; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); pointer-events: none; }
 .diffopt[data-diff="b"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21v-8.5M12 13C12 9 9 6.5 4.5 6.5c0 4.2 3 6.5 7.5 6.5zM12 11c0-3.8 2.6-6.5 7-6.5 0 3.8-2.6 6.5-7 6.5z' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.diffopt[data-diff="i"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 19.5l6.5-11 4.2 7 2.6-4 5.7 8zM6.8 12.3l2.2 1.5 2-1.4' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-.diffopt[data-diff="p"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 18.5h15M4.6 15.5L3.2 7.3l5 3.9L12 5l3.8 6.2 5-3.9-1.4 8.2z' fill='%23fff' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-diff="i"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21V5.5M12 16.5c0-2.9-2.2-4.6-6-4.6 0 2.9 2.2 4.6 6 4.6zM12 12.8c0-2.9 2.2-4.6 6-4.6 0 2.9-2.2 4.6-6 4.6zM12 8.4c0-2.3-1.6-3.9-4.2-4.2-.2 2.4 1.4 4 4.2 4.2z' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-diff="p"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.5v-6.3M12 17.4l-2.6-1.9M12 16.4l2.4-1.7M12 15.2c-4.7 0-7.8-2.4-7.8-5.8 0-3.6 3.4-6.9 7.8-6.9s7.8 3.3 7.8 6.9c0 3.4-3.1 5.8-7.8 5.8z' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .diffopt[data-mode="rush"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5L5 13.8h6.2l-1 7.7 8.6-11.6h-6.3z' fill='%23fff' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .diffopt[data-mode="practice"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 8.2c-2.1 0-3.8 1.7-3.8 3.8s1.7 3.8 3.8 3.8c3.2 0 4.8-7.6 8-7.6 2.1 0 3.8 1.7 3.8 3.8s-1.7 3.8-3.8 3.8c-3.2 0-4.8-7.6-8-7.6z' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 .diffopt[data-diff="p"]:not(.on):not(.current):not([aria-current="true"]):not([aria-pressed="true"]) { box-shadow: 0 0 0 1px var(--hair), 0 3px 0 rgba(40, 18, 12, .1), 0 8px 18px -10px rgba(40, 18, 12, .35) !important; }
@@ -2210,8 +2210,8 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 #dlgDiff .diffopt .tstat { color: var(--muted); font-weight: 600; }
 #dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"], #dlgDiff .diffopt.on { box-shadow: 0 0 0 2px var(--water-deep), 0 2px 0 rgba(40, 18, 12, .06) !important; }
 #dlgDiff .diffopt[data-diff="b"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 20.5v-8M12 12.5C12 8.8 9.4 6.5 5 6.5c0 3.9 2.7 6 7 6zM12 10.5c0-3.5 2.4-6 6.5-6 0 3.5-2.4 6-6.5 6z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-#dlgDiff .diffopt[data-diff="i"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 19l6-10 4 6.5 2.5-3.8L21 19z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-#dlgDiff .diffopt[data-diff="p"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 18.5h15M5.2 15.2 3.8 7.8l4.6 3.6L12 5.2l3.6 6.2 4.6-3.6-1.4 7.4z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#dlgDiff .diffopt[data-diff="i"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21V5.5M12 16.5c0-2.9-2.2-4.6-6-4.6 0 2.9 2.2 4.6 6 4.6zM12 12.8c0-2.9 2.2-4.6 6-4.6 0 2.9-2.2 4.6-6 4.6zM12 8.4c0-2.3-1.6-3.9-4.2-4.2-.2 2.4 1.4 4 4.2 4.2z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+#dlgDiff .diffopt[data-diff="p"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.5v-6.3M12 17.4l-2.6-1.9M12 16.4l2.4-1.7M12 15.2c-4.7 0-7.8-2.4-7.8-5.8 0-3.6 3.4-6.9 7.8-6.9s7.8 3.3 7.8 6.9c0 3.4-3.1 5.8-7.8 5.8z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 #dlgDiff .diffopt[data-mode="rush"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.2 3 5.5 13.5h6l-.9 7.5 7.9-10.6h-6z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 #dlgDiff .diffopt[data-mode="practice"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 8.4c-2 0-3.6 1.6-3.6 3.6S6 15.6 8 15.6c3 0 5-7.2 8-7.2 2 0 3.6 1.6 3.6 3.6S18 15.6 16 15.6c-3 0-5-7.2-8-7.2z' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 /* One icon family across the Play sheet, the menu and stats: 24-grid outline glyphs, 2.2 stroke, round ends, on the same ink tile; titles in ink like the menu */
@@ -2406,3 +2406,95 @@ body.calm .cell.spring .drip, body.calm .cell.sink .sk, body.calm .river circle.
 #stUndo { border: 0 !important; background: var(--card) !important; color: var(--ink) !important; box-shadow: var(--d1) !important; border-radius: 999px; transition: transform .2s cubic-bezier(.2, 1.4, .4, 1), opacity .2s; }
 #stUndo:active { transform: scale(.95); }
 #stUndo[disabled] { opacity: .45; box-shadow: none !important; background: var(--track) !important; }
+
+/* ===== Build 73 ===== */
+
+/* Sheets close all the way: each way out fades to nothing, then the sheet is taken away (app.js waits for the end of the fade).
+   No blur filter on whole sheets: it cost frames on phones. */
+@keyframes dlgIn { 0% { opacity: 0; transform: translateY(30px) scale(.965); } 100% { opacity: 1; transform: none; } }
+@keyframes dlgOut { 0% { opacity: 1; } 72% { opacity: .06; } 100% { opacity: 0; transform: translateY(22px) scale(.97); } }
+@keyframes dlgSwap { 0% { opacity: 1; } 70% { opacity: .05; } 100% { opacity: 0; transform: translateX(-26px) scale(.985); } }
+@keyframes dlgPop { 0% { opacity: 1; } 70% { opacity: .05; } 100% { opacity: 0; transform: translateX(56px); } }
+dialog.closing { animation: dlgOut .26s cubic-bezier(.4, 0, .7, .4) forwards !important; }
+dialog.closing.swap { animation: dlgSwap .28s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+dialog.closing.pop { animation: dlgPop .28s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdOut .26s ease-in forwards !important; }
+@media (prefers-reduced-motion: reduce) {   /* still a soft fade, just no travel */
+  @keyframes dlgFadeIn { from { opacity: 0; } }
+  @keyframes dlgFadeOut { to { opacity: 0; } }
+  :root dialog[open]:not(.closing) { animation: dlgFadeIn .2s ease-out both !important; }
+  :root dialog.closing, :root dialog.closing.swap, :root dialog.closing.pop { animation: dlgFadeOut .2s ease-in forwards !important; }
+  :root dialog[open]:not(.closing)::backdrop { animation: bdIn .2s ease-out both !important; }
+}
+
+/* Put-out fires: the charred logs drift to the corner the river doesn't use, so water never runs through them */
+.cell .flw { transform-origin: 50% 82%; transition: transform .7s cubic-bezier(.25, .9, .3, 1) .3s; }
+.cell[data-lg] .flw { transform: translate(var(--lx, 0), var(--ly, 0)) scale(.46); }
+.cell[data-lg] .flw .fx-glow { opacity: 0; }
+
+/* Collection: the chosen stone and water show everywhere, not just in the Collection */
+.cell.stone .s, .tstone, .ghoststone, .cell .s.liftoff { background-image: var(--stone-img) !important; }
+.river .bank line { stroke: var(--water-bank, #0B3A70) !important; } .river .body line { stroke: var(--water, #2F80D1) !important; }
+.river .sheen line { stroke: var(--water-sheen, #D6EEFF) !important; }
+.river .bank .pool { fill: var(--water-bank, #0B3A70); } .river .body .pool { fill: var(--water, #2F80D1); }
+.river .head circle { stroke: var(--water-bank, #0B3A70); }
+.hc .river .body line { stroke: #0B4F9C !important; } .hc .river .bank line { stroke: #000 !important; }
+
+/* Living board: soft, slow idle motion on every tile that matters. Transform and opacity only, so it costs next to nothing.
+   Calm mode is the off switch; a phone set to reduce motion gets the same loops, slower. */
+@keyframes riverflow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: calc(var(--per) * -1); } }
+.river .sheen { opacity: .9; }
+.cell.spring .drip { animation: none !important; }
+.cell.spring .drip svg { transform-origin: 50% 94%; animation: dripbob 3.4s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes dripbob { 0%, 100% { transform: translateY(0) scale(1, 1); } 38% { transform: translateY(-5%) scale(.97, 1.03); } 70% { transform: translateY(0) scale(1.03, .97); } 84% { transform: scale(1, 1); } }
+.cell.spring .drip .eyes { transform-box: fill-box; transform-origin: center; animation: dripblink 5.4s ease-in-out infinite; }
+@keyframes dripblink { 0%, 91%, 100% { transform: scaleY(1); } 94% { transform: scaleY(.12); } 97% { transform: scaleY(1); } }
+.board .cell.stone:not(.settle) .s { animation: stoneidle 4.6s ease-in-out calc(var(--ix, 0) * -.61s) infinite; }
+@keyframes stoneidle { 0%, 100% { scale: 1; } 50% { scale: 1.04; } }
+.cell.rock .rk::after { content: ""; position: absolute; left: 24%; top: 17%; width: 24%; height: 24%; background: #fff; pointer-events: none;
+  clip-path: polygon(50% 0, 59% 41%, 100% 50%, 59% 59%, 50% 100%, 41% 59%, 0 50%, 41% 41%); opacity: 0;
+  animation: rockglint 7s ease-in-out calc(var(--ix, 0) * -1.37s) infinite; }
+@keyframes rockglint { 0%, 80%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 87% { opacity: .9; transform: scale(1) rotate(45deg); } 94% { opacity: 0; transform: scale(.4) rotate(90deg); } }
+.cell.sink:not(.wet) .sk::before { opacity: .28; animation: swirl 8s linear calc(var(--ix, 0) * -.9s) infinite; }
+.cell.sink:not(.wet) .sk { animation: holebreathe 3.6s ease-in-out calc(var(--ix, 0) * -.4s) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  :root body:not(.calm) .cell.spring .drip svg { animation: dripbob 5s ease-in-out infinite !important; }
+  :root body:not(.calm) .cell.spring .drip .eyes { animation: dripblink 6s ease-in-out infinite !important; }
+  :root body:not(.calm) .board .cell.stone:not(.settle) .s { animation: stoneidle 6.5s ease-in-out calc(var(--ix, 0) * -.61s) infinite !important; }
+  :root body:not(.calm) .cell.rock .rk::after { animation: rockglint 9s ease-in-out calc(var(--ix, 0) * -1.37s) infinite !important; }
+  :root body:not(.calm) .cell.sink:not(.wet) .sk { animation: holebreathe 5s ease-in-out infinite !important; }
+  :root body:not(.calm) .cell.sink:not(.wet) .sk::before { animation: swirl 12s linear infinite !important; }
+  :root body:not(.calm) .cell.sink.wet .sk::before { animation: swirl 2.2s linear infinite !important; }
+  :root body:not(.calm) .river circle.pool { animation: poolpulse 3.6s ease-in-out infinite !important; }
+  :root body:not(.calm) .cell:not(.bloom) .flw .fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.8s ease-in-out infinite !important; }
+  :root body:not(.calm) .cell .flw { transition-duration: .5s; }
+}
+body.calm .cell.spring .drip svg, body.calm .cell.spring .drip .eyes, body.calm .board .cell.stone .s, body.calm .cell.rock .rk::after,
+body.calm .cell.sink:not(.wet) .sk::before { animation: none !important; }
+body.calm .cell.rock .rk::after, body.calm .cell.sink:not(.wet) .sk::before { opacity: 0; }
+
+/* Every day: an illustrated tile like Rocks and Holes, not an ink square */
+:root .tip-ic.t-day, :root[data-theme="dark"] .tip-ic.t-day { color: inherit !important; box-shadow: none !important;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Crect x='3' y='4.6' width='14' height='12.6' rx='2.6' fill='%23FFF4E6' stroke='%233A1A12' stroke-width='1.5'/%3E%3Cpath d='M3 9.2V7.2a2.6 2.6 0 0 1 2.6-2.6h8.8A2.6 2.6 0 0 1 17 7.2v2z' fill='%23731D27' stroke='%233A1A12' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M7 3v3.2M13 3v3.2' stroke='%233A1A12' stroke-width='1.7' stroke-linecap='round'/%3E%3Cpath d='M10 10.5c-1.2 1.6-2.1 2.6-2.1 3.6a2.1 2.1 0 0 0 4.2 0c0-1-.9-2-2.1-3.6z' fill='%232F80D1' stroke='%231B5E9E' stroke-width='.9' stroke-linejoin='round'/%3E%3C/svg%3E") center / 30px no-repeat, #E2C08A !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tip-ic.t-day { color: inherit !important; } }
+
+/* Follow us: the tiles stay on the exact brand ink (cream in dark) even before the links go live */
+.soc.soon { opacity: 1 !important; }
+
+/* Mode pill: a hand-cut paper tag like the board itself (ink outline, uneven corners, a chunky ink step),
+   with the mode's own mark: sprout, sapling or tree for the levels, a loop for Practice, a stopwatch for Rush */
+body #btnDiff, body[data-tier] #btnDiff { gap: 7px; padding: 0 12px 0 10px !important; text-shadow: none !important;
+  background: var(--card) !important; color: #731D27 !important; border: 2px solid #3A1A12 !important;
+  border-radius: 14px 11px 15px 12px !important; box-shadow: 0 3px 0 #3A1A12 !important; transform: rotate(-1.2deg); }
+body #btnDiff::before { width: 18px; height: 18px; border-radius: 0; box-shadow: none; background: currentColor;
+  -webkit-mask: var(--mic) center / contain no-repeat; mask: var(--mic) center / contain no-repeat; }
+body #btnDiff:active { transform: rotate(-1.2deg) translateY(2px); box-shadow: 0 1px 0 #3A1A12 !important; }
+body[data-tier="b"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5v-8M12 12.5C12 8.8 9.4 6.5 5 6.5c0 3.9 2.7 6 7 6zM12 10.5c0-3.5 2.4-6 6.5-6 0 3.5-2.4 6-6.5 6z'/%3E%3C/svg%3E"); }
+body[data-tier="i"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21V5.5M12 16.5c0-2.9-2.2-4.6-6-4.6 0 2.9 2.2 4.6 6 4.6zM12 12.8c0-2.9 2.2-4.6 6-4.6 0 2.9-2.2 4.6-6 4.6zM12 8.4c0-2.3-1.6-3.9-4.2-4.2-.2 2.4 1.4 4 4.2 4.2z'/%3E%3C/svg%3E"); }
+body[data-tier="p"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21.5v-6.3M12 17.4l-2.6-1.9M12 16.4l2.4-1.7M12 15.2c-4.7 0-7.8-2.4-7.8-5.8 0-3.6 3.4-6.9 7.8-6.9s7.8 3.3 7.8 6.9c0 3.4-3.1 5.8-7.8 5.8z'/%3E%3C/svg%3E"); }
+body[data-tier="pr"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7'/%3E%3Cpath d='M21 4v5h-5'/%3E%3C/svg%3E"); }
+body[data-tier="r"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2M10 2h4'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: #2B1612 !important; color: #FFF4E6 !important;
+  border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #0E0605 !important; }
+:root[data-theme="dark"] body #btnDiff:active { box-shadow: 0 1px 0 #0E0605 !important; }
+@media (prefers-reduced-motion: reduce) { body #btnDiff { transform: none; } }
