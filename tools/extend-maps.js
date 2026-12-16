@@ -1,4 +1,4 @@
-// Keeps about two years of daily maps ready, by itself (run monthly by .github/workflows/maps.yml).
+// Keeps about two years of daily maps (and weekly challenge maps) ready, by itself (run monthly by .github/workflows/maps.yml).
 // If the last month in maps/ is less than AHEAD months away, it builds the next month, and moves the
 // "built up to" dates in core.js (GEN_TO, AG_TO, DEEP_TO) to that month's last day, so phones that
 // make a map themselves make exactly the same one the server checks against.
@@ -19,6 +19,7 @@ for (const name of ['GEN_TO', 'AG_TO', 'DEEP_TO']) {
 }
 fs.writeFileSync(corePath, core);
 execFileSync(process.execPath, [path.join(__dirname, 'build-maps.js'), next, next], { stdio: 'inherit' });
+execFileSync(process.execPath, [path.join(__dirname, 'build-weekly.js'), next + '-01', last], { stdio: 'inherit' });   // the weekly challenge maps keep up too
 // check: every day of the new month has all three levels, each one a real map
 const R = require(corePath), out = JSON.parse(fs.readFileSync(path.join(dir, next + '.json'), 'utf8'));
 const days = new Date(Date.UTC(ny, nm, 0)).getUTCDate();

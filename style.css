@@ -2561,3 +2561,23 @@ dialog.closing { animation: dlgOut .34s cubic-bezier(.4, 0, .5, 1) forwards !imp
 dialog.closing.swap { animation: dlgSwap .32s cubic-bezier(.4, 0, .5, 1) forwards !important; }
 dialog.closing.pop { animation: dlgPop .32s cubic-bezier(.4, 0, .5, 1) forwards !important; }
 dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdOut .34s ease-out forwards !important; }
+
+/* ===== Build 76: weekly challenge, friends, streak shields, daily reminder ===== */
+.cal > .w-shield { background: transparent; border: 2px dashed var(--water-deep) !important; color: var(--water-deep) !important; position: relative; }
+.cal > .w-shield::after { content: "\1F6E1\FE0F"; position: absolute; right: -4px; top: -6px; font-size: 11px; line-height: 1; }
+.weeklegend i.w-shield { border: 2px dashed var(--water-deep); background: transparent; }
+.fmts.bwho { margin-top: 6px; }
+.friendbox { margin-top: 10px; padding: 12px; border-radius: 18px; background: var(--track); display: grid; gap: 10px; }
+.friendbox .small { margin: 0; }
+.friendbox .namerow { display: flex; gap: 8px; }
+.friendbox .namerow input { flex: 1; min-width: 0; }
+.friendbox .namerow .cta { width: auto; padding: 0 18px; margin: 0; }
+.lbrow.idle { opacity: .62; }
+.lbname small { color: var(--muted); font-weight: 600; margin-left: 3px; }
+.sselect { font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 8px 10px; min-height: 44px; }
+.switch.busy { opacity: .55; pointer-events: none; }
+.switch[disabled] { opacity: .45; }
+body[data-tier="w"] #btnDiff { --mdot: #C98BD8; --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4'/%3E%3C/svg%3E"); }
+body[data-tier="w"] { --tc: var(--tc-p); --tc2: var(--tc-p2); }
+#friendNum { font: inherit; font-size: 18px; font-weight: 600; padding: 10px 14px; min-height: 48px; border: 2.5px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); box-sizing: border-box; }
+#friendNum:focus-visible { outline: 3px solid var(--water-deep); outline-offset: 1px; }

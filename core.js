@@ -335,6 +335,13 @@
   }
   /* Practice maps: small and gentle (5x5) or full size (7x7). Never scored. */
   /* Practice and Rush maps by tier: 0 small, 1 full size, 2 with rocks, 3 big with rocks and holes, 4 Pro-style with 3 stones (slow: background only). */
+  /* The weekly challenge: one bigger map for the whole week (Monday to Sunday), Pro-style with 3 stones that work together.
+     Ready-made in maps/weekly.json (tools/build-weekly.js) so the server can check scores; this makes the same map. */
+  function weekKey(k) { var d = new Date(Date.parse(k + 'T12:00:00Z')), back = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - back); return d.toISOString().slice(0, 10); }
+  function makeWeekly(k) {
+    var p = makeGarden('weekly:' + weekKey(k), 8, PRO, 22, 40, 0.6, 3, 2);
+    p.key = weekKey(k); p.diff = 'w'; return p;
+  }
   function makePractice(seed, n, tier) {
     tier = tier === true ? 2 : tier || 0;
     if (n === 5) return makeGarden('practice5:' + seed, 5, GARDEN.b, 8, 15, 0.8);
@@ -705,7 +712,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { BUILD: 75, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 76, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
