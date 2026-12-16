@@ -1882,7 +1882,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     g.textAlign = 'right'; g.fillText(SHARE_URL, 980, 1275); g.textAlign = 'left';
     return cv;
   }
-  var LOGO_IMG = new Image(); LOGO_IMG.src = 'icons/logo-light.png';
+  var LOGO_IMG = new Image(); LOGO_IMG.crossOrigin = 'anonymous'; LOGO_IMG.src = 'icons/logo-light.png';   // so a copy served from a CDN can't block saving the picture
   /* The Runnel logo, drawn for pictures: tile frame, 3x3 map, river */
   function drawLogo(g, x, y, s, frame) {
     var u = s / 48, rr = function (a, b, w, h, rad) { g.beginPath(); g.moveTo(a + rad, b); g.arcTo(a + w, b, a + w, b + h, rad); g.arcTo(a + w, b + h, a, b + h, rad); g.arcTo(a, b + h, a, b, rad); g.arcTo(a, b, a + w, b, rad); g.closePath(); };

@@ -2291,3 +2291,16 @@ dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit
   dialog[open] { animation: none !important; }
   #toast[popover], .headsup, .topop { filter: none !important; transition: opacity .2s !important; }
 }
+
+/* Buttons and the results card in the calm style: no ink outlines, depth from light instead */
+.cta:not(.linkbtn) { border-radius: 18px !important; }
+.cta:not(.alt):not(.linkbtn) { border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -2px 0 rgba(8, 40, 84, .25), 0 3px 0 #1A4F8C, 0 12px 22px -10px rgba(20, 70, 130, .55) !important; }
+.cta:not(.alt):not(.linkbtn):active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 1px 0 #1A4F8C, 0 5px 10px -6px rgba(20, 70, 130, .5) !important; }
+.cta.alt { border: 1px solid var(--hair) !important; background: var(--card) !important; background-image: var(--sheen) !important; box-shadow: var(--d2) !important; transition: transform .12s, box-shadow .12s; }
+.cta.alt:active { transform: translateY(1px) scale(.99); box-shadow: var(--d1) !important; }
+#dlgDone .result.trailres { border: 0 !important; background: var(--track) !important; box-shadow: none !important; border-radius: 22px !important; }
+#dlgDone .tmap { border: 0 !important; background: var(--card); box-shadow: var(--d1); border-radius: 16px; }
+#dlgDone .tmap.on { box-shadow: 0 0 0 2px var(--water), var(--d2) !important; }
+.bchip { border: 0 !important; box-shadow: var(--d1); }
+#dlgDone details.more { border: 0 !important; background: var(--track); border-radius: 18px; padding: 4px 16px 10px; }
