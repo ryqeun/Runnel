@@ -2191,3 +2191,6 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 .pidrow b.none { letter-spacing: 0; font-weight: 600; color: var(--muted); text-align: right; } .pidcopy[hidden] { display: none !important; }
 
 .tray.bump { display: flex; }   /* the tray keeps its flex row while it bumps */
+
+/* Build 72: the menu icon keeps its place at the right once How to play hides from the header */
+#btnHelp[hidden] + #btnMenu { margin-left: auto; }
