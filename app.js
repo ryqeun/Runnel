@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 92;
+  var BUILD = 93;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -919,8 +919,9 @@
     countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushMapsW').textContent = res.maps === 1 ? 'map' : 'maps'; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
     $('rushTitle').textContent = isBest && best ? 'New best!' : 'Time’s up!';
     $('rushLine').textContent = res.maps === 0 ? 'Place a stone, then Pour. Each fire you put out scores.' :
+      res.score === 0 ? 'No fires out this time. Put a stone in the water\u2019s path before you pour.' :
       res.score >= 1400 ? 'Incredible run! You\u2019re a fire chief.' : res.score >= 900 ? 'Great run! Drip is impressed.' : res.score >= 400 ? 'Nice run! Wins in a row build a combo.' : res.perfects ? 'Good start! Clear maps faster to fit more in and build a bigger combo.' : 'Good start! Putting out every fire doubles the points and adds time.';
-    $('rushBestLine').textContent = isBest ? (best ? 'You beat your old best of ' + best + '.' : 'That’s your first score. Can you beat it?') : 'Your best: ' + best + '.';
+    $('rushBestLine').textContent = isBest ? (best ? 'You beat your old best of ' + best + '.' : 'That’s your first score. Can you beat it?') : best ? 'Your best: ' + best + '.' : 'Put out one fire to set your first score.';
     var hv = store.get('badges', {}), got = [];
     [['rush100', res.score >= 600], ['rush200', res.score >= 1200], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
     store.set('badges', hv);
@@ -1314,7 +1315,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     swish: function (X, t) { blip(X, t, 'sine', 520, 700, 0.03, 0.01, 0.09); },   // moving between pages of a sheet
     step: function (X, t) { blip(X, t, 'sine', 660, 660, 0.04, 0.006, 0.14); blip(X, t + 0.09, 'sine', 990, 990, 0.035, 0.006, 0.18); },   // the tutorial moves on
     stone: function (X, t) { var p = 0.92 + Math.random() * 0.16;   // a pebble set down on wet ground: a woody knock with a tiny tick on top
-      blip(X, t, 'triangle', 230 * p, 120 * p, 0.32, 0.003, 0.11); burst(X, t, 'highpass', 2600, 2600, 0.7, 0.16, 0.001, 0.025); blip(X, t + 0.01, 'sine', 520 * p, 380 * p, 0.06, 0.002, 0.05); },
+      blip(X, t, 'triangle', 230 * p, 120 * p, 0.46, 0.003, 0.11); burst(X, t, 'highpass', 2600, 2600, 0.7, 0.2, 0.001, 0.025); blip(X, t + 0.01, 'sine', 520 * p, 380 * p, 0.06, 0.002, 0.05); },
     lift: function (X, t) { blip(X, t, 'sine', 480, 920, 0.11, 0.004, 0.07); burst(X, t, 'bandpass', 1800, 3200, 2, 0.04, 0.002, 0.05); },   // a soft pluck upward
     undo: function (X, t) { blip(X, t, 'sine', 700, 420, 0.09, 0.004, 0.09); blip(X, t + 0.06, 'triangle', 210, 140, 0.18, 0.003, 0.09); },   // a quick step back, then the stone lands
     fizz: function (X, t) { burst(X, t, 'bandpass', 5200, 1300, 1.1, 0.2, 0.012, 0.5);   // steam: a hiss that sinks, with a small soft pop as the flame goes
@@ -1568,6 +1569,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     liveHost(t);
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
     t.textContent = msg;   // the text is there before it slides in, so its width never jumps
+    var row = !document.querySelector('dialog[open]') && $('btnDiff'), rb = row && row.getBoundingClientRect();   // on the map, it sits under the level row, so it never hides the level, the fires or the tries it talks about
+    t.style.setProperty('top', rb && rb.bottom > 0 && rb.bottom < innerHeight / 2 ? Math.round(rb.bottom + 8) + 'px' : '', 'important');
     var sr = $('srLive'); if (!sr) { sr = document.createElement('div'); sr.id = 'srLive'; sr.className = 'sr'; sr.setAttribute('role', 'status'); document.body.appendChild(sr); }
     sr.textContent = ''; setTimeout(function () { sr.textContent = msg; }, 30);   // screen readers hear it from a quiet live region
     if (!t.classList.contains('on')) { void t.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('on'); }); }); }   // the hidden state is drawn once first, so it always slides in instead of jumping
@@ -1856,7 +1859,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         var hp = (store.get(hk(m[1]), {})[m[2]] || {}).p, sv = store.get(pzKey(m[1], m[2]), null), par = hp || (sv && sv.par), k = -1;
         if (!par) continue;   // never build a map just to draw a chart
         for (var j = 0; j < ps.length; j++) if (ps[j].c >= par) { k = j + 1; break; }
-        var over = k < 0 && (ps.length >= DIFF[m[1]].pours || rec.closed || m[2] < today);
+        var over = k < 0 && (ps.length >= triesFor(m[1], m[2]) || rec.closed || m[2] < today);
         if (k > 0) { out[Math.min(4, k)]++; out.maps++; } else if (over) { out.x++; out.maps++; }
       }
     } catch (e) {}
