@@ -2222,3 +2222,6 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 body[data-tier] { --tc: var(--tc-i); --tc2: var(--tc-i2); }
 body[data-tier="p"] #btnDiff, body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, var(--tc-i), var(--tc-i2)) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
 #dlgBoard .dbtn[class*="tier-"][aria-pressed="true"] { color: var(--ink) !important; }
+/* Settings groups sit in the same soft card as the menu's lists, not a hard outline */
+.sgroup { border: 0 !important; background: var(--track) !important; border-radius: 18px !important; }
+.sgroup > .srow + .srow { border-top: 1px solid var(--hair) !important; }
