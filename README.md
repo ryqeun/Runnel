@@ -32,9 +32,6 @@ From 2026-12-16 the three maps climb like real levels (`CURVE_FROM`, `CURVE` in 
 
 ## Documentation
 
-- `docs/REFERENCE.md`: every element, setting, saved key, function, badge, sound, style token and API route (generated: `node tools/gen-docs.mjs`).
-- `docs/PROCESS.md`: how it was built: timeline, decisions, tester prompts, measurements, research.
-- `docs/HANDOFF.md`: status and next steps.
 - `tools/dev/`: the local server and Playwright test scripts used.
 
 ## Open-source pieces
