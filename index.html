@@ -29,8 +29,9 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <style>
-#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .3s cubic-bezier(.4,0,.2,1),visibility .3s;will-change:opacity}
-#boot.out{opacity:0;visibility:hidden}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .45s cubic-bezier(.4,0,.2,1),visibility .45s,transform .45s cubic-bezier(.4,0,.2,1);will-change:opacity}
+#boot.out{opacity:0;visibility:hidden;transform:scale(1.04)}
+html.firstrun #boot .bt-bar b{animation-duration:2.1s}
 html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!important}
 #boot .bt{display:flex;flex-direction:column;align-items:center;gap:0;margin-top:-24px}
 #boot .bt-logo{position:relative;width:118px;height:118px;margin-bottom:34px;animation:btdrop .55s cubic-bezier(.2,1.35,.35,1) both}
@@ -52,7 +53,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="80">
+<meta name="runnel-build" content="81">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -190,21 +191,22 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
     <button class="linkbtn" id="cardTry">Try it on a tiny map instead</button>
   </div>
   <div id="learnTry" hidden>
+    <div class="lt-dots" id="learnDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="mini learn" id="learnBoard"></div>
-    <p class="learn-say" id="learnSay" aria-live="polite"></p>
+    <div class="lt-tray" id="learnTray" aria-hidden="true"><span class="lt-stone" id="learnStone"></span><span class="lt-tl">Your stone</span></div>
+    <p class="learn-say" id="learnSay" aria-live="polite"><span class="ls-what" id="learnWhat"></span><span class="ls-do" id="learnDo"></span></p>
     <button class="cta big" id="learnPour">Pour</button>
-    <button class="linkbtn" id="learnSkip">Skip the intro</button>
   </div>
   <div id="learnEnd" hidden>
     <div class="le-hero">
-      <i class="le-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M15 24.5l6.5 6.5L33.5 18"/></svg></i>
+      <i class="le-badge" id="leBadge" aria-hidden="true"></i>
       <p class="lead" id="learnEndLead">You're ready.</p>
       <p class="le-sub">Three new maps every day. Each one opens the next.</p>
     </div>
     <ol class="le-trail">
       <li><span class="le-grid g5" aria-hidden="true"></span><span class="le-txt"><b>Beginner</b><span>5×5 · 2 stones · arrows help · 4 tries</span></span></li>
       <li><span class="le-grid g7" aria-hidden="true"></span><span class="le-txt"><b>Intermediate</b><span>7×7 · 2 stones · rocks · 4 tries</span></span></li>
-      <li><span class="le-grid g8" aria-hidden="true"><i></i></span><span class="le-txt"><b>Pro</b><span>8×8 · 3 stones · rocks and <b>holes</b> · 4 tries</span></span></li>
+      <li><span class="le-grid g8" aria-hidden="true"></span><span class="le-txt"><b>Pro</b><span>8×8 · 3 stones · rocks and <b>holes</b> · 4 tries</span></span></li>
     </ol>
     <ul class="le-tips">
       <li><i aria-hidden="true">↺</i>Pouring the same stones twice doesn't use a try.</li>
@@ -429,7 +431,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
 <dialog id="dlgPast">
   <button class="close" data-close aria-label="Close"></button>
   <h2>Past days</h2>
-  <p class="small">Replay any earlier map, just for fun. Nothing is scored and your streak isn’t touched.</p>
+  <p class="small">Replay any earlier map. Unlimited tries, and your score and streak stay as they are.</p>
   <ul class="pastlist" id="pastList"></ul>
   <p class="small pastkey"><span class="pl tier-b"></span>Beginner <span class="pl tier-i"></span>Intermediate <span class="pl tier-p"></span>Pro</p>
   <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played</p>

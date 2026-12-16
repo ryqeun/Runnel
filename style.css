@@ -2612,3 +2612,185 @@ body[data-tier="w"] { --tc: var(--tc-p); --tc2: var(--tc-p2); }
 .installcard .ic-b { display: flex; flex-direction: column; align-items: center; flex: none; }
 .installcard .ic-b .cta { width: auto; min-height: 44px; padding: 0 20px; margin: 0; font-size: 16px; }
 .installcard .ic-b .linkbtn { padding: 2px 0; min-height: 32px; font-size: 13.5px; }
+
+/* ===== Build 81: one soft motion system =====
+   Sheets rise with a long, gentle ease and leave the way they came; on phones they slide the whole way down.
+   The dimmed background fades with opacity (its colour is locked by older rules, so animating the colour did nothing
+   and the shade popped off at the very end). A swiped sheet is moved by app.js from where the finger let go. */
+:root { --soft-out: cubic-bezier(.16, 1, .3, 1); --soft-in: cubic-bezier(.5, 0, .75, .15); --soft-io: cubic-bezier(.65, 0, .35, 1); --spring: cubic-bezier(.34, 1.4, .5, 1); }
+@keyframes dlgIn { 0% { opacity: 0; transform: translateY(26px) scale(.97); } 100% { opacity: 1; transform: none; } }
+@keyframes dlgOut { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(22px) scale(.975); } }
+@keyframes bdFadeIn { from { opacity: 0; } }
+@keyframes bdFadeOut { from { opacity: 1; } to { opacity: 0; } }
+dialog[open] { animation: dlgIn .46s var(--soft-out) both !important; }
+dialog.closing { animation: dlgOut .3s var(--soft-in) forwards !important; }
+dialog.closing.swiped { animation: none !important; }
+dialog[open]::backdrop { animation: bdFadeIn .36s ease-out both !important; }
+dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdFadeOut .3s ease-in forwards !important; }
+dialog.push[open]:not(.closing) { animation: dlgPush .44s var(--soft-out) both !important; }
+dialog.pushback[open]:not(.closing) { animation: dlgPushBack .44s var(--soft-out) both !important; }
+dialog.closing.swap { animation: dlgSwap .3s var(--soft-io) forwards !important; }
+dialog.closing.pop { animation: dlgPop .3s var(--soft-io) forwards !important; }
+dialog.snapback { transition: transform .42s var(--spring) !important; }
+@media (max-width: 600px) {
+  @keyframes dlgInSheet { 0% { transform: translateY(100%); } 100% { transform: none; } }
+  @keyframes dlgOutSheet { 0% { transform: none; } 100% { transform: translateY(calc(100% + 24px)); } }
+  dialog[open] { animation: dlgInSheet .5s var(--soft-out) both !important; }
+  dialog.closing { animation: dlgOutSheet .32s cubic-bezier(.45, 0, .8, .35) forwards !important; }
+  dialog.closing.swiped { animation: none !important; }
+  dialog.push[open]:not(.closing) { animation: dlgPush .44s var(--soft-out) both !important; }
+  dialog.pushback[open]:not(.closing) { animation: dlgPushBack .44s var(--soft-out) both !important; }
+  dialog.closing.swap { animation: dlgSwap .3s var(--soft-io) forwards !important; }
+  dialog.closing.pop { animation: dlgPop .3s var(--soft-io) forwards !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root dialog[open]:not(.closing) { animation: dlgFadeIn .2s ease-out both !important; }
+  :root dialog.closing, :root dialog.closing.swap, :root dialog.closing.pop { animation: dlgFadeOut .2s ease-in forwards !important; }
+}
+/* Rush: a combo pill beside the score, and the clock warms up in the last ten seconds */
+.rtop .rcombo { margin-left: 4px; padding: 1px 7px; border-radius: 999px; background: linear-gradient(180deg, #F5B53A, #D98A0F); color: #3A1A12; font-weight: 800; font-size: .86em; animation: rcpop .42s var(--spring) both; }
+@keyframes rcpop { from { transform: scale(.4); opacity: 0; } }
+.rtop.hurry .clk, .rtop.hurry > b:first-of-type { color: #D9472B; }
+@media (prefers-reduced-motion: no-preference) { .rtop.hurry .clk { animation: rhurry 1s ease-in-out infinite; } }
+@keyframes rhurry { 50% { transform: scale(1.18) rotate(-8deg); } }
+/* One "this is the one" look everywhere: the same ink outline as the open card in Stats (it turns light in dark mode).
+   The current level in Play, the stone and water in use in Collection, and the badge you tapped in Badges. */
+#dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"], #dlgDiff .diffopt.on { box-shadow: 0 0 0 2.5px var(--ink), 0 8px 16px -12px rgba(0, 0, 0, .35) !important; }
+.skin.on { outline: 0 !important; box-shadow: 0 0 0 2.5px var(--ink) !important; border-color: transparent !important; }
+.medal.sel { background: var(--track, var(--tray)) !important; box-shadow: 0 0 0 2.5px var(--ink) !important; }
+.stat.on, #dlgDiff .diffopt.current, .skin.on, .medal.sel { transition: box-shadow .25s var(--soft-out), transform .25s var(--soft-out); }
+.skin { border: 0 !important; background: var(--track, var(--tray)) !important; border-radius: 16px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .08); }
+.skin.on { box-shadow: 0 0 0 2.5px var(--ink) !important; }
+
+/* ----- The 30-second tutorial: progress dots, a visible stone, always one clear thing to do ----- */
+.lt-dots { display: flex; justify-content: center; gap: 7px; margin: 0 0 12px; }
+.lt-dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--hair); transition: width .35s var(--soft-out), background-color .35s; }
+.lt-dots i.on { width: 22px; background: var(--water); }
+.lt-dots i.done { background: var(--water-deep); opacity: .55; }
+#learnBoard.lt-in { animation: ltIn .5s var(--soft-out) both; }
+@keyframes ltIn { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.lt-tray { display: flex; align-items: center; justify-content: center; gap: 10px; height: 46px; margin-top: 10px; font-weight: 700; color: var(--muted);
+  opacity: 0; transform: translateY(6px); transition: opacity .3s var(--soft-out), transform .3s var(--soft-out); pointer-events: none; }
+.lt-tray.on { opacity: 1; transform: none; }
+.lt-stone, .lt-fly { width: 34px; height: 34px; display: block; }
+.lt-stone, .lt-fly, .lt-ghost { background: var(--stone-img) center / contain no-repeat !important; }
+.lt-tray.on .lt-stone { animation: ltBob 1.6s ease-in-out infinite; }
+@keyframes ltBob { 50% { transform: translateY(-4px) rotate(-4deg); } }
+.lt-fly { position: fixed; z-index: 5; pointer-events: none; margin: 0; filter: drop-shadow(0 8px 6px rgba(40, 20, 10, .3)); }
+.cell .lt-ghost { position: absolute; inset: 22%; z-index: 4; opacity: .5; pointer-events: none; animation: ltGhost 1.4s ease-in-out infinite; }
+@keyframes ltGhost { 50% { opacity: .2; transform: scale(.9); } }
+.learn-say { display: flex; flex-direction: column; justify-content: center; gap: 6px; min-height: 112px; margin: 12px 0 6px; text-align: center; }
+.learn-say .ls-what { color: var(--ink); }
+.learn-say .ls-do { font-weight: 800; color: var(--water-deep); }
+:root[data-theme="dark"] .learn-say .ls-do { color: #8EC3F5; }
+.learn-say .ls-do.warn { color: #C2410C; }
+:root[data-theme="dark"] .learn-say .ls-do.warn { color: #FDBA74; }
+.learn-say .lsin { animation: lsIn .38s var(--soft-out) both; }
+@keyframes lsIn { from { opacity: 0; transform: translateY(5px); } }
+#learnPour { margin-top: 4px; transition: opacity .25s, transform .25s var(--spring), filter .25s; }
+#learnPour:disabled { opacity: .45; filter: saturate(.6); }
+#learnPour.nudge, .cell.nudge { animation: ltNudge .45s var(--spring); }
+@keyframes ltNudge { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+@media (prefers-reduced-motion: reduce) { .lt-tray.on .lt-stone, .cell .lt-ghost, #learnBoard.lt-in, .learn-say .lsin, #learnPour.nudge, .cell.nudge { animation: none !important; } }
+
+/* ----- The intro's last page: a river-tick and three little maps drawn like the app icon ----- */
+#learnEnd .le-badge { position: relative; display: inline-grid; place-items: center; width: 92px; height: 92px; margin: 2px 0 8px; border-radius: 0; background: none !important; box-shadow: none !important; animation: none; }
+#learnEnd .le-badge .imap { position: relative; z-index: 1; width: 92px; height: 92px; filter: drop-shadow(0 10px 14px rgba(58, 26, 18, .28)); animation: leBadge .6s var(--spring) both; }
+@keyframes leBadge { from { opacity: 0; transform: scale(.6) rotate(-8deg); } }
+#learnEnd .le-halo { position: absolute; inset: 0; border-radius: 26px; border: 3px solid var(--tc, var(--water)); opacity: 0; animation: leHalo 2.4s cubic-bezier(.2, .6, .3, 1) .5s infinite; }
+#learnEnd .le-halo + .le-halo { animation-delay: 1.7s; }
+@keyframes leHalo { 0% { opacity: .7; transform: scale(.96); } 100% { opacity: 0; transform: scale(1.35); } }
+.le-grid { width: 52px !important; height: 52px !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; }
+.le-grid::after { display: none !important; }
+.le-grid .imap { width: 52px; height: 52px; filter: drop-shadow(0 4px 6px rgba(58, 26, 18, .22)); }
+.imap .im-ring { fill: #FFF4E6; stroke: var(--tc, #731D27); stroke-width: 0; }
+.imap .im-frame { fill: #4A2A1C; }
+.le-trail li:nth-child(1) .imap .im-ring { fill: color-mix(in srgb, var(--tc-b) 45%, #FFF4E6); }
+.le-trail li:nth-child(2) .imap .im-ring { fill: color-mix(in srgb, var(--tc-i) 45%, #FFF4E6); }
+.le-trail li:nth-child(3) .imap .im-ring { fill: color-mix(in srgb, var(--tc-p) 55%, #FFF4E6); }
+#learnEnd .le-badge .imap .im-ring { fill: color-mix(in srgb, var(--tc, var(--water)) 40%, #FFF4E6); }
+.imap .im-river path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.imap .im-river .im-hi { stroke-dasharray: .05 .09; }
+.le-trail li:nth-child(1) b { color: var(--tc-b2); } .le-trail li:nth-child(2) b { color: var(--tc-i); } .le-trail li:nth-child(3) b { color: #B87808; }
+.le-trail li { border-left: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .imap .im-t { animation: imTile .42s var(--spring) both; animation-delay: calc(var(--d) + var(--row, 0) * 160ms + 200ms); }
+  .imap .im-f { animation: imTile .4s var(--spring) both; animation-delay: calc(var(--d) + var(--row, 0) * 160ms + 200ms); }
+  .imap .im-river path { stroke-dasharray: 1 1; stroke-dashoffset: 1; animation: imDraw .7s cubic-bezier(.5, 0, .3, 1) forwards; animation-delay: calc(var(--d) + var(--row, 0) * 160ms + 200ms); }
+  .imap .im-river .im-hi { stroke-dasharray: .05 .09; stroke-dashoffset: 0; animation: imFlow 2.4s linear infinite, imFade .4s ease-out both; animation-delay: 0s, calc(var(--d) + var(--row, 0) * 160ms + 800ms); }
+  .imap .im-pool { animation: imTile .4s var(--spring) both; animation-delay: calc(var(--d) + var(--row, 0) * 160ms + 150ms); }
+  .imap .im-spark { animation: imSpark .5s var(--spring) both, imTwinkle 2.6s ease-in-out infinite; animation-delay: calc(var(--d) + var(--row, 0) * 160ms + 300ms), calc(var(--d) + var(--row, 0) * 160ms + 900ms); }
+}
+@keyframes imTile { from { opacity: 0; transform: scale(.5); } }
+@keyframes imDraw { to { stroke-dashoffset: 0; } }
+@keyframes imFlow { to { stroke-dashoffset: -.28; } }
+@keyframes imFade { from { opacity: 0; } }
+@keyframes imSpark { from { opacity: 0; transform: scale(0) rotate(-60deg); } }
+@keyframes imTwinkle { 0%, 70%, 100% { transform: scale(1) rotate(0); } 82% { transform: scale(1.25) rotate(20deg); } }
+:root[data-theme="dark"] .imap .im-frame { fill: #2A1610; }
+#learnEnd .le-badge svg.imap { fill: initial; stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-dashoffset: 0; }
+
+/* ===== Build 81: depth and a fresher finish =====
+   Every card is lit from above (a soft highlight on its top edge) and sits on two shadows: a tight one under it and a
+   wide, faint one around it. Pressing pushes it down a little; on a computer, hovering lifts it. The same recipe everywhere. */
+:root {
+  --lift-hi: inset 0 1px 0 rgba(255, 255, 255, .7);
+  --lift-1: 0 1px 1px rgba(58, 26, 18, .06), 0 2px 0 rgba(58, 26, 18, .07), 0 10px 22px -14px rgba(58, 26, 18, .38);
+  --lift-2: 0 2px 2px rgba(58, 26, 18, .07), 0 4px 0 rgba(58, 26, 18, .06), 0 18px 32px -16px rgba(58, 26, 18, .45);
+  --card-grad: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%);
+}
+:root[data-theme="dark"] {
+  --lift-hi: inset 0 1px 0 rgba(255, 244, 230, .08);
+  --lift-1: 0 1px 1px rgba(0, 0, 0, .25), 0 2px 0 rgba(0, 0, 0, .22), 0 10px 22px -14px rgba(0, 0, 0, .7);
+  --lift-2: 0 2px 2px rgba(0, 0, 0, .28), 0 4px 0 rgba(0, 0, 0, .2), 0 18px 32px -16px rgba(0, 0, 0, .8);
+  --card-grad: linear-gradient(180deg, rgba(255, 244, 230, .05), rgba(255, 244, 230, 0) 60%);
+}
+.mrow, .stat, .skin, #dlgDiff .diffopt, .le-trail li, .lbrow, .pastlist li {
+  background-image: var(--card-grad) !important;
+  transition: transform .28s var(--spring), box-shadow .28s var(--soft-out), background-color .2s;
+}
+.mlist, .stat, .skin, #dlgDiff .diffopt { box-shadow: var(--lift-hi), var(--lift-1) !important; }
+.stat.on, .skin.on, #dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--ink), var(--lift-2) !important; }
+.stat:active, .skin:active:not(:disabled), #dlgDiff .diffopt:active, .mrow:active { transform: translateY(1px) scale(.985); }
+@media (hover: hover) and (pointer: fine) {
+  .stat:hover, .skin:hover:not(:disabled), #dlgDiff .diffopt:hover { transform: translateY(-2px); }
+  .stat:hover:not(.on), .skin:hover:not(.on):not(:disabled), #dlgDiff .diffopt:hover:not(.current):not([aria-pressed="true"]) { box-shadow: var(--lift-hi), var(--lift-2) !important; }
+  .mrow:hover { background-color: color-mix(in srgb, var(--track, #F1E7DA) 70%, transparent); }
+}
+/* Icon tiles: a little glossy, like keys */
+.mrow-ic, .st-ic { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 rgba(0, 0, 0, .28), 0 6px 10px -6px rgba(0, 0, 0, .45) !important; }
+/* The main buttons: lit from above, a firm lip underneath, and they press down into it */
+.cta:not(.alt):not(.linkbtn) { background-image: linear-gradient(180deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 52%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(0, 0, 0, .12), 0 4px 0 #15508F, 0 14px 24px -12px rgba(21, 80, 143, .7) !important;
+  transition: transform .18s var(--spring), box-shadow .18s ease, filter .2s !important; }
+.cta:not(.alt):not(.linkbtn):active:not(:disabled) { transform: translateY(3px) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -1px 0 rgba(0, 0, 0, .12), 0 1px 0 #15508F, 0 6px 12px -8px rgba(21, 80, 143, .6) !important; }
+.cta:not(.alt):not(.linkbtn):disabled { box-shadow: 0 3px 0 rgba(21, 80, 143, .35) !important; }
+@media (hover: hover) and (pointer: fine) { .cta:not(.alt):not(.linkbtn):hover:not(:disabled) { filter: brightness(1.06); } }
+.cta.alt { box-shadow: var(--lift-hi), var(--lift-1) !important; transition: transform .18s var(--spring), box-shadow .2s !important; }
+.cta.alt:active:not(:disabled) { transform: translateY(2px) scale(.99) !important; }
+.chip { transition: transform .2s var(--spring), box-shadow .2s, background-color .2s; }
+.chip:active:not(:disabled) { transform: translateY(1px) scale(.96); }
+/* The board sits deeper on the page, and the sheets catch a little light on their top edge */
+.board { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 2px 0 rgba(58, 26, 18, .12), 0 22px 44px -20px rgba(58, 26, 18, .55), 0 6px 14px -8px rgba(58, 26, 18, .25) !important; }
+:root[data-theme="dark"] .board { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .06), 0 2px 0 rgba(0, 0, 0, .35), 0 22px 44px -20px rgba(0, 0, 0, .85) !important; }
+dialog { background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 120px); }
+:root[data-theme="dark"] dialog { background-image: linear-gradient(180deg, rgba(255, 244, 230, .04), rgba(255, 244, 230, 0) 120px); }
+/* Earned badges stand up off the page */
+.medal.on .mdisc { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .12), 0 3px 0 rgba(58, 26, 18, .35), 0 12px 18px -10px rgba(58, 26, 18, .55) !important; }
+
+/* ----- Motion that fits each place ----- */
+/* What's inside a sheet settles in just after the sheet, row by row */
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open]:not(.closing) :is(.mlist > .mrow, :is(#daysGrid, #mapsGrid, [id$='Grid']) > .stat, .skins > .skin, .diffopts > .diffopt, #badgeShelves .medal, .le-trail > li, .le-tips > li, .pastlist > li) { animation: rowIn .5s var(--soft-out) both; }
+  dialog[open]:not(.closing) :is(.mlist > .mrow, :is(#daysGrid, #mapsGrid, [id$='Grid']) > .stat, .skins > .skin, .diffopts > .diffopt, .le-trail > li, .le-tips > li, .pastlist > li):nth-child(2) { animation-delay: .04s; }
+  dialog[open]:not(.closing) :is(.mlist > .mrow, :is(#daysGrid, #mapsGrid, [id$='Grid']) > .stat, .skins > .skin, .diffopts > .diffopt, .le-trail > li, .le-tips > li, .pastlist > li):nth-child(3) { animation-delay: .08s; }
+  dialog[open]:not(.closing) :is(.mlist > .mrow, :is(#daysGrid, #mapsGrid, [id$='Grid']) > .stat, .skins > .skin, .diffopts > .diffopt, .le-trail > li, .le-tips > li, .pastlist > li):nth-child(4) { animation-delay: .12s; }
+  dialog[open]:not(.closing) :is(.mlist > .mrow, :is(#daysGrid, #mapsGrid, [id$='Grid']) > .stat, .skins > .skin, .diffopts > .diffopt, .le-trail > li, .le-tips > li, .pastlist > li):nth-child(5) { animation-delay: .16s; }
+  dialog[open]:not(.closing) :is(.mlist > .mrow, :is(#daysGrid, #mapsGrid, [id$='Grid']) > .stat, .skins > .skin, .diffopts > .diffopt, .le-trail > li, .le-tips > li, .pastlist > li):nth-child(n+6) { animation-delay: .2s; }
+  /* the hint line and toasts drift in softly */
+  #hint.fadein { animation: lsIn .4s var(--soft-out) both; }
+  /* stones in the tray breathe a little when it's your move */
+  .tstone:not([disabled]) { transition: transform .25s var(--spring); }
+  .tstone:active { transform: scale(.9); }
+}
+@keyframes rowIn { from { opacity: 0; transform: translateY(10px); } }
