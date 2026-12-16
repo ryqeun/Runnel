@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 73;
+  var BUILD = 74;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -1569,7 +1569,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     }
     $('doneWeek').innerHTML = wk;
     $('doneWeek').hidden = (wkn.before || 0) >= 6;   // a strip with only today on it says nothing yet
-    $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with every fire out, ' + (wkn.none || 0) + ' missed');   // the strip in words, not colour alone
+    $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with all 3 levels cleared, ' + (wkn.none || 0) + ' with no play');   // the strip in words, not colour alone
     $('doneBonus').hidden = true;
     if (ts.state !== 'playing') store.set('trailSeen:' + k, true);
     openDlg('dlgDone');
@@ -1698,30 +1698,38 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     return out;
   }
   function spreadHtml(mark) {
-    var d = triesSpread(), top = Math.max(1, d[1], d[2], d[3], d[4], d.x);
+    var d = triesSpread();
     if (!d.maps) return '';
-    var lbl = { 1: '1 try', 2: '2 tries', 3: '3 tries', 4: '4 tries', x: 'Missed' }, won = d.maps - d.x;
-    return '<p class="sp-sum"><b>' + won + ' of ' + d.maps + '</b> finished maps had every fire out</p><div class="spread" role="img" aria-label="Tries per finished map: ' +
+    var lbl = { 1: '1 try', 2: '2 tries', 3: '3 tries', 4: '4 tries', x: 'Not cleared' }, pc = function (n) { return Math.round(n / d.maps * 100); };
+    return '<div class="spread" role="img" aria-label="Tries per map, out of ' + d.maps + ': ' +
       ['1', '2', '3', '4', 'x'].map(function (k) { return lbl[k] + ' ' + d[k]; }).join(', ') + '">' + ['1', '2', '3', '4', 'x'].map(function (k) {
-      var n = d[k], w = n ? Math.max(6, Math.round(n / top * 100)) : 0;
-      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + '</b></div>';
-    }).join('') + '</div>';
+      var n = d[k], w = n ? Math.max(4, pc(n)) : 0;   // one shared scale: the bar is the share of all your maps
+      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + (n ? '<small>' + pc(n) + '%</small>' : '') + '</b></div>';
+    }).join('') + '</div><p class="sp-note">Based on ' + d.maps + (d.maps === 1 ? ' map' : ' maps') + '. Not cleared: the tries ran out with a fire still burning.</p>';
   }
   function renderDays() {
     var L = lifeStats(), today = todayKey(), cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
-    $('daysGrid').innerHTML = statCell(L.total, L.total === 1 ? 'Day played' : 'Days played', 'cal', 'blue') + statCell(L.streak, 'Current streak', 'flame', 'fire') + statCell(L.best, 'Longest streak', 'up', 'purple') + statCell(Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length, 'Perfect days', 'star', 'gold');
+    var dys = function (n) { return n === 1 ? ' day' : ' days'; }, clear = Object.keys(L.set).filter(function (k) { return L.set[k] === 3; }).length;
+    $('daysGrid').innerHTML = statCell(L.total, L.total === 1 ? 'Day played' : 'Days played', 'cal', 'blue', 'Days you played at least one daily map.') +
+      statCell(L.streak, 'Current streak', 'flame', 'fire', 'Days in a row you\u2019ve played. Miss a whole day and it starts again.', dys(L.streak)) +
+      statCell(L.best, 'Longest streak', 'up', 'purple', 'Your most days in a row, ever.', dys(L.best)) +
+      statCell(clear, clear === 1 ? 'All-clear day' : 'All-clear days', 'star', 'gold', 'Days you put out every fire on all 3 levels.');
+    $('daysDef').textContent = '';
     // show only the weeks since you started (up to 4), so a new player doesn't see a big empty grid
     var since = L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) : 0, rows = Math.min(4, Math.max(1, Math.ceil((since + 1) / 7)));
     var html = '', start = dayStep(today, -(rows * 7 - 1));
     for (var n = 0; n < rows * 7; n++) {
       var k = dayStep(start, n), v = L.set[k], before = !L.first || k < L.first;
       var cls = k === today ? (v ? (v === 3 ? 'w-gold' : 'w-good') + ' w-today' : 'w-today') : v === 3 ? 'w-gold' : v ? 'w-good' : before ? 'w-before' : 'w-none';
-      html += '<span class="' + cls + '" title="' + k + (v ? ' played' : k === today ? ' today' : before ? '' : ' missed') + '">' + Number(k.slice(8)) + '</span>';
+      var says = v === 3 ? 'all 3 levels cleared' : v ? 'played, ' + dayClears(k) + ' of 3 cleared' : k === today ? 'not played yet' : before ? 'before you started' : 'no play';
+      html += '<button type="button" class="' + cls + '" data-says="' + dayName(k) + (k === today ? ' (today)' : '') + ': ' + says + '" aria-label="' + dayName(k) + ': ' + says + '">' + Number(k.slice(8)) + '</button>';
     }
-    $('calGrid').innerHTML = html;
+    $('calGrid').innerHTML = html; $('calTip').textContent = 'Tap a day to see how it went.';
     $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks';
-    var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few;
+    var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few; $('calTip').hidden = few;
   }
+  function dayClears(k) { var n = 0; ['', ':b', ':p'].forEach(function (sfx) { var h = store.get('hist' + sfx, {})[k]; if (h && h.b >= h.p) n++; }); return n; }
+  function dayName(k) { var d = new Date(Date.parse(k + 'T12:00:00')); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]; }
   /* Menu: a short list first; stats, settings and the rest open only when asked for. */
   var MENU_TITLES = { home: 'Menu', stats: 'Your stats', more: 'More to play', settings: 'Settings' };
   function menuPanel(name) {
@@ -1743,16 +1751,29 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     openDlg('dlgMenu');
   }
   var STAT_IC = {"cal": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "flame": "<path d=\"M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8a7 7 0 0 0 7 7z\"/>", "up": "<path d=\"M3 17l6-6 4 4 8-8M15 7h6v6\"/>", "star": "<path d=\"m12 3 2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z\"/>", "map": "<path d=\"M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z\"/><path d=\"M9 4v14M15 6v14\"/>", "drop": "<path d=\"M12 3c-3 4.5-6 7.5-6 11a6 6 0 0 0 12 0c0-3.5-3-6.5-6-11z\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/>", "x": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"m9 9 6 6M15 9l-6 6\"/>"};
-  function statCell(v, l, ic, tone) { return '<div class="stat st-' + tone + '"><i class="st-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + STAT_IC[ic] + '</svg></i><b>' + v + '</b><span>' + l + '</span></div>'; }
+  /* A stat card: the number, its unit, a plain label, and one line saying what it counts (tap to read it). */
+  function statCell(v, l, ic, tone, def, unit, sub) { return '<button type="button" class="stat st-' + tone + '" data-def="' + def + '" aria-expanded="false"><i class="st-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + STAT_IC[ic] + '</svg></i><b>' + v + (unit ? '<small>' + unit + '</small>' : '') + '</b><span>' + l + (sub ? ' <em>' + sub + '</em>' : '') + '</span></button>'; }
+  function statTap(e) {
+    var b = e.target.closest('.stat'), box = e.currentTarget, out = box.nextElementSibling; if (!b) return;
+    var on = !b.classList.contains('on');
+    box.querySelectorAll('.stat.on').forEach(function (x) { x.classList.remove('on'); x.setAttribute('aria-expanded', 'false'); });
+    if (on) { b.classList.add('on'); b.setAttribute('aria-expanded', 'true'); }
+    out.textContent = on ? b.dataset.def : '';
+  }
   function renderStats() {
     renderDays();
     applySettings();
     var cell = function (v, l) { return '<div class="stat"><b>' + v + '</b><span>' + l + '</span></div>'; };
     var sp = triesSpread(), won = sp.maps - sp.x;
-    var none = !sp.maps && !lifeStats().total; $('statsEmpty').hidden = !none; $('statsTitle').hidden = none; $('statsGrid').hidden = none; $('daysGrid').hidden = none; document.querySelector('.daysbox').hidden = none;   // nothing to show yet: one friendly line, not a wall of zeros
-    $('statsGrid').innerHTML = statCell(sp.maps, 'Maps finished', 'map', 'blue') + statCell(sp.maps ? Math.round(won / sp.maps * 100) + '%' : '\u2013', 'Every fire out', 'drop', 'green') +
-      statCell(sp.maps ? Math.round(sp[1] / sp.maps * 100) + '%' : '\u2013', 'First-try wins', 'target', 'gold') + statCell(sp.x, 'Out of tries', 'x', 'grey');
-    $('statsSpread').innerHTML = spreadHtml() ? '<h4>Tries to put out every fire</h4>' + spreadHtml() : '';
+    var L = lifeStats(), none = !sp.maps && !L.total; $('statsEmpty').hidden = !none; ['statsSum', 'daysTitle', 'statsTitle', 'statsGrid', 'daysGrid'].forEach(function (id) { $(id).hidden = none; }); document.querySelector('.daysbox').hidden = none;   // nothing to show yet: one friendly line, not a wall of zeros
+    var of = function (n) { return sp.maps ? n + '<small>/' + sp.maps + '</small>' : '\u2013'; }, pct = function (n) { return sp.maps ? Math.round(n / sp.maps * 100) + '%' : ''; };
+    $('statsSum').innerHTML = none ? '' : 'You\u2019ve played on <b>' + L.total + (L.total === 1 ? ' day' : ' days') + '</b>' + (sp.maps ? ' and put out every fire on <b>' + won + ' of ' + sp.maps + (sp.maps === 1 ? ' map' : ' maps') + '</b>.' : '.');
+    $('statsGrid').innerHTML = statCell(sp.maps, sp.maps === 1 ? 'Map played' : 'Maps played', 'map', 'blue', 'Daily maps you cleared or ran out of tries on.') +
+      statCell(of(won), 'All fires out', 'drop', 'green', 'Maps where you put out every fire, in any number of tries.', '', pct(won)) +
+      statCell(of(sp[1]), 'First try', 'target', 'gold', 'Maps where your very first pour put out every fire.', '', pct(sp[1])) +
+      statCell(sp.x, 'Not cleared', 'x', 'grey', 'Maps where the tries ran out with a fire still burning.');
+    $('statsDef').textContent = '';
+    var spr = spreadHtml(); $('statsSpread').innerHTML = spr ? '<h3 class="st-h">Tries per map <small>All time</small></h3>' + spr : '';
   }
 
   /* How-to: three tiny boards that run the real rules, replaying on a loop while open. */
@@ -2352,7 +2373,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function avGo(g, instant) { var box = $('avPick'); requestAnimationFrame(function () { box.scrollTo({ left: g * box.clientWidth, behavior: instant ? 'instant' : 'smooth' }); avMark(g); }); }
   function avMark(g) {
     var pages = Math.ceil(AV_COUNT / AV_PER); g = Math.max(0, Math.min(pages - 1, g));
-    $('avPage').textContent = (g + 1) + ' / ' + pages;
+    $('avPage').textContent = 'Page ' + (g + 1) + ' of ' + pages;
     $('avDots').querySelectorAll('[data-avpg]').forEach(function (d) { d.setAttribute('aria-current', String(+d.dataset.avpg === g)); });
   }
   function aliasForNum(num) { var N = NICK_A.length * NICK_B.length, k = (Number(num) * 7919) % N; return NICK_A[k % NICK_A.length] + ' ' + NICK_B[Math.floor(k / NICK_A.length)]; }   // same as the server: one nickname per player number
@@ -3076,6 +3097,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('menuHelp').addEventListener('click', function () { if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnShare').addEventListener('click', function () { if (Date.now() - (window.__doneAt || 0) > 600) share(); });   // ignore a tap that only opened the results                 // one tap, like Wordle
   $('btnPicture').addEventListener('click', openPostcard);
+  $('daysGrid').addEventListener('click', statTap); $('statsGrid').addEventListener('click', statTap);
+  $('calGrid').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('calGrid').querySelectorAll('.pick').forEach(function (x) { x.classList.remove('pick'); }); b.classList.add('pick'); $('calTip').textContent = b.dataset.says; });
   $('btnChallenge').addEventListener('click', shareChallenge);
   $('shText').addEventListener('click', share);
   $('shLink').addEventListener('click', function () { shareText(inviteText()); });
