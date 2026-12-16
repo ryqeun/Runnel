@@ -96,6 +96,9 @@ async function connKey(env, request) {
   const ip = (request.headers && request.headers.get('cf-connecting-ip')) || 'none';
   return (await sha('runnel-rl|' + (env.RL_SALT || '') + '|' + ip)).slice(0, 20);
 }
+const AV_COUNT = 20;   // profile pictures in icons/av/ (Open Peeps, CC0)
+const avOk = v => Number.isInteger(v) && v >= 0 && v < AV_COUNT;
+function avFor(uid) { let h = 2166136261; for (const c of String(uid)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h >>> 4) % AV_COUNT; }   // a player who never picked one
 const UID_RE = /^[0-9a-f]{16}$/, TOKEN_RE = /^[0-9a-f]{32}$/;
 
 let ready = false;
@@ -103,6 +106,10 @@ async function init(db) {
   if (ready) return;
   for (const q of SCHEMA) await db.prepare(q).run();
   await migrateNames(db);
+  if (!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'av1'").first())) {      // once: a picture for each player
+    try { await db.prepare('ALTER TABLE players ADD COLUMN av INTEGER').run(); } catch (e) { /* already there */ }
+    await db.prepare("INSERT OR IGNORE INTO meta (k) VALUES ('av1')").run();
+  }
   ready = true;
 }
 // Once: store names saved before lookalikes counted as the same in the new form, oldest player first.
@@ -233,7 +240,7 @@ async function getBoard(env, url) {
   if (!['b', 'i', 'p', 't'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
   if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
   const rows = (await db.prepare(
-    'SELECT s.uid, p.name, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
+    'SELECT s.uid, p.name, p.av, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
     'LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid ' +
     'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, tries ASC, s.ts ASC LIMIT 50'
   ).bind(date, diff).all()).results || [];
@@ -262,14 +269,14 @@ async function getBoard(env, url) {
   }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: reveal ? r.pour : null, stones: reveal ? JSON.parse(r.stones) : null }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), av: avOk(r.av) ? r.av : avFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: reveal ? r.pour : null, stones: reveal ? JSON.parse(r.stones) : null }))
   });
 }
 
 /* The daily trail: each player's best rivers on all three maps added up */
 async function getTotal(db, date, uid) {
   const rows = (await db.prepare(
-    'SELECT s.uid, p.name, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts, ' +
+    'SELECT s.uid, p.name, p.av, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts, ' +
     '(SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS tries ' +
     'FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? GROUP BY s.uid ORDER BY count DESC, tries ASC, ts ASC LIMIT 50'
   ).bind(date).all()).results || [];
@@ -283,7 +290,7 @@ async function getTotal(db, date, uid) {
   if (mine) me = { rank: all.filter(x => better(x, mine)).length + 1, count: mine.c, tries: mine.n, below: all.filter(x => better(mine, x)).length };
   return json({
     ok: true, date, diff: 't', total: all.length, me,
-    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
+    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), av: avOk(r.av) ? r.av : avFor(r.uid), me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
   });
 }
 
@@ -297,7 +304,10 @@ async function postName(env, request, body) {
     const own = ownKeys(body) ? { uid: String(body.uid), token: String(body.token) } : null;
     try {
       const p = await createPlayer(db, body.name, own);
-      if (!p.again) return json({ ok: true, uid: p.uid, token: p.token, name: p.name });
+      if (!p.again) {
+        if (avOk(body.av)) await db.prepare('UPDATE players SET av = ? WHERE uid = ?').bind(body.av, p.uid).run();
+        return json({ ok: true, uid: p.uid, token: p.token, name: p.name, av: avOk(body.av) ? body.av : avFor(p.uid) });
+      }
       // a resend of the very first request with a name: save the name now
       return await postName(env, request, body);
     }
@@ -307,7 +317,8 @@ async function postName(env, request, body) {
   if (n.name && await nameTaken(db, n, player.uid)) return bad('That name is taken. Try another.');
   try { await db.prepare('UPDATE players SET name = ?, name_lc = ? WHERE uid = ?').bind(n.name, n.lc || null, player.uid).run(); }
   catch (e) { return bad('That name is taken. Try another.'); }
-  return json({ ok: true, uid: player.uid, name: n.name });
+  if (avOk(body.av)) await db.prepare('UPDATE players SET av = ? WHERE uid = ?').bind(body.av, player.uid).run();
+  return json({ ok: true, uid: player.uid, name: n.name, av: avOk(body.av) ? body.av : avFor(player.uid) });
 }
 
 // Make a one-time ticket for this player (replaces any older one). Valid for 24 hours.

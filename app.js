@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 65;
+  var BUILD = 67;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -267,10 +267,17 @@
   var FIRE_ICON = '<svg class="ficon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg>';
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
   // A little campfire: logs, flame, and a steam puff that shows once the water puts it out
-  var FIRE_SVG = '<svg viewBox="0 0 40 44"><g class="fx-flame"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></g>' +
-    '<g class="fx-steam" fill="#FFFFFF"><circle class="p1" cx="14" cy="24" r="5.5"/><circle class="p2" cx="22" cy="20" r="6.5"/><circle class="p3" cx="27" cy="26" r="5"/></g>' +
+  var FIRE_SVG = '<svg viewBox="0 0 40 44"><defs><radialGradient id="rfGlow"><stop offset="0" stop-color="#FFB13B" stop-opacity=".75"/><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"/></radialGradient></defs>' +
+    '<ellipse class="fx-glow" cx="20" cy="34" rx="17" ry="9" fill="url(#rfGlow)"/>' +
+    '<g class="fx-flame"><path class="f1" d="M20 2c4 8 12 12 12 22a12 12 0 0 1-24 0c0-6 4-10 5-15 2 3 3 5 5 6 1-5 0-9 2-13z" fill="#E8471B" stroke="#3A1A12" stroke-width="2.4" stroke-linejoin="round"/>' +
+    '<path class="f2" d="M20 12c3 5 8 8 8 14a8 8 0 0 1-16 0c0-4 2-6 3-9 1.5 2 2.5 3 4 4 .5-3 .5-6 1-9z" fill="#FF9A1F"/>' +
+    '<path class="f3" d="M20 21c2 3 4.5 5 4.5 8a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-5 .8 1 1.5 1.5 2.3 2 .2-1.8.2-3.4.2-5z" fill="#FFE27A"/></g>' +
+    '<g class="fx-spark" fill="#FFC74A"><circle cx="15" cy="16" r="1.3"/><circle cx="26" cy="12" r="1.1"/></g>' +
+    '<g class="fx-steam" fill="#F3EFEB"><circle class="p1" cx="15" cy="27" r="6"/><circle class="p2" cx="22" cy="23" r="7"/><circle class="p3" cx="27" cy="28" r="5.5"/><circle class="p4" cx="19" cy="30" r="5"/></g>' +
     '<path d="M6 40l28-7M6 33l28 7" stroke="#3A1A12" stroke-width="7" stroke-linecap="round"/><path d="M6 40l28-7M6 33l28 7" class="fx-log" stroke="#9A5B33" stroke-width="3.6" stroke-linecap="round"/>' +
-    '<g class="fx-smoke" fill="none" stroke-linecap="round"><path d="M20 31c-4-4 4-7 0-11s3-7 1-10" stroke="#3A1A12" stroke-opacity=".55" stroke-width="5.4"/><path d="M20 31c-4-4 4-7 0-11s3-7 1-10" stroke="#EFE8E2" stroke-width="2.8"/></g></svg>';   // a put-out fire keeps a thin curl of smoke
+    '<g class="fx-ends" fill="#D9A06B" stroke="#3A1A12" stroke-width="1.4"><circle cx="5.6" cy="40.2" r="2.4"/><circle cx="34.4" cy="40.2" r="2.4"/></g>' +
+    '<g class="fx-ember"><circle cx="17" cy="35.5" r="1.4"/><circle cx="23" cy="35" r="1.2"/></g>' +
+    '<g class="fx-smoke"><circle class="s1" cx="20" cy="27" r="4.4"/><circle class="s2" cx="20" cy="27" r="4.4"/><circle class="s3" cx="20" cy="27" r="4.4"/></g></svg>';   // put out: steam bursts, then soft smoke keeps rising
   function makeCell(h, i, w, feat, garden) {
     var b = document.createElement('button');
     var rock = feat && feat.rock && feat.rock.indexOf(i) >= 0, sink = feat && feat.sink && feat.sink.indexOf(i) >= 0;
@@ -331,7 +338,7 @@
 
   /* The river: one drawn line over the board (a dark bank, the water, a moving shine), centre to centre,
      so it bends and splits as one stream. New stretches grow in while the water is poured. */
-  var SVGNS = 'http://www.w3.org/2000/svg';
+  var SVGNS = 'http://www.w3.org/2000/svg', riverIds = 0;
   var riverRO = window.ResizeObserver ? new ResizeObserver(function (es) {
     es.forEach(function (e) { var v = e.target._river; if (v && v._args) drawRiver(v._args[0], v._args[1], v._args[2], v._args[3], true); });
   }) : null;
@@ -361,12 +368,21 @@
     var g = svg.childNodes, old = Object.keys(svg._keys), superset = !redraw && svg._size === size && old.every(function (k) { return keys[k]; });
     var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
-    if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
+    if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; svg._pool = 0; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
     else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
     g[3].textContent = '';
     svg._keys = keys; svg._size = size; svg._live = river; svg._t = now;
     if (Math.abs((parseFloat(host.style.getPropertyValue('--cs')) || 0) - cw) > 0.5) host.style.setProperty('--cs', cw + 'px');   // the square size, for the river and the numbers (with a dead-band, so it can't feed back)
     function pt(i) { var c = list[i]; return [c.offsetLeft + cw / 2, c.offsetTop + ch / 2]; }
+    if (river && !svg._pool) {                           // Drip stands in a little pool, and the river runs out from under it
+      var si = river.pour != null ? river.pour : -1;
+      if (si < 0) for (var sj = 0; sj < list.length; sj++) if (list[sj].classList.contains('spring')) { si = sj; break; }
+      if (si >= 0 && river.wet[si] && (!shown || shown[si])) {
+        var sp = pt(si);
+        [[0, .25], [1, .2]].forEach(function (q) { var c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('class', 'pool'); c.setAttribute('cx', sp[0]); c.setAttribute('cy', sp[1]); c.setAttribute('r', (cw * q[1]).toFixed(1)); g[q[0]].insertBefore(c, g[q[0]].firstChild); });
+        svg._pool = 1;
+      }
+    }
     fresh.forEach(function (e) {
       var a = pt(e[0]), b = pt(e[1]), len = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
       for (var q = 0; q < 3; q++) {
@@ -381,7 +397,9 @@
         } else l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' });
       }
       if (grow) {                                        // the front of the water
-        var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .17).toFixed(1));
+        var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .16).toFixed(1));
+        if (!svg._grad) { svg._grad = 'rh' + (++riverIds); var df = document.createElementNS(SVGNS, 'defs'); df.innerHTML = '<radialGradient id="' + svg._grad + '" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#E4F3FF"/><stop offset=".35" stop-color="#7CC0FA"/><stop offset="1" stop-color="#2F86E0"/></radialGradient>'; svg.appendChild(df); }   // after the four layers, so childNodes[0..3] stay the layers
+        h.style.fill = 'url(#' + svg._grad + ')';
         g[3].appendChild(h);
         if (h.animate) h.animate([{ transform: 'translate(' + a[0] + 'px,' + a[1] + 'px)' }, { transform: 'translate(' + b[0] + 'px,' + b[1] + 'px)' }], { duration: grow, easing: 'linear', fill: 'forwards' });
         else h.setAttribute('transform', 'translate(' + b[0] + ',' + b[1] + ')');
@@ -540,10 +558,10 @@
     var miss = P.par - r.count;
     var plain = R.simulate(P.heights, W, W, r.pour, []);
     var dryNear = P.flowers.filter(function (f) { return !r.wet[f]; });
-    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in its way. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in its way. Put one where the water runs.');
+    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still missed. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'The water missed your stone' + (r.stones.length > 1 ? 's' : '') + '. Try a square it runs through.');
     if (!r.stones.length) return 'Put a stone on the water\u2019s path to turn it.';
     var before = R.simulate(P.heights, W, W, r.pour, []), gained = R.wateredCount(r, P.flowers) > R.wateredCount(before, P.flowers);
-    if (r.stones.length && R.wateredCount(r, P.flowers) < R.wateredCount(before, P.flowers)) return 'That made it worse: with no stones the water reaches more fires. Try another square.';
+    if (r.stones.length && R.wateredCount(r, P.flowers) < R.wateredCount(before, P.flowers)) return 'Fewer fires than with no stones. Try another square.';
     if (gained && r.stones.length < stoneMax()) return 'Closer! That stone helped. You still have ' + (stoneMax() - r.stones.length === 1 ? 'another stone' : (stoneMax() - r.stones.length) + ' stones') + ' to use.';
     if (gained) return 'Closer! That turned the water. Now find where it goes wrong next.';
     if (dryNear.length) {   // name the missed fire, so the player knows where to look
@@ -565,6 +583,8 @@
     hintEl.setAttribute('aria-live', 'off');   // screen readers hear the result, not every step of the water
     cells.forEach(function (c) { c.classList.remove('end'); });
     if (cells[river.pour]) cells[river.pour].classList.add('end');
+    var stepMs = reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length));   // a long river runs faster, so a pour never drags past ~2.5 s
+    if (stepMs) flowSound(river.steps.length, stepMs); else if (settings.sound) sfx('pour');
     function tick() {
       if (step >= river.steps.length) { finishAnim(); return; }
       var cur = river.steps[step++];
@@ -579,16 +599,15 @@
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); if (won) setTimeout(function () { chime(true); }, 250); }
       if (won && !anim.wonFx) { anim.wonFx = 1; if (!reduce) chime(true); }
-      if (!reduce) drip(step, river.steps.length);
-      anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length)));   // a long river runs faster, so a pour never drags past ~2.5 s
+      anim.timer = setTimeout(tick, stepMs);
     }
     tick();
   }
-  function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
+  function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); if (anim.timer && anim.river) stopFlow(); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
   function finishAnim() {
     if (!anim) return;
     var cb = anim.done, river = anim.river;
-    if (cb && river.count >= P.par && !practice) celebrateUntil = Date.now() + 1950;   // Next waits until the win moment has played
+    if (cb && river.count >= P.par && !practice) celebrateUntil = Date.now() + 1650;   // Next waits until the win moment has played
     stopAnim(); holdPar = false; $('hint').classList.remove('count'); $('hint').setAttribute('aria-live', 'polite'); render();
     var last = river.steps[river.steps.length - 1] || [];
     last.forEach(function (i) { cells[i].classList.add('end'); splash(cells[i]); });
@@ -934,7 +953,7 @@
     el.innerHTML = '<div class="wb-card"><i class="wb-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="wb-ring" cx="24" cy="24" r="20"/><path class="wb-tick" d="M15 24.5l6.5 6.5L33.5 18"/></svg></i>' +
       '<b>All fires out!</b><span>' + (n === 1 ? 'First try' : 'In ' + n + ' tries') + '</span></div>';
     bd.appendChild(el);
-    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1750);
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1450);
   }
   function replay(n) {
     var x = day.pours[n];
@@ -1025,6 +1044,40 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     try { zzfxCore.apply(null, SFX[name]); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
+  /* The water's sound, laid out on the audio clock for the whole pour at once, so it moves with the water:
+     a soft running-water bed (filtered noise with a slow gurgle) that lasts exactly as long as the water runs,
+     plus one small rising bubble each time the water steps onto new squares. Stops with stopFlow(). */
+  var flowNow = null, noiseBuf = null;
+  function flowSound(n, stepMs, lead) {
+    stopFlow();
+    if (!settings.sound || document.hidden || n < 1) return;
+    try {
+      var X = audioCtx(); if (X.state === 'suspended') X.resume();
+      var t0 = X.currentTime + 0.03 + (lead || 0), dur = Math.max(0.25, n * stepMs / 1000), end = t0 + dur;
+      if (!noiseBuf) { noiseBuf = X.createBuffer(1, X.sampleRate * 2, X.sampleRate); var ch = noiseBuf.getChannelData(0), b = 0; for (var i = 0; i < ch.length; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); ch[i] = b * 6; } }   // soft (brown-ish) noise
+      var src = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(), lfo = X.createOscillator(), lg = X.createGain();
+      src.buffer = noiseBuf; src.loop = true;
+      bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.9;
+      lfo.frequency.value = 5.5; lg.gain.value = 260; lfo.connect(lg); lg.connect(bp.frequency);   // the gurgle
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.08);
+      g.gain.setValueAtTime(0.11, Math.max(t0 + 0.09, end - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.28);   // fades as the water settles
+      src.connect(bp); bp.connect(g); g.connect(X.destination);
+      src.start(t0); lfo.start(t0); src.stop(end + 0.32); lfo.stop(end + 0.32);
+      var nodes = [src, lfo];
+      for (var k = 0; k < n; k++) {                       // a bubble per step, on the same clock as the squares lighting up
+        var o = X.createOscillator(), og = X.createGain(), t = t0 + k * stepMs / 1000, f = 420 + Math.random() * 260 + Math.min(k, 12) * 18;
+        o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.9, t + 0.06);   // bubbles rise in pitch
+        og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.045, t + 0.008); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(og); og.connect(X.destination); o.start(t); o.stop(t + 0.08); nodes.push(o);
+      }
+      flowNow = { nodes: nodes, g: g, X: X };
+    } catch (e) { flowNow = null; }
+  }
+  function stopFlow() {
+    if (!flowNow) return;
+    var f = flowNow; flowNow = null;
+    try { var t = f.X.currentTime; f.g.gain.cancelScheduledValues(t); f.g.gain.setTargetAtTime(0.0001, t, 0.03); f.nodes.forEach(function (o) { try { o.stop(t + 0.12); } catch (e) {} }); } catch (e) {}
+  }
   function chime(quiet) { if (settings.calm) return; if (settings.sound) [660, 880, 1320].forEach(function (f, k) { tone(f, k * 0.11, 0.35, 0.06, true); }); if (!quiet) buzz(30); }
   function thock() { sfx('stone'); }
 
@@ -1269,7 +1322,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
-    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
+    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'first try on every level' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total');
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! New maps at midnight.') :
       ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' + tapWord() + ' a level to see its answer below. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
@@ -1544,12 +1597,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var fw = 0; (puz.flowers || []).forEach(function (f) { if (shown[f]) fw++; });
       el.querySelector('.rp-step').textContent = puz.flowers ? fw + ' of ' + puz.flowers.length + ' fires out' : 'Step ' + k + '/' + n;
     }
-    function stop() { clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); }
+    function stop() { if (timer && k < n) stopFlow(); clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); }
     function play() {
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { k = n; show(); return; }
       if (k >= n) k = 0;
       var b = el.querySelector('.rp-play'); b.innerHTML = '&#10074;&#10074;'; b.setAttribute('aria-label', 'Pause');
-      timer = setInterval(function () { k++; show(); if (settings.sound) drip(k, n); if (k >= n) stop(); }, 170);
+      flowSound(n - k, 170, 0.17);
+      timer = setInterval(function () { k++; show(); if (k >= n) stop(); }, 170);
     }
     el.onclick = function (e) {
       var b = e.target.closest('[data-rp]'); if (!b) return;
@@ -1974,26 +2028,37 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     }, function () {});
   }
   var boardDiff = 't', boardDay = 0;
+  function segSlide() {                                   // the pill behind the pressed tab glides to it
+    document.querySelectorAll('#dlgBoard .fmts').forEach(function (g) {
+      var on = g.querySelector('[aria-pressed="true"]'), ind = g.querySelector('.seg-ind');
+      if (!ind) { ind = document.createElement('i'); ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true'); g.insertBefore(ind, g.firstChild); }
+      if (!on || !on.offsetWidth) return;
+      ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px'; ind.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    });
+  }
   function openBoard(d) {
     boardDiff = d || 't'; boardDay = 0;
     closeDlg($('dlgMenu')); closeDlg($('dlgDone'));
-    renderName(); openDlg('dlgBoard'); loadBoard();
+    renderName(); openDlg('dlgBoard'); loadBoard(); requestAnimationFrame(function () { $('dlgBoard').classList.add('segready'); segSlide(); });
   }
   function loadBoard() {
     document.querySelectorAll('[data-bd]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bd === boardDiff); });
     document.querySelectorAll('[data-bday]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.bday === boardDay); });
     var k = dayStep(todayKey(), boardDay), a = acct();
-    $('boardList').innerHTML = ''; $('boardReplay').innerHTML = ''; $('boardHow').textContent = '';
-    $('boardInfo').textContent = 'Loading\u2026';
+    $('boardList').classList.add('loading'); $('boardReplay').innerHTML = ''; $('boardHow').textContent = '';   // the old list stays (dimmed) until the new one arrives: the sheet never jumps
+    if (!$('boardList').children.length) $('boardList').innerHTML = '<li class="lbskel"></li><li class="lbskel"></li><li class="lbskel"></li>';
+    segSlide(); var ask = loadBoard.n = (loadBoard.n || 0) + 1;
     api('board?diff=' + boardDiff + '&date=' + k + (a ? '&uid=' + a.uid : '')).then(function (j) {
+      if (ask !== loadBoard.n) return;                    // a newer tab was pressed meanwhile
       if (!j || !j.ok) throw 0;
+      $('boardList').classList.remove('loading'); $('boardList').classList.remove('swap'); void $('boardList').offsetWidth; $('boardList').classList.add('swap');
       var mine = boardDiff === 't' ? null : store.get(dk(k, boardDiff), null), finished = boardDiff !== 't' && (boardDay < 0 || (mine && (mine.done || mine.reward || mine.closed)));
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
-        (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'Nobody yet. Be the first!';
+        (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'No players yet';
       $('boardList').innerHTML = j.top.map(function (r, n) {
         var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
-        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
-      }).join('');
+        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
+      }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>Nobody here yet</b><span>Finish this level and you\u2019re first on the board.</span></li>';
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. ' + tapWord() + ' a level above to watch their tries.'; return; }
@@ -2005,7 +2070,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
           $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
         });
       };
-    }).catch(function () { $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard right now. Your scores are saved on this device and are sent once it\u2019s back.'; });
+    }).catch(function () { if (ask !== loadBoard.n) return; $('boardList').classList.remove('loading'); $('boardList').innerHTML = ''; $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard right now. Your scores are saved on this device and are sent once it\u2019s back.'; });
   }
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
@@ -2016,6 +2081,24 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Same nickname the server gives a player with no name (functions/api aliasFor). */
   var ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
   var ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
+  /* Profile pictures: Open Peeps by Pablo Stanley (CC0), in icons/av/. Same default as the server (avFor). */
+  var AV_COUNT = 20, pickAv = -1;
+  function avFor(uid) { var h = 2166136261, u = String(uid || ''); for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0; return (h >>> 4) % AV_COUNT; }
+  function myAv() { var a = acct(); return a && a.av >= 0 && a.av < AV_COUNT ? a.av : avFor(a && a.uid); }
+  function avSrc(n) { return 'icons/av/' + ((n >= 0 && n < AV_COUNT ? n : 0) | 0) + '.svg'; }
+  function randomNick() {                              // a fresh nickname every press, short enough for the 16-letter limit
+    for (var t = 0; t < 40; t++) {
+      var n = ADJ[Math.random() * ADJ.length | 0] + ' ' + ANIMAL[Math.random() * ANIMAL.length | 0];
+      if (n.length <= 13) n += ' ' + (10 + (Math.random() * 90 | 0));
+      if (n.length <= 16 && n !== $('nameInput').value) return n;
+    }
+    return 'River Fox ' + (10 + (Math.random() * 90 | 0));
+  }
+  function renderAvPick() {
+    var box = $('avPick'), h = '';
+    for (var k = 0; k < AV_COUNT; k++) h += '<button type="button" role="radio" class="avopt" data-av="' + k + '" aria-checked="' + (k === pickAv) + '" aria-label="Picture ' + (k + 1) + '"><img src="' + avSrc(k) + '" alt="" width="52" height="52" loading="lazy"></button>';
+    box.innerHTML = h;
+  }
   function myAlias() {
     var a = acct(); if (!a || !a.uid) return 'a nickname';
     var h = 2166136261, u = String(a.uid);
@@ -2023,18 +2106,20 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length] + ' ' + (10 + (h >>> 16) % 90);
   }
   function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
-    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; $('meInit').textContent = nm ? nm.trim().charAt(0).toUpperCase() : '?'; $('meNameBtn').textContent = a && a.name ? 'Change name' : 'Choose a name'; }
+    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; if ($('meAv').getAttribute('src') !== avSrc(myAv())) $('meAv').src = avSrc(myAv()); $('meNameBtn').textContent = 'Edit profile'; }
     $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name, again) {
-    var a = myAcct();
-    $('nameErr').textContent = '';
-    api('name', { uid: a.uid, token: a.token, name: name }).then(function (j) {
-      if (j && j.status === 401 && !again) { myAcct(true); saveName(name, true); return; }
+    var a = myAcct(), btn = $('nameSave');
+    $('nameErr').textContent = ''; btn.disabled = true; btn.classList.add('busy');
+    var done = function () { btn.disabled = false; btn.classList.remove('busy'); };
+    api('name', { uid: a.uid, token: a.token, name: name, av: pickAv >= 0 ? pickAv : myAv() }).then(function (j) {
+      if (j && j.status === 401 && !again) { myAcct(true); done(); saveName(name, true); return; }
+      done();
       if (!j || !j.ok) { $('nameErr').textContent = (j && j.error) || 'Could not save. Try again.'; return; }
-      store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name });
+      store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name, av: j.av >= 0 ? j.av : (pickAv >= 0 ? pickAv : myAv()) });
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }
-      closeDlg($('dlgName')); renderName(); if ($('dlgBoard').open) loadBoard(); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Name removed. You\u2019re ' + myAlias() + ' on leaderboards.');
-    }, function () { $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
+      renderName(); closeDlg($('dlgName')); if ($('dlgBoard').open) setTimeout(loadBoard, 260); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Saved. You\u2019re ' + myAlias() + ' on leaderboards.');
+    }, function () { done(); $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
   }
 
   /* ---------- Difficulty ---------- */
@@ -2493,9 +2578,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var r = R.simulate(learn.hts, M.w, rows, M.spring, learn.stones); r.pour = M.spring;
     var shown = new Uint8Array(M.h.length), k = 0;
     learn.busy = true; learnShow(r, shown);
+    flowSound(r.steps.length, 260, 0.26);   // the first square lights after one interval
     var timer = setInterval(function () {
       r.steps[k++].forEach(function (x) { shown[x] = 1; });
-      paint(learn.list, M.w, r, learn.stones, shown, false, null); drip(k, r.steps.length);
+      paint(learn.list, M.w, r, learn.stones, shown, false, null);
       if (k >= r.steps.length) {
         clearInterval(timer); learn.busy = false;
         learn.step++;
@@ -2611,8 +2697,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = +b.dataset.bday; loadBoard(); }); });
   $('meNameBtn').addEventListener('click', function () { $('btnName').click(); });
-  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; openDlg('dlgName'); });
-  $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters.'; return; } saveName(v); });
+  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); openDlg('dlgName'); });
+  $('avPick').addEventListener('click', function (e) { var b = e.target.closest('[data-av]'); if (!b) return; pickAv = +b.dataset.av; this.querySelectorAll('[data-av]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); buzz(8); });
+  $('nameDice').addEventListener('click', function () { var i = $('nameInput'); i.value = randomNick(); $('nameErr').textContent = ''; this.classList.remove('roll'); void this.offsetWidth; this.classList.add('roll'); i.classList.remove('flash'); void i.offsetWidth; i.classList.add('flash'); buzz(10); });
+  $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters, or press the dice for a nickname.'; return; } saveName(v); });
   $('nameAnon').addEventListener('click', function () { saveName(''); });
   $('lwRules').addEventListener('click', function () { closeDlg($('dlgLearn')); openHelp(); });
   $('howLink').addEventListener('click', openLearn);

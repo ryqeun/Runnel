@@ -1472,3 +1472,261 @@ body.rush #par, #par .rtop { font-size: 22px; }
   transform: translate(-50%, -10px) scale(.96); transition: transform .32s cubic-bezier(.2, 1.3, .4, 1), opacity .2s ease-out; }
 #toast[popover].on, body.dlgopen #toast[popover].on { transform: translate(-50%, 0) scale(1) !important; }
 .board.wonglow { box-shadow: 0 0 0 2px rgba(244, 185, 66, .55), 0 10px 30px -6px rgba(244, 185, 66, .45) !important; transition: box-shadow .5s ease-out; }
+
+/* Dec 16: the glowing square (tutorial target, hint) stays under the water, so you see the water run through it. */
+.cell.glow, .cell.lmark { z-index: auto !important; outline: 0 !important; }
+.cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 6px var(--gold) !important; animation: glowin 1.3s ease-in-out infinite !important; }
+@keyframes glowin { 50% { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold), inset 0 0 22px 4px rgba(244, 185, 66, .7); } }
+.cell.lmark { box-shadow: inset 0 0 0 3px var(--water) !important; }
+@media (prefers-reduced-motion: reduce) { .cell.glow { animation: none !important; } }
+
+/* Dec 16: the intro's last page is a real summary, not an empty sheet. */
+#learnEnd:not([hidden]) { display: flex; flex-direction: column; flex: 1; gap: 14px; }
+#learnEnd .le-hero { text-align: center; padding-top: 4px; }
+#learnEnd .le-badge { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; margin-bottom: 4px;
+  background: linear-gradient(180deg, #2F7BD0, #1D64B5); box-shadow: 0 6px 14px -4px rgba(29, 100, 181, .55), inset 0 1px 0 rgba(255,255,255,.35);
+  animation: wbbadge .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+#learnEnd .le-badge svg { width: 54px; height: 54px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 30; stroke-dashoffset: 30; animation: wbtick .4s cubic-bezier(.6, 0, .3, 1) .3s forwards; }
+#learnEnd .lead { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+#learnEnd .le-sub { margin: 2px 0 0; opacity: .75; }
+.le-trail { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: lv; }
+.le-trail li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--card, rgba(255,255,255,.05));
+  box-shadow: inset 0 0 0 1.5px var(--tray); animation: leup .4s cubic-bezier(.2, 1.1, .4, 1) both; }
+.le-trail li:nth-child(2) { animation-delay: .08s; } .le-trail li:nth-child(3) { animation-delay: .16s; }
+@keyframes leup { from { opacity: 0; transform: translateY(10px); } }
+.le-txt { display: flex; flex-direction: column; min-width: 0; }
+.le-txt b { font-size: 17px; } .le-txt > span { font-size: 14px; opacity: .78; }
+.le-grid { flex: none; position: relative; width: 46px; height: 46px; border-radius: 9px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.18);
+  background-color: #4C8A3C; background-image: linear-gradient(rgba(0,0,0,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.22) 1px, transparent 1px); }
+.le-grid.g5 { background-size: 9.2px 9.2px; background-color: #8FAE52; }
+.le-grid.g7 { background-size: 6.57px 6.57px; background-color: #5E9A44; }
+.le-grid.g8 { background-size: 5.75px 5.75px; background-color: #3F7A36; }
+.le-grid::after { content: ""; position: absolute; left: 6px; top: 8px; width: 30px; height: 6px; border-radius: 4px; background: #2F7BD0; box-shadow: 18px 14px 0 -1px #2F7BD0; transform: rotate(18deg); }
+.le-grid.g8 i { position: absolute; right: 6px; bottom: 6px; width: 10px; height: 10px; border-radius: 50%; background: #10161C; box-shadow: inset 0 2px 2px rgba(255,255,255,.2); }
+.le-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.le-tips li { display: flex; align-items: center; gap: 10px; }
+.le-tips i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-weight: 700; font-size: 14px;
+  background: rgba(244, 185, 66, .18); color: var(--gold); }
+.le-tips i.le-hole::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #10161C; box-shadow: 0 0 0 2px rgba(244,185,66,.5); }
+.le-cta { margin-top: auto; display: grid; gap: 8px; padding-top: 6px; }
+@media (prefers-reduced-motion: reduce) { #learnEnd .le-badge, .le-trail li { animation: none; } #learnEnd .le-badge svg { animation: none; stroke-dashoffset: 0; } }
+#dlgLearn[open] { min-height: 0 !important; }   /* the sheet fits what's on it: no empty bottom half */
+
+/* Tester fixes: keep the water visible behind the win card (lighter wash, card in the upper part), and no empty badge frame. */
+.board .winban { align-content: start !important; justify-content: center !important; padding-top: 14% !important; }
+.board .winban::before { background: radial-gradient(closest-side, rgba(255, 249, 240, .38), rgba(255, 249, 240, .08)) !important; backdrop-filter: none !important; }
+:root[data-theme="dark"] .board .winban::before { background: radial-gradient(closest-side, rgba(20, 13, 11, .42), rgba(20, 13, 11, .08)) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .winban::before { background: radial-gradient(closest-side, rgba(20, 13, 11, .42), rgba(20, 13, 11, .08)) !important; } }
+.winban .wb-tick { animation-delay: .1s !important; }
+.winban .wb-badge { animation-delay: 0s !important; }
+
+/* ===== Dec 16: board art pass. Water with depth and a spring pool, a living fire with real smoke,
+   heavier stones, faceted rocks, deep holes with a swirl, and smoother mechanics. ===== */
+/* Drip's old disc is gone where the river is drawn: Drip now stands in the river's own pool */
+.svgriver .cell.src .w { display: none !important; }
+.river .pool { stroke: none; }
+.river .bank .pool { fill: #0B3A70; } .river .body .pool { fill: #2F8BE5; }
+.perfect .river .bank .pool { fill: #A8660A; } .perfect .river .body .pool { fill: #F2A516; }
+/* Water: deep edge, bright body, soft moving glints (the dashes run the way the water flows) */
+.river .bank line { stroke: #0B3A70 !important; }
+.river .body line { stroke: #2F8BE5 !important; }
+.river .sheen { opacity: .62; mix-blend-mode: screen; }
+.river .sheen line { stroke: #D6EEFF !important; stroke-width: calc(var(--cs) * .055) !important; stroke-dasharray: calc(var(--cs) * .1) calc(var(--cs) * .38) !important; animation: sheen 1.05s linear infinite !important; }
+.river .head circle { stroke: #0B3A70; stroke-width: 2.4; filter: drop-shadow(0 1px 1.5px rgba(11, 58, 112, .45)); }
+.perfect .river .bank line { stroke: #A8660A !important; } .perfect .river .body line { stroke: #F2A516 !important; } .perfect .river .sheen line { stroke: #FFF1C2 !important; }
+/* where the water stops: a ring of ripples instead of white blobs */
+.svgriver .cell.end::after { background: none !important; border: 2.5px solid rgba(120, 190, 255, .9); border-radius: 50%; animation: ripple 1.1s ease-out 2 !important; }
+.cell .drop { width: 6px; height: 8px; margin: -4px -3px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #7CC0FA; box-shadow: inset 0 -1px 0 #2F86E0; }
+
+/* Fire: three flame layers that flicker out of step, a warm glow, sparks */
+.cell .flw .fx-flame .f1, .cell .flw .fx-flame .f2, .cell .flw .fx-flame .f3 { transform-box: fill-box; transform-origin: 50% 100%; }
+.cell .flw .fx-flame { animation: none !important; }
+.cell .flw .fx-flame .f1 { animation: fl1 1.15s ease-in-out infinite; }
+.cell .flw .fx-flame .f2 { animation: fl2 .8s ease-in-out infinite; }
+.cell .flw .fx-flame .f3 { animation: fl3 .6s ease-in-out infinite; }
+@keyframes fl1 { 0%, 100% { transform: none; } 35% { transform: scale(.95, 1.06) skewX(-3deg); } 70% { transform: scale(1.03, .95) skewX(2.5deg); } }
+@keyframes fl2 { 0%, 100% { transform: none; } 50% { transform: scale(1.06, .9) skewX(3deg); } }
+@keyframes fl3 { 0%, 100% { transform: scale(1); } 50% { transform: scale(.85, 1.12); } }
+.cell .flw .fx-glow { transform-box: fill-box; transform-origin: center; animation: glowp 1.6s ease-in-out infinite; }
+@keyframes glowp { 50% { opacity: .65; transform: scale(.92); } }
+.cell .flw .fx-spark circle { opacity: 0; transform-box: fill-box; animation: spark 1.8s ease-out infinite; }
+.cell .flw .fx-spark circle + circle { animation-delay: .9s; }
+@keyframes spark { 0% { opacity: 0; transform: translateY(6px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px) translateX(2px); } }
+.cell .flw .fx-ember circle { fill: #FF8A2A; opacity: 0; }
+/* Put out: the flame is pressed down and hisses away, a burst of steam, then smoke keeps curling up from the wet logs */
+.cell.bloom .flw .fx-flame { animation: douse2 .55s cubic-bezier(.5, 0, .7, .4) forwards !important; transform-box: fill-box; transform-origin: 50% 100%; }
+.cell.bloom .flw .fx-flame path { animation: none !important; }
+@keyframes douse2 { 0% { transform: none; opacity: 1; } 30% { transform: scale(1.12, .7); opacity: 1; filter: brightness(1.3); } 100% { transform: scale(.4, .05); opacity: 0; } }
+.cell.bloom .flw .fx-glow { animation: glowout .6s ease-out forwards; } @keyframes glowout { to { opacity: 0; transform: scale(.4); } }
+.cell.bloom .flw .fx-spark { display: none; }
+.cell.bloom .flw .fx-ember circle { animation: emberout 1.4s ease-out forwards; }
+.cell.bloom .flw .fx-ember circle + circle { animation-delay: .25s; }
+@keyframes emberout { 0% { opacity: 1; } 100% { opacity: 0; } }
+.cell.bloom .flw .fx-log { stroke: #4D3B33 !important; transition: stroke .6s ease; }
+.cell.bloom .flw .fx-ends { fill: #6E5446; transition: fill .6s ease; }
+.cell .flw .fx-steam circle { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.cell.bloom .flw .fx-steam circle { animation: steam2 1.2s cubic-bezier(.15, .7, .3, 1) .08s forwards !important; }
+.cell.bloom .flw .fx-steam .p2 { animation-delay: .16s !important; } .cell.bloom .flw .fx-steam .p3 { animation-delay: .26s !important; } .cell.bloom .flw .fx-steam .p4 { animation-delay: .34s !important; }
+@keyframes steam2 { 0% { opacity: 0; transform: translateY(3px) scale(.35); } 22% { opacity: .95; } 100% { opacity: 0; transform: translate(var(--sx, 0), -15px) scale(1.55); } }
+.cell .flw .fx-steam .p1 { --sx: -4px; } .cell .flw .fx-steam .p3 { --sx: 4px; } .cell .flw .fx-steam .p4 { --sx: -1px; }
+.cell .flw .fx-smoke { opacity: 1 !important; animation: none !important; }
+.cell .flw .fx-smoke circle { fill: #E9E3DE; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.cell.bloom .flw .fx-smoke circle { animation: smoke2 2.7s ease-out 1.1s infinite; }
+.cell.bloom .flw .fx-smoke .s2 { animation-delay: 2s; } .cell.bloom .flw .fx-smoke .s3 { animation-delay: 2.9s; }
+@keyframes smoke2 { 0% { opacity: 0; transform: translate(0, 0) scale(.5); } 15% { opacity: .7; } 55% { transform: translate(3px, -13px) scale(1.25); } 100% { opacity: 0; transform: translate(-2px, -24px) scale(1.9); } }
+:root[data-theme="dark"] .cell .flw .fx-smoke circle { fill: #CFC6BF; }
+
+/* Stones: bigger, rounder, with weight; they drop in with a squash and a puff of dust */
+.cell.stone .s, .cell .s.liftoff { inset: 5% !important; }
+.board.board-8 .cell.stone .s { inset: 3% !important; }
+.cell.settle .s { animation: land2 .42s linear !important; transform-origin: 50% 88%; }
+@keyframes land2 { 0% { transform: translateY(-60%) scale(1.12); opacity: .4; animation-timing-function: cubic-bezier(.55, 0, 1, .45); }
+  45% { transform: translateY(0) scale(1.12, .84); opacity: 1; animation-timing-function: cubic-bezier(0, .5, .4, 1); }
+  68% { transform: translateY(-5%) scale(.96, 1.05); animation-timing-function: ease-in-out; } 100% { transform: none; } }
+.cell.settle::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 10%; height: 22%; border-radius: 50%; z-index: 6; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(214, 196, 170, .85), rgba(214, 196, 170, 0)); animation: dust .5s ease-out .17s both; }
+@keyframes dust { 0% { opacity: 0; transform: scaleX(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: scaleX(1.35) translateY(-3px); } }
+
+/* Rocks: a faceted boulder pair on stony ground, nothing like your smooth stones */
+.cell.rock { background: radial-gradient(circle at 50% 60%, #8B8178, #6A6058) !important; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28) !important; }
+.cell.rock .rk { inset: 6% !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='87' rx='42' ry='8' fill='%231c120c' fill-opacity='.38'/%3E%3Cpath d='M12 80L18 47L37 25L63 20L82 35L89 62L82 82Z' fill='%23697076' stroke='%23272A2D' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M18 47L37 25L63 20L52 45Z' fill='%23A7AEB4'/%3E%3Cpath d='M52 45L63 20L82 35L74 54Z' fill='%23868D93'/%3E%3Cpath d='M18 47L52 45L46 81L12 80Z' fill='%23555B60'/%3E%3Cpath d='M52 45L74 54L82 82L46 81Z' fill='%23767D83'/%3E%3Cpath d='M74 54L89 62L82 82Z' fill='%23484D52'/%3E%3Cpath d='M58 88L62 70L76 63L93 72L92 88Z' fill='%237A8187' stroke='%23272A2D' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M62 70L76 63L80 74L66 78Z' fill='%23A4AAB0'/%3E%3Cpath d='M37 33L44 41M60 58l6 9' stroke='%23272A2D' stroke-width='2' stroke-linecap='round' opacity='.6'/%3E%3C/svg%3E") center / contain no-repeat !important; }
+
+/* Holes: an earthy rim, real depth, and a swirl when water pours in */
+.cell.sink .sk { inset: 12% !important; border: 0 !important; overflow: hidden;
+  background: radial-gradient(ellipse 46% 42% at 50% 56%, #010304 0 35%, #08121A 55%, #1A2A37 72%, rgba(26, 42, 55, 0) 74%),
+              radial-gradient(ellipse 50% 47% at 50% 53%, #2E1F14 0 74%, #6E4D31 82%, #8E6A47 88%, rgba(142, 106, 71, 0) 91%) !important;
+  box-shadow: none !important; }
+.cell.sink .sk::before { content: ""; position: absolute; inset: 14% 12% 8%; border-radius: 50%; opacity: 0;
+  background: conic-gradient(from 0deg, rgba(124, 192, 250, 0), rgba(160, 212, 255, .95) 12%, rgba(47, 134, 224, 0) 30%, rgba(160, 212, 255, .8) 55%, rgba(47, 134, 224, 0) 75%);
+  -webkit-mask: radial-gradient(circle, transparent 0 22%, #000 42%, #000 62%, transparent 72%); mask: radial-gradient(circle, transparent 0 22%, #000 42%, #000 62%, transparent 72%); }
+.cell.sink.wet .sk::before { opacity: 1; animation: swirl 1.1s linear infinite; transition: opacity .3s; }
+@keyframes swirl { to { transform: rotate(-360deg); } }
+.cell.sink.wet .sk { box-shadow: 0 0 0 2px rgba(47, 134, 224, .7) !important; }
+
+/* tiles nudge when tapped */
+.board .cell:active:not(.rock) { transform: scale(.96); transition: transform .08s; }
+@media (prefers-reduced-motion: reduce) {
+  .cell .flw .fx-flame path, .cell .flw .fx-glow, .cell .flw .fx-spark circle, .cell.bloom .flw .fx-smoke circle, .cell.sink.wet .sk::before, .cell.settle .s, .cell.settle::before { animation: none !important; }
+  .cell.bloom .flw .fx-smoke circle { opacity: .5; }
+}
+.cell.stone .s, .cell .s.liftoff { background-size: 116% !important; }
+.cell .flw .fx-smoke { filter: drop-shadow(0 0 1.2px rgba(58, 26, 18, .45)); }
+@keyframes smoke2 { 0% { opacity: 0; transform: translate(0, 0) scale(.45); } 14% { opacity: .92; } 55% { opacity: .7; transform: translate(3px, -14px) scale(1.2); } 100% { opacity: 0; transform: translate(-2px, -26px) scale(1.8); } }
+.cell.spring.wet .drip svg { filter: drop-shadow(0 1.5px 1.5px rgba(11, 58, 112, .55)) !important; }
+
+/* ===== Dec 16: sheets, tabs, profile, leaderboard and start screen, refined.
+   One elevation system (soft shadows, hairline borders), one radius scale, spring motion that settles. ===== */
+:root { --hair: rgba(58, 26, 18, .12); --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, .6) inset, 0 -12px 40px -12px rgba(40, 18, 12, .35); --track: rgba(58, 26, 18, .07); --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-spring: cubic-bezier(.2, 1.25, .35, 1); }
+:root[data-theme="dark"] { --hair: rgba(255, 236, 220, .1); --track: rgba(255, 236, 220, .07); --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, .06) inset, 0 -12px 40px -8px rgba(0, 0, 0, .7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --hair: rgba(255, 236, 220, .1); --track: rgba(255, 236, 220, .07); --sheet-shadow: 0 -1px 0 rgba(255, 255, 255, .06) inset, 0 -12px 40px -8px rgba(0, 0, 0, .7); } }
+
+/* Sheets: no heavy outline, a soft lift, a grab handle, and a spring that settles instead of a fade */
+dialog { border: 1px solid var(--hair) !important; box-shadow: 0 24px 60px -18px rgba(40, 18, 12, .45) !important; border-radius: 26px !important;
+  transition: opacity .22s ease-out, transform .42s var(--ease-out), overlay .42s allow-discrete, display .42s allow-discrete !important; }
+dialog:not([open]) { transform: translateY(24px) scale(.985) !important; transition-duration: .18s, .2s, .2s, .2s !important; transition-timing-function: ease-in !important; }
+@starting-style { dialog[open] { opacity: 0; transform: translateY(28px) scale(.985); } }
+dialog::backdrop { background-color: rgba(26, 12, 9, .42) !important; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+dialog:not([open])::backdrop { background-color: rgba(26, 12, 9, 0) !important; backdrop-filter: blur(0); }
+@media (max-width: 600px) {
+  dialog { border-radius: 26px 26px 0 0 !important; border-bottom: 0 !important; box-shadow: var(--sheet-shadow) !important; }
+  dialog:not([open]) { transform: translateY(100%) !important; opacity: 1 !important; transition: transform .26s cubic-bezier(.4, 0, .9, .6), overlay .26s allow-discrete, display .26s allow-discrete !important; }
+  @starting-style { dialog[open] { opacity: 1; transform: translateY(100%); } }
+  dialog::before { content: ""; position: absolute; top: 7px; left: 50%; width: 38px; height: 4.5px; margin-left: -19px; border-radius: 3px; background: var(--hair); z-index: 3; }
+}
+.dlg-head { border-bottom: 1px solid var(--hair) !important; padding-top: 16px !important; }
+/* Close: a true centred X drawn with two bars (the old "×" letter sat low) */
+.close, .vsx { position: relative; font-size: 0 !important; color: var(--ink); }
+.close { width: 40px !important; height: 40px !important; border: 0 !important; background: var(--track) !important; transition: background .15s, transform .15s var(--ease-spring); }
+.close::before, .close::after, .vsx::before, .vsx::after { content: ""; position: absolute; left: 50%; top: 50%; width: 15px; height: 2.4px; margin: -1.2px 0 0 -7.5px; border-radius: 2px; background: currentColor; transform: rotate(45deg); }
+.close::after, .vsx::after { transform: rotate(-45deg); }
+.vsx::before, .vsx::after { width: 11px; margin-left: -5.5px; height: 2px; margin-top: -1px; }
+.close:hover { background: rgba(58, 26, 18, .12) !important; } .close:active { transform: scale(.9); }
+
+/* Tabs: one soft track, a pill that glides to the pressed tab */
+#dlgBoard .fmts { position: relative; display: flex !important; gap: 0 !important; padding: 4px; border: 0 !important; border-radius: 14px; background: var(--track); margin: 10px 0 0; }
+#dlgBoard .fmts .dbtn { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; min-height: 38px; padding: 6px 4px; border: 0 !important; border-radius: 10px; background: transparent !important; box-shadow: none !important;
+  color: var(--muted) !important; font-size: 13.5px; font-weight: 700; white-space: nowrap; transition: color .2s; }
+#dlgBoard .fmts .dbtn[aria-pressed="true"] { color: var(--ink) !important; }
+#dlgBoard .fmts .seg-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 10px; background: var(--card); box-shadow: 0 1px 2px rgba(40, 18, 12, .12), 0 3px 10px -3px rgba(40, 18, 12, .18); pointer-events: none; }
+#dlgBoard.segready .fmts .seg-ind { transition: transform .38s var(--ease-spring), width .38s var(--ease-spring); }
+:root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: #3A2620; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { background: #3A2620; } }
+
+/* Leaderboard list: steady height, the old list dims while the new one loads, rows rise in */
+.board-list { min-height: 228px; transition: opacity .18s; padding: 0; }
+.board-list.loading { opacity: .45; pointer-events: none; }
+.board-list.swap > li { animation: lbin .34s var(--ease-out) both; }
+.board-list.swap > li:nth-child(2) { animation-delay: .03s; } .board-list.swap > li:nth-child(3) { animation-delay: .06s; } .board-list.swap > li:nth-child(4) { animation-delay: .09s; } .board-list.swap > li:nth-child(n+5) { animation-delay: .12s; }
+@keyframes lbin { from { opacity: 0; transform: translateY(6px); } }
+.lbrow { display: flex !important; align-items: center; gap: 10px; min-height: 54px; border: 0 !important; border-radius: 14px !important; background: transparent !important; box-shadow: none !important; padding: 6px 10px !important; }
+.lbrow:active { background: var(--track) !important; }
+.lbrow.me { background: rgba(47, 134, 224, .1) !important; box-shadow: inset 0 0 0 1.5px rgba(47, 134, 224, .45) !important; }
+.board-list li + li .lbrow:not(.me) { border-top: 1px solid var(--hair) !important; border-radius: 0 !important; }
+.lbav { flex: none; width: 36px; height: 36px; border-radius: 50%; box-shadow: 0 0 0 1px var(--hair); background: #f6e7cf; }
+.lbrow .lbn { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; font-size: 13px; font-weight: 800; background: var(--track); color: var(--muted); }
+.lbrow.top1 .lbn { background: linear-gradient(180deg, #FFD978, #E8A91E); color: #4A2A05; }
+.lbrow.top2 .lbn { background: linear-gradient(180deg, #E9EEF2, #B8C2CA); color: #2E3A44; }
+.lbrow.top3 .lbn { background: linear-gradient(180deg, #F2C29A, #C98450); color: #4A2410; }
+.lbrow .lbname { flex: 1; min-width: 0; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lbskel { height: 54px; margin: 0 0 2px; border-radius: 14px; background: linear-gradient(90deg, var(--track) 0 40%, rgba(58, 26, 18, .12) 50%, var(--track) 60% 100%) 0 0 / 300% 100%; animation: skel 1.2s linear infinite; list-style: none; }
+@keyframes skel { to { background-position: -150% 0; } }
+.lbempty { list-style: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 10px; text-align: center; color: var(--muted); }
+.lbempty img { border-radius: 50%; opacity: .9; margin-bottom: 6px; box-shadow: 0 0 0 4px var(--track); }
+.lbempty b { color: var(--ink); font-size: 16px; }
+.mecard { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 0 !important; border-radius: 18px; background: var(--track); box-shadow: none !important; }
+.me-av { width: 46px !important; height: 46px !important; border-radius: 50%; flex: none; background: #f6e7cf; box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--hair); }
+
+/* Profile sheet: pick a picture, type a name or roll the dice */
+.fieldlbl { display: block; margin: 12px 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; color: var(--muted); }
+.avpick { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.avopt { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; transition: transform .2s var(--ease-spring); }
+.avopt img { width: 100%; height: 100%; display: block; border-radius: 50%; box-shadow: 0 0 0 1px var(--hair); }
+.avopt:active { transform: scale(.92); }
+.avopt[aria-checked="true"] { transform: scale(1.04); }
+.avopt[aria-checked="true"] img { box-shadow: 0 0 0 3px var(--card), 0 0 0 5.5px #2F86E0; }
+.avopt[aria-checked="true"]::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--card);
+  background: #2F86E0 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 100% no-repeat; animation: wbbadge .3s var(--ease-spring); }
+.namerow { display: flex; gap: 8px; }
+.namerow input { flex: 1; min-width: 0; }
+.dice { flex: none; width: 52px; border: 0; border-radius: 14px; background: var(--track); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.dice svg { width: 24px; height: 24px; }
+.dice.roll svg { animation: roll .5s var(--ease-spring); }
+@keyframes roll { 0% { transform: rotate(0) scale(1); } 40% { transform: rotate(200deg) scale(.8); } 100% { transform: rotate(360deg) scale(1); } }
+#nameInput.flash { animation: flashin .4s ease-out; }
+@keyframes flashin { 0% { background-color: rgba(47, 134, 224, .18); } }
+.cta.busy { opacity: .7; pointer-events: none; }
+.small.muted { color: var(--muted); margin-top: 10px; }
+#dlgName .cta { margin-top: 6px; }
+
+/* Stones in the tray sit level with Undo and Reset (the pebble's shadow made them look raised) */
+.tstone { background-position: 50% 68% !important; }
+
+/* Start screen: opaque from the first frame (no game peeking through), soft terrain lines, a staggered arrival */
+.splash { animation: none !important; background: radial-gradient(120% 80% at 50% 30%, #FFF8EE 0%, #F7E7D0 70%, #F1DCC0 100%) !important; }
+.splash::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background: repeating-radial-gradient(circle at 70% 18%, transparent 0 22px, rgba(115, 29, 39, .05) 22px 23px), repeating-radial-gradient(circle at 18% 88%, transparent 0 26px, rgba(47, 107, 58, .06) 26px 27px); }
+:root[data-theme="dark"] .splash { background: radial-gradient(120% 80% at 50% 30%, #2B1915 0%, #1C100D 70%, #160C0A 100%) !important; }
+:root[data-theme="dark"] .splash::before { opacity: .9; background: repeating-radial-gradient(circle at 70% 18%, transparent 0 22px, rgba(255, 220, 190, .035) 22px 23px), repeating-radial-gradient(circle at 18% 88%, transparent 0 26px, rgba(140, 200, 140, .035) 26px 27px); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .splash { background: radial-gradient(120% 80% at 50% 30%, #2B1915 0%, #1C100D 70%, #160C0A 100%) !important; }
+  :root:not([data-theme="light"]) .splash::before { opacity: .9; background: repeating-radial-gradient(circle at 70% 18%, transparent 0 22px, rgba(255, 220, 190, .035) 22px 23px), repeating-radial-gradient(circle at 18% 88%, transparent 0 26px, rgba(140, 200, 140, .035) 26px 27px); } }
+.sp-in { position: relative; z-index: 1; }
+.sp-in > * { animation: spup .55s var(--ease-out) both; }
+.sp-in > :nth-child(3) { animation-delay: .06s; } .sp-in > :nth-child(4) { animation-delay: .1s; } .sp-in > :nth-child(5) { animation-delay: .14s; } .sp-in > :nth-child(6) { animation-delay: .18s; } .sp-in > :nth-child(n+7) { animation-delay: .22s; }
+@keyframes spup { from { opacity: 0; transform: translateY(12px); } }
+.sp-logo { filter: drop-shadow(0 10px 18px rgba(58, 26, 18, .25)); animation: sppop2 .7s var(--ease-spring) both, spbob 3.2s ease-in-out .8s infinite !important; }
+@keyframes sppop2 { from { opacity: 0; transform: scale(.82) translateY(8px); } }
+.splash h2 { letter-spacing: 4px !important; }
+.sp-date { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--track); font-size: 14px; }
+.sp-trail { position: relative; gap: 22px !important; margin-top: 12px !important; }
+.sp-trail::before { content: ""; position: absolute; left: 34px; right: 34px; top: 21px; border-top: 2.5px dashed var(--hair); z-index: 0; }
+.sp-trail span { position: relative; z-index: 1; }
+.sp-trail i { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: var(--card) !important; box-shadow: 0 0 0 1px var(--hair), 0 4px 10px -4px rgba(40, 18, 12, .25) !important; color: var(--muted); }
+.sp-trail .open i { box-shadow: 0 0 0 3px #2F86E0, 0 0 0 7px rgba(47, 134, 224, .18) !important; animation: spring 2s ease-in-out infinite; }
+@keyframes spring { 50% { box-shadow: 0 0 0 3px #2F86E0, 0 0 0 10px rgba(47, 134, 224, .08); } }
+.sp-trail .won i { background: #2F9E5B !important; color: #fff; } .sp-trail .perf i { background: linear-gradient(180deg, #FFD978, #E8A91E) !important; color: #4A2A05; } .sp-trail .lost i { background: #C85A3C !important; color: #fff; }
+@media (prefers-reduced-motion: reduce) { .sp-in > *, .sp-logo, .sp-trail .open i, .board-list.swap > li, .lbskel, .dice.roll svg { animation: none !important; } #dlgBoard.segready .fmts .seg-ind { transition: none; } }
+#boardInfo { min-height: 2.7em; }
+.mlist { border: 0 !important; box-shadow: none !important; background: var(--track) !important; border-radius: 18px !important; }
+.mlist .mrow + .mrow { border-top: 1px solid var(--hair) !important; }
+.mrow { transition: background .15s; } .mrow:active { background: rgba(58, 26, 18, .06); }
