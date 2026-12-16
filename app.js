@@ -2069,7 +2069,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && !NOT_IN_CODE[k]) localStorage.removeItem(k); });   // this phone's account and unsent scores stay unless a name moves here
       keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
       closeDlg($('dlgIO')); diff = store.get('diff', 'i'); loadSettings(); applyTheme(); applyCosmetics();
-      applySettings(); loadDaily();
+      applySettings(); loadDaily(); helpIcon();   // a restored history can put How to play into the menu right away
       var pic = typeof data._av === 'number' && data._av >= 0 && data._av < AV_COUNT ? data._av : -1;
       var setPic = function () { var a = acct(); if (pic < 0 || !a || !a.uid) return; a.av = pic; store.set('acct', a); renderName(); };   // only onto a real account
       setPic();

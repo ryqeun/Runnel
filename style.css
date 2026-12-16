@@ -2218,3 +2218,7 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 .mrow.solo { border: 0 !important; background: var(--track) !important; border-radius: 18px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .04), 0 2px 0 rgba(0, 0, 0, .12), 0 8px 16px -10px rgba(0, 0, 0, .35) !important; }   /* Share Runnel sits in the same kind of card as the rows above it */
 #dlgDiff .diffopt { background: var(--track) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .1), 0 8px 16px -12px rgba(0, 0, 0, .35) !important; }   /* the same card as the menu rows */
 #dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"], #dlgDiff .diffopt.on { box-shadow: 0 0 0 2px var(--water-deep), 0 8px 16px -12px rgba(0, 0, 0, .35) !important; }
+/* Calm palette: every level and mode shares the one water blue; the level is told by its name and icon, not by a new colour */
+body[data-tier] { --tc: var(--tc-i); --tc2: var(--tc-i2); }
+body[data-tier="p"] #btnDiff, body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, var(--tc-i), var(--tc-i2)) !important; color: #fff !important; text-shadow: 0 1px 1px rgba(0, 0, 0, .25); }
+#dlgBoard .dbtn[class*="tier-"][aria-pressed="true"] { color: var(--ink) !important; }
