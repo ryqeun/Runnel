@@ -52,7 +52,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="76">
+<meta name="runnel-build" content="77">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -162,6 +162,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
   <h3 class="pickh">Anytime</h3>
   <div class="diffopts">
     <button class="diffopt" data-mode="weekly"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4"/><path d="m9 14.5 2 2 4-4"/></svg></span><b>Weekly challenge</b><span class="tstat" id="tstat-weekly">One big map all week, 3 tries</span></button>
+    <button class="diffopt" data-mode="past"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></svg></span><b>Past days</b><span class="tstat">Replay earlier maps, no score</span></button>
     <button class="diffopt" data-mode="rush"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span><b>Rush</b><span class="tstat" id="tstat-rush">90 seconds, one pour per map</span></button>
     <button class="diffopt" data-mode="practice"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span><b>Practice</b><span class="tstat">Endless maps, no score</span></button>
   </div>
@@ -237,6 +238,11 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
     </div>
     <p class="countdown" id="countdown"></p>
   </div>
+  <div class="installcard" id="installCard" hidden>
+    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <span class="ic-t"><b>Keep Runnel one tap away</b><small id="installHow">Add it to your home screen: it opens like an app and works offline.</small></span>
+    <span class="ic-b"><button class="cta" id="installGo" type="button">Add</button><button class="linkbtn" id="installNo" type="button">Not now</button></span>
+  </div>
   <details class="more">
     <summary>The answer and your week</summary>
     <section class="rivers">
@@ -301,11 +307,6 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
       <div class="srow"><span class="srow-t"><span id="lbl-music">Music</span><small id="desc-music">Soft water tones</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-music" aria-describedby="desc-music" data-set="music"><i></i></button></div>
       <div class="srow" id="rowHaptics"><span class="srow-t"><span id="lbl-haptics">Vibration</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-haptics" data-set="haptics"><i></i></button></div>
     </div>
-    <h3 class="sgh">Daily reminder</h3>
-    <div class="sgroup">
-      <div class="srow"><span class="srow-t"><span id="lbl-remind">Remind me to play</span><small id="desc-remind">One notification a day, and none if you’ve already played</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-remind" aria-describedby="desc-remind" id="remindSw"><i></i></button></div>
-      <div class="srow" id="remindTimeRow" hidden><span class="srow-t"><label for="remindTime">At</label></span><select id="remindTime" class="sselect"></select></div>
-    </div>
     <h3 class="sgh">Display</h3>
     <div class="sgroup">
       <div class="srow col"><span class="srow-t" id="lbl-theme">Theme</span><div class="segs pillseg" role="group" aria-labelledby="lbl-theme"><button data-set="theme" data-val="auto" aria-pressed="false">Auto</button><button data-set="theme" data-val="light" aria-pressed="false">Light</button><button data-set="theme" data-val="dark" aria-pressed="false">Dark</button></div></div>
@@ -356,16 +357,10 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
     <button class="dbtn" data-bd="t">All 3</button><button class="dbtn tier-b" data-bd="b">Beginner</button><button class="dbtn tier-i" data-bd="i">Intermediate</button><button class="dbtn tier-p" data-bd="p">Pro</button>
   </div>
   <div class="fmts" role="group" aria-label="Day"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button><button class="dbtn" data-bday="week">Weekly</button><button class="dbtn" data-bday="all">All time</button></div>
-  <div class="fmts bwho" role="group" aria-label="Who"><button class="dbtn" data-bwho="all">Everyone</button><button class="dbtn" data-bwho="friends">Friends</button></div>
   <p class="small" id="boardInfo"></p>
   <ol class="board-list" id="boardList"></ol>
   <div class="replay" id="boardReplay"></div>
   <p class="small" id="boardHow"></p>
-  <div class="friendbox" id="friendBox" hidden>
-    <p class="small" id="friendInfo">Add friends by their player number (it’s in their profile), or send them your invite link.</p>
-    <div class="namerow"><input id="friendNum" inputmode="numeric" pattern="[0-9]*" maxlength="7" placeholder="Player number, e.g. 42" aria-label="Friend’s player number"><button class="cta alt" id="friendAdd" type="button">Add</button></div>
-    <button class="cta" id="friendInvite" type="button">Invite a friend</button>
-  </div>
 </dialog>
 
 <dialog id="dlgAbout">
@@ -429,6 +424,15 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
   <button class="cta" id="rushAgain">Play again</button>
   <button class="cta alt" id="rushShare">Share my score</button>
   <button class="cta alt" id="rushBack">Back to today's map</button>
+</dialog>
+
+<dialog id="dlgPast">
+  <button class="close" data-close aria-label="Close"></button>
+  <h2>Past days</h2>
+  <p class="small">Replay any earlier map, just for fun. Nothing is scored and your streak isn’t touched.</p>
+  <ul class="pastlist" id="pastList"></ul>
+  <p class="small pastkey"><span class="pl tier-b"></span>Beginner <span class="pl tier-i"></span>Intermediate <span class="pl tier-p"></span>Pro</p>
+  <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played</p>
 </dialog>
 
 <dialog id="dlgYday">

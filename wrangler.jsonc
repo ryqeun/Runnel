@@ -16,7 +16,7 @@
   // Spam gate in front of the database: each connection gets 300 leaderboard requests a minute (per Cloudflare
   // location), counted in Cloudflare's memory, so a flood can't use up D1's free daily reads and writes.
   "ratelimits": [{ "name": "RL", "namespace_id": "1001", "simple": { "limit": 300, "period": 60 } }],
-  // Daily reminders go out from here, every 15 minutes, each phone at its own chosen time.
-  "triggers": { "crons": ["*/15 * * * *"] },
+  // No scheduled jobs (daily reminders were removed in build 77). An empty list clears the old cron on deploy.
+  "triggers": { "crons": [] },
   "observability": { "enabled": true }
 }
