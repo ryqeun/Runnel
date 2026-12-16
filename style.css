@@ -2870,3 +2870,30 @@ dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !
    squash and settles, instead of popping into view */
 @keyframes miniDrop { 0% { opacity: 0; transform: translateY(-70%) scale(1.15); } 55% { opacity: 1; transform: translateY(4%) scale(1.04, .92); } 78% { transform: translateY(-3%) scale(.98, 1.03); } 100% { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: no-preference) { .mini .cell.settle .s { animation: miniDrop .6s cubic-bezier(.3, .7, .4, 1) both !important; transform-origin: 50% 88%; } }
+
+/* ===== Smoothness =====
+   Why motion stuttered on phones: the shade behind every sheet blurred the whole page (blur + saturate), and the browser
+   redrew that blur on every frame while the sheet moved; toasts also animated a blur filter. Both are now plain fades of
+   colour and opacity, which the phone's graphics chip handles alone, so every slide runs at full frame rate. */
+dialog::backdrop, dialog[open]::backdrop, dialog.closing::backdrop { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background-color: rgba(26, 12, 9, .5) !important; }
+:root[data-theme="dark"] dialog::backdrop { background-color: rgba(0, 0, 0, .58) !important; }
+#toast[popover], body.dlgopen #toast[popover], .headsup, .topop { filter: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; transition: transform .5s var(--spring), opacity .3s ease-out !important; }
+#toast[popover] { background: rgba(42, 24, 20, .95) !important; }
+dialog { will-change: transform, opacity; backface-visibility: hidden; }
+dialog:not([open]) { will-change: auto; }
+
+/* Play cards: more depth, like keys you can press */
+#dlgDiff .diffopt { box-shadow: var(--lift-hi), 0 1px 1px rgba(58, 26, 18, .08), 0 4px 0 rgba(58, 26, 18, .09), 0 16px 26px -16px rgba(58, 26, 18, .5) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt { box-shadow: var(--lift-hi), 0 1px 1px rgba(0, 0, 0, .3), 0 4px 0 rgba(0, 0, 0, .3), 0 16px 26px -16px rgba(0, 0, 0, .85) !important; }
+#dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--ink), 0 4px 0 rgba(58, 26, 18, .12), 0 18px 28px -16px rgba(58, 26, 18, .55) !important; }
+#dlgDiff .diffopt:active { transform: translateY(3px) scale(.99) !important; box-shadow: var(--lift-hi), 0 1px 0 rgba(58, 26, 18, .1), 0 6px 12px -10px rgba(58, 26, 18, .4) !important; }
+#dlgDiff .diffopt .mico, #dlgDiff .diffopt::before { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 3px 0 rgba(0, 0, 0, .3), 0 8px 12px -6px rgba(0, 0, 0, .5) !important; }
+
+/* Holes, drawn like the rocks and the app icon: an earthen rim with a lit edge, a deep dark pit, pebbles and grass.
+   When water reaches one, a ring of water spirals down into it. */
+.board .cell.sink .sk, .mini .cell.sink .sk { inset: 6% !important; border-radius: 0 !important; overflow: visible !important; box-shadow: none !important; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Cdefs%3E%3CradialGradient%20id%3D%22p%22%20cx%3D%22.5%22%20cy%3D%22.42%22%20r%3D%22.6%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23000%22/%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%230A0605%22/%3E%3Cstop%20offset%3D%22.85%22%20stop-color%3D%22%232A1810%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233E2516%22/%3E%3C/radialGradient%3E%3ClinearGradient%20id%3D%22r%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23B08458%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%236E4A2C%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2260%22%20rx%3D%2244%22%20ry%3D%2231%22%20fill%3D%22%232A160E%22%20fill-opacity%3D%22.28%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2255%22%20rx%3D%2242%22%20ry%3D%2230%22%20fill%3D%22url%28%23r%29%22%20stroke%3D%22%233A2014%22%20stroke-width%3D%223.5%22/%3E%3Cpath%20d%3D%22M14%2052c6-14%2022-21%2036-21s30%207%2036%2021%22%20fill%3D%22none%22%20stroke%3D%22%23D8B184%22%20stroke-width%3D%223%22%20stroke-linecap%3D%22round%22%20stroke-opacity%3D%22.7%22/%3E%3Cellipse%20cx%3D%2250%22%20cy%3D%2257%22%20rx%3D%2231%22%20ry%3D%2220%22%20fill%3D%22url%28%23p%29%22%20stroke%3D%22%232A160E%22%20stroke-width%3D%222.5%22/%3E%3Cpath%20d%3D%22M27%2052c5-6%2014-9%2023-9s18%203%2023%209%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%22.55%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2219%22%20cy%3D%2272%22%20r%3D%224.2%22%20fill%3D%22%239A8E84%22%20stroke%3D%22%233A2A22%22%20stroke-width%3D%221.8%22/%3E%3Ccircle%20cx%3D%2282%22%20cy%3D%2270%22%20r%3D%223.2%22%20fill%3D%22%23B3A79C%22%20stroke%3D%22%233A2A22%22%20stroke-width%3D%221.6%22/%3E%3Ccircle%20cx%3D%2274%22%20cy%3D%2280%22%20r%3D%222.4%22%20fill%3D%22%239A8E84%22%20stroke%3D%22%233A2A22%22%20stroke-width%3D%221.4%22/%3E%3Cpath%20d%3D%22M28%2034l2-6M33%2034v-7M38%2034l-2-6%22%20stroke%3D%22%232E6A2A%22%20stroke-width%3D%222.4%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M70%2033l1.5-5M74%2033v-6%22%20stroke%3D%22%232E6A2A%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E") center / contain no-repeat !important; filter: drop-shadow(0 2px 0 rgba(40, 20, 10, .18)); }
+.board .cell.sink.wet .sk, .mini .cell.sink.wet .sk { box-shadow: none !important; }
+.board .cell.sink .sk::before, .mini .cell.sink .sk::before { inset: 38% 22% 22% !important; border-radius: 50% !important; }
+.cell.sink.wet .sk::after { content: ""; position: absolute; left: 22%; right: 22%; top: 38%; bottom: 22%; border-radius: 50%; border: 2px solid rgba(140, 200, 255, .9); opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) { .cell.sink.wet .sk::after { animation: sinkRing 1.2s ease-in infinite; } }
+@keyframes sinkRing { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(.2); } }
