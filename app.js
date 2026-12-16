@@ -1677,8 +1677,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     });
     var ts = trailState(key), perfectDay = ts.state === 'cleared' && ORDER.every(function (d) { return mapInfo(d, key).tries === 1; });
     var stk = lifeStats().streak;
-    var verdict = perfectDay ? 'Every fire out, first try.' : tot >= all ? 'Every fire out.' : tot + ' of ' + all + ' fires out.';
-    var text = 'Runnel #' + R.puzzleNumber(key) + '\n' + verdict + '\n\n' + lines.join('\n') + '\n\n' + (stk > 1 ? '\uD83D\uDD25 ' + stk + ' days in a row\n' : '') + SHARE_URL + '/?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
+    // "6 of 10" reads as a date to some phones (they underline it), so the count is said another way. One link, full https, last on its own line.
+    var verdict = perfectDay ? 'All ' + all + ' fires out, first try' : tot >= all ? 'All ' + all + ' fires out' : tot + ' out of ' + all + ' fires out';
+    var text = 'Runnel #' + R.puzzleNumber(key) + ' \u00B7 ' + verdict + '\n' + (stk > 1 ? '\uD83D\uDD25 ' + stk + '-day streak\n' : '') + '\n' + lines.join('\n') + '\n\n' + SHARE_LINK + '?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
     shareText(text);
   }
 
@@ -2631,8 +2632,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var have = store.get('badges', {}), rk = { c: 0, u: 1, r: 2, e: 3, l: 4 }, mine = Object.keys(have).filter(shelfBadge);
     mine.sort(function (x, y) { return rk[RARITY[y] || 'c'] - rk[RARITY[x] || 'c']; });
     var DOT = { c: '\u26AA', u: '\uD83D\uDFE2', r: '\uD83D\uDD35', e: '\uD83D\uDFE3', l: '\uD83D\uDFE1' };   // the rarity colours from the Badges page
-    var top = mine.slice(0, 3).map(function (id) { return DOT[RARITY[id] || 'c'] + ' ' + shelfBadge(id).name; }).join('\n');
-    var txt = 'My Runnel badges\n' + mine.length + ' of ' + SHELVES.reduce(function (a, sh) { return a + sh[1].length; }, 0) + ' collected\n\n' + (top ? top + '\n\n' : '') + SHARE_LINK;
+    var top = mine.slice(0, 3).map(function (id) { var r = RARITY[id] || 'c'; return DOT[r] + ' ' + shelfBadge(id).name + ' \u00B7 ' + RNAME[r].toLowerCase(); }).join('\n');   // the rarity in words too: a friend doesn't know what the dot colours mean
+    var total = SHELVES.reduce(function (a, sh) { return a + sh[1].length; }, 0);
+    var txt = '\uD83C\uDFC5 Runnel badges \u00B7 ' + mine.length + ' out of ' + total + '\n\n' + (top ? (mine.length > 3 ? 'Best ones:\n' : '') + top + '\n\n' : '') + SHARE_LINK;
     shareText(txt);
   }
   function noteDna(k) { var d = store.get('dna', {}); if (!d[k]) { d[k] = key; store.set('dna', d); } }
