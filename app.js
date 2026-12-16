@@ -68,6 +68,7 @@
   }
   /* A heads-up card for something new on the map: slides in under the header, goes by itself */
   function headsUp(kind, title, text) {
+    if ($('boot') || document.querySelector('dialog[open]') || document.hidden) { setTimeout(function () { headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
     var el = $('headsup');
     if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
     el.innerHTML = '<span class="hu-ic hu-' + kind + '">' + (CHIP[kind] || '') + '</span><span class="hu-t"><b>' + title + '</b>' + text + '</span>';
