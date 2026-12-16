@@ -25,7 +25,7 @@ const ASSETS = { async fetch(u) {
 } };
 const env = { DB, ASSETS };
 const call = async (method, path, body) => {
-  const res = await onRequest({ env, request: new Request('https://runnel.pages.dev' + path, { method, body: body ? JSON.stringify(body) : undefined }) });
+  const res = await onRequest({ env, request: new Request('https://runnel.pages.dev' + path, { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }) });
   return [res.status, await res.json()];
 };
 
@@ -138,7 +138,7 @@ await t('board: your rank uses fewest tries too, and bad JSON is a 400', async (
   const listed = r.top.find(x => x.me);
   assert.ok(listed, 'the player shows in the top list');
   assert.strictEqual(r.me.rank, listed.rank);
-  const res = await onRequest({ env: { DB, ASSETS }, request: new Request('http://x/api/score', { method: 'POST', body: '{oops' }) });
+  const res = await onRequest({ env: { DB, ASSETS }, request: new Request('http://x/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{oops' }) });
   assert.strictEqual(res.status, 400);
   assert.strictEqual((await res.json()).error, 'Bad JSON.');
 });
@@ -167,7 +167,7 @@ await t('a phone that makes its own id never becomes two players, even if its fi
   assert.strictEqual(n1, 200); assert.strictEqual(n2, 200); assert.strictEqual(r2.name, 'Twice Sent');
 });
 await t('spam limits: one connection can\u2019t make endless players', async () => {
-  const from = ip => ({ method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ diff: 'b', date: today, stones: [] }) });
+  const from = ip => ({ method: 'POST', headers: { 'cf-connecting-ip': ip, 'content-type': 'application/json' }, body: JSON.stringify({ diff: 'b', date: today, stones: [] }) });
   let last;
   for (let q = 0; q < 101; q++) last = await onRequest({ env, request: new Request('https://x/api/score', from('203.0.113.9')) });
   assert.strictEqual(last.status, 429);
@@ -204,7 +204,7 @@ await t('a wrong key of the right length is refused', async () => {
   assert.strictEqual((await call('POST', '/api/name', { uid: x.uid, token: wrong, name: 'Key Thief' }))[0], 401);
 });
 await t('spam limits: once over, a flood adds no database writes', async () => {
-  const from = ip => ({ method: 'POST', headers: { 'cf-connecting-ip': ip }, body: JSON.stringify({ diff: 'b', date: today, stones: [] }) });
+  const from = ip => ({ method: 'POST', headers: { 'cf-connecting-ip': ip, 'content-type': 'application/json' }, body: JSON.stringify({ diff: 'b', date: today, stones: [] }) });
   for (let q = 0; q < 102; q++) await onRequest({ env, request: new Request('https://x/api/score', from('192.0.2.77')) });
   const n = () => sql.prepare("SELECT SUM(n) AS n FROM hits WHERE k LIKE 'newAcct:%'").get().n;
   const before = n();
@@ -263,4 +263,16 @@ await t('a phone can delete its player, and only its own', async () => {
   assert.strictEqual((await call('POST', '/api/name', { uid: 'feedfacecafe0005', token, name: 'Leaver' }))[0], 200);   // the name is free again
   assert.deepStrictEqual((await call('POST', '/api/forget', { uid: 'feedfacecafe0006', token }))[1].gone, true);   // unknown phone: nothing to delete
 });
+await t('only the game can post: no plain-text bodies, no other sites', async () => {
+  const body = JSON.stringify({ diff: 'b', date: today, stones: [] });
+  const plain = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', body }) });
+  assert.strictEqual(plain.status, 415);
+  const cross = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://evil.example' }, body }) });
+  assert.strictEqual(cross.status, 403);
+  const same = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json', origin: 'https://runnel.pages.dev' }, body }) });
+  assert.notStrictEqual(same.status, 403);
+  const put = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'PUT' }) });
+  assert.strictEqual(put.status, 405);
+});
+
 console.log(pass, 'api tests passed');
