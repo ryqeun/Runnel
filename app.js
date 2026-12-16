@@ -1816,7 +1816,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     g.fillStyle = '#6B1E2E'; g.fillRect(0, 0, 1080, 1350);
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
     if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#6B1E2E');
-    g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('RUNNEL', 214, 172);
+    g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('Runnel', 214, 172);
     g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; var pst = lifeStats().streak; g.fillText('#' + P.number + ' \u00B7 ' + (pst > 1 ? DIFF[diff].name + ' \u00B7 ' + pst + '-day streak' : key + ' \u00B7 ' + DIFF[diff].name), 100, 240);   // a streak is the brag; the date is the fallback
     var gr = b.c >= P.par ? String(day.pours.length) : b.c + '/' + P.par, okW = b.c >= P.par;
     g.beginPath(); g.arc(930, 150, 62, 0, 7); g.fillStyle = okW ? (day.pours.length === 1 ? '#F5A623' : '#2F80D1') : '#E9D7BD'; g.fill();

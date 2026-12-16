@@ -2304,3 +2304,18 @@ dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit
 #dlgDone .tmap.on { box-shadow: 0 0 0 2px var(--water), var(--d2) !important; }
 .bchip { border: 0 !important; box-shadow: var(--d1); }
 #dlgDone details.more { border: 0 !important; background: var(--track); border-radius: 18px; padding: 4px 16px 10px; }
+.cta:focus-visible, .icon:focus-visible, .chip:focus-visible, button:focus-visible { outline: 3px solid color-mix(in srgb, var(--water) 60%, transparent) !important; outline-offset: 3px; }
+.lvlbar { border: 0 !important; background: var(--track) !important; height: 10px !important; border-radius: 99px !important; box-shadow: inset 0 1px 2px rgba(58, 26, 18, .12) !important; overflow: hidden; }
+.lvlbar i { border-radius: 99px !important; background: linear-gradient(90deg, #5FA8E8, var(--water)) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); transition: width .9s cubic-bezier(.22, 1, .36, 1); }
+
+/* Share sheet options and every header Back in the calm style */
+.mback { border: 0 !important; background: var(--track) !important; width: 40px !important; height: 40px !important; transition: transform .15s var(--ease-spring); }
+.mback:active { transform: scale(.92); }
+#dlgPostcard .fmts { display: flex; gap: 4px; padding: 4px; border: 0 !important; border-radius: 16px; background: var(--track) !important; box-shadow: inset 0 1px 3px rgba(58, 26, 18, .12) !important; }
+#dlgPostcard .fmts .dbtn { flex: 1; border: 0 !important; border-radius: 12px !important; background: transparent !important; color: var(--muted) !important; box-shadow: none !important; transition: background .25s, color .25s, box-shadow .25s; }
+#dlgPostcard .fmts .dbtn[aria-pressed="true"] { background: var(--card) !important; color: var(--ink) !important; box-shadow: var(--d1) !important; }
+#dlgPostcard [data-pc] { border: 1px solid var(--hair) !important; background: var(--card) !important; color: var(--ink) !important; box-shadow: var(--d1) !important; border-radius: 16px !important; transition: box-shadow .25s, transform .15s; }
+#dlgPostcard [data-pc][aria-pressed="true"] { border-color: transparent !important; box-shadow: 0 0 0 2px var(--water), var(--d2) !important; }
+#dlgPostcard [data-pc][aria-pressed="true"] * { color: inherit !important; }
+#dlgPostcard [data-pc]:active, #dlgPostcard .fmts .dbtn:active { transform: scale(.97); }
+#dlgPostcard #pcImg { border-radius: 18px; box-shadow: var(--d2); }
