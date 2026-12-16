@@ -251,4 +251,16 @@ await t('rotating a key retires every older copy of it', async () => {
   assert.strictEqual((await call('POST', '/api/name', { uid, token: nx, name: 'Rotor' }))[0], 200);
   assert.deepStrictEqual((await call('POST', '/api/rotate', { uid: 'feedfacecafe0003', token }))[1].fresh, true);   // unknown phone: nothing to rotate
 });
+await t('a phone can delete its player, and only its own', async () => {
+  const uid = 'feedfacecafe0004', token = 'c'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Leaver' }))[0], 200);
+  await call('POST', '/api/transfer', { uid, token });
+  assert.strictEqual((await call('POST', '/api/forget', { uid, token: '0'.repeat(32) }))[0], 401);   // a wrong key can't delete
+  assert.ok(sql.prepare('SELECT 1 FROM players WHERE uid = ?').get(uid));
+  const [s, r] = await call('POST', '/api/forget', { uid, token });
+  assert.strictEqual(s, 200); assert.ok(r.gone);
+  for (const tb of ['players', 'gscores', 'gtries', 'transfers']) assert.ok(!sql.prepare('SELECT 1 FROM ' + tb + ' WHERE uid = ?').get(uid), tb + ' is empty for that player');
+  assert.strictEqual((await call('POST', '/api/name', { uid: 'feedfacecafe0005', token, name: 'Leaver' }))[0], 200);   // the name is free again
+  assert.deepStrictEqual((await call('POST', '/api/forget', { uid: 'feedfacecafe0006', token }))[1].gone, true);   // unknown phone: nothing to delete
+});
 console.log(pass, 'api tests passed');

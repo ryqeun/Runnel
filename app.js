@@ -3042,6 +3042,21 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.addEventListener('click', function () { postcardFull = b.dataset.pc === 'full'; openPostcard(); });
   });
   $('menuExport').addEventListener('click', doExport);
+  /* Delete this player from the server (two taps, so a slip can't do it). Progress on this phone stays;
+     the next score starts a fresh nickname. */
+  $('menuForget').addEventListener('click', function () {
+    var b = this;
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap to confirm'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Delete'; }, 4000); return; }
+    clearTimeout(b._t); b.classList.remove('sure'); b.textContent = 'Delete';
+    var a = acct();
+    if (!a || !a.uid || !a.token) { toast('Nothing of yours is on our server yet.'); return; }
+    b.disabled = true;
+    api('forget', { uid: a.uid, token: a.token }).then(function (j) {
+      b.disabled = false;
+      if (j && j.ok) { store.set('outbox', []); myAcct(true); renderName(); toast('Deleted from our server. Your progress on this phone stays.'); }
+      else toast(j && j.error ? j.error : 'Couldn\u2019t delete right now. Try again in a minute.');
+    }, function () { b.disabled = false; toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
+  });
   $('menuRestore').addEventListener('click', doRestorePrompt);
   $('ioGo').addEventListener('click', ioGo);
   window.addEventListener('online', renderFoot);
@@ -3088,22 +3103,25 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var MAIL = { support: '', business: '' };   // e.g. support: 'runnel.support@gmail.com' (help, bugs, copyright), business: 'runnel.biz@gmail.com' (sponsorships)
   var DOCS = {
     docTerms: [
-      ['Free to play', 'Runnel is free. No ads, no purchases, no sign-up.'],
-      ['Play fair', 'No bots, scripts or tricks to change scores. Scores are checked on our server and can be removed.'],
-      ['Your name', 'Pick a name that is kind and not your full real name. No hate, insults, ads or other people’s names. We can change or remove any name.'],
-      ['Young players', 'Runnel is for all ages. Your name shows on the public leaderboard, so if you’re under 13, don’t use your real name: tap the dice for a fun nickname instead. Ask a parent or guardian before you share your results online.'],
-      ['Our game', 'The maps, art and code are Spry’s, apart from the free pieces in Credits. Share your results as much as you like.'],
-      ['No promises', 'We work hard to keep Runnel running, but it comes as it is. We can’t be responsible for lost progress or the game being down.'],
+      ['Free to play', 'Runnel is free: no ads, no purchases, no sign-up. If that ever changes, these terms and our privacy notes change first.'],
+      ['Play fair', 'No bots, scripts, changed copies of the game or bug tricks to move scores. Our server replays every score on the real map, and we can remove scores or slow down players who break this.'],
+      ['Your name', 'You start with a random nickname. If you pick your own, keep it kind and not your full real name: no contact details, school, address, other people\u2019s names, hate, ads or pretending to be someone. We can change or remove any name.'],
+      ['Young players', 'Runnel is for all ages. Your name and picture show on the public leaderboard, so if you\u2019re under 13, keep the random nickname. A parent or guardian can delete a player\u2019s leaderboard data any time in Settings, under Your data.'],
+      ['Our game', 'Share your scores, screenshots and links as much as you like. The maps, art and code are Spry\u2019s (apart from the free pieces in Credits), so please don\u2019t copy, sell or reuse them.'],
+      ['Other apps', 'Email, social and share buttons open other services, which have their own terms and privacy rules.'],
+      ['No promises', 'We work hard to keep Runnel running, but it can go down, have bugs or lose progress, and we can\u2019t promise it won\u2019t. Nothing here takes away rights the law gives you.'],
       ['Changes', 'If these terms change, the date below changes too. Playing after that means you accept them.']
     ],
     docPrivacy: [
-      ['What we keep', 'A random player id, your name and picture if you pick them, and your daily scores, stones and tries for the leaderboards.'],
-      ['Player ID', 'A short code made from your random id, shown on leaderboards so players can be told apart. It can\u2019t be used to sign in as you.'],
-      ['What we never collect', 'No email, phone number, password, location, contacts or ad id. No trackers or advertising cookies.'],
-      ['On your phone', 'Your progress, settings and a secret key stay in this browser. Clearing site data removes them.'],
-      ['Spam protection', 'To stop spam, a scrambled form of your connection address is counted for a few minutes, then deleted.'],
-      ['Where it lives', 'Our servers run on Cloudflare. We never sell or share your data.'],
-      ['Your choices', 'Change your name and picture any time in your profile. To have your scores deleted, write to Support using Email us above.']
+      ['What we keep', 'A random player id, a player number, your name and picture if you pick them, and for each daily map your score, stones, tries and when you played. That\u2019s what the leaderboards need.'],
+      ['What others see', 'On leaderboards: your name or nickname, picture, player number, score and tries. Players who have finished a map, and everyone after two days, can also see where you put your stones.'],
+      ['Player number', 'It stays the same so players can be told apart, until you delete your data. It can\u2019t be used to sign in as you.'],
+      ['What we never collect', 'We never ask for your email, phone number, password, location or contacts. No ads, analytics or tracking scripts: the game only talks to its own server. If you email us, we get your address and what you write.'],
+      ['On your phone', 'Your progress, settings, unsent scores and a secret key are saved in this browser. The key goes with your scores to prove they\u2019re yours, and our server keeps only a scrambled copy of it. Clearing site data removes what\u2019s on your phone, not your leaderboard data.'],
+      ['Spam protection', 'To stop spam we count requests by a scrambled form of your connection address, not tied to your player. Each count is cleared soon after its time window ends, an hour at most.'],
+      ['Where it lives', 'Cloudflare runs our server and database, so it handles your requests and keeps short technical logs for a few days to keep the game working and safe. We never sell your data or give it to anyone else to use.'],
+      ['How long', 'Scores stay for past leaderboards until you delete them. Backup copies at Cloudflare expire within 30 days.'],
+      ['Your choices', 'Change your name and picture any time in your profile. Delete in Settings, under Your data, removes your player, name, picture and scores from our server and every leaderboard. Your progress on this phone stays until you clear site data.']
     ],
     docCredits: [
       ['Profile pictures', 'Open Peeps by Pablo Stanley (CC0), made with DiceBear (MIT).'],

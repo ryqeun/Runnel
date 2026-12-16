@@ -407,6 +407,16 @@ async function postRotate(env, request, body) {
   return json({ ok: true, uid: player.uid });
 }
 
+// Delete this player from the server: name, picture, number, every score and try, and any move-to-phone ticket.
+// Only the phone holding the player's key can do it. The phone keeps its own progress.
+async function postForget(env, request, body) {
+  const db = env.DB, player = await auth(db, body.uid, body.token);
+  if (!player) return json({ ok: true, gone: true });   // nothing on the server for this phone
+  if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
+  for (const t of ['gscores', 'gtries', 'transfers', 'players']) await db.prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(player.uid).run();
+  return json({ ok: true, gone: true });
+}
+
 export async function onRequest(context) {
   const { request, env } = context, url = new URL(request.url);
   if (!env.DB) return bad('Leaderboard is not set up yet.', 503);
@@ -421,12 +431,13 @@ export async function onRequest(context) {
       let body;
       try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
-      if (!['score', 'name', 'transfer', 'claim', 'rotate', 'check'].includes(route)) return bad('Not found.', 404);
+      if (!['score', 'name', 'transfer', 'claim', 'rotate', 'check', 'forget'].includes(route)) return bad('Not found.', 404);
       if (await limited(env.DB, 'ip', await connKey(env, request))) return bad(SLOW, 429);
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'transfer') return await postTransfer(env, request, body);
       if (route === 'claim') return await postClaim(env, request, body);
       if (route === 'rotate') return await postRotate(env, request, body);
+      if (route === 'forget') return await postForget(env, request, body);
       if (route === 'check') {   // is this phone's key still the player's? (it stops working after the name moves to another phone)
         const pl = await auth(env.DB, body.uid, body.token);
         return pl && pl !== 'wrong' ? json({ ok: true }) : pl === 'wrong' ? bad('This device\u2019s leaderboard key no longer works.', 401) : json({ ok: true, fresh: true });

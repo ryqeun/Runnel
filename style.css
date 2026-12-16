@@ -2504,3 +2504,7 @@ body[data-tier="r"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http
 .ab-docs details.doc[open] > summary { margin-bottom: 0 !important; }
 /* Drip wears the water colour you picked, with that colour's own deep edge */
 .svgriver .cell .drip svg > path:first-child { fill: var(--water, #2F80D1) !important; stroke: var(--water-bank, #0B3A70) !important; }
+/* Delete my leaderboard data: quiet until the first tap, then plainly a delete */
+.sbtn.sdel { color: #731D27 !important; }
+.sbtn.sdel.sure { background: #731D27 !important; color: #FFF4E6 !important; border-color: #731D27 !important; }
+html[data-theme="dark"] .sbtn.sdel:not(.sure) { color: #F5A623 !important; }
