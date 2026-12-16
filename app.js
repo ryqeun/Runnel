@@ -1,5 +1,6 @@
 (function () {
   'use strict';
+  window.__errs=[];var __e=function(m){window.__errs.push(m);document.title='ERR['+window.__errs.length+'] '+window.__errs.join(' || ').slice(0,300);};window.addEventListener('error',function(e){__e((e.message||'')+' @'+(e.lineno||''));});window.addEventListener('unhandledrejection',function(e){__e('rej '+(e.reason&&e.reason.message||e.reason));});
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
