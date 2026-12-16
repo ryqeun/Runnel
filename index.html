@@ -54,7 +54,7 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="82">
+<meta name="runnel-build" content="83">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -172,8 +172,9 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
 </dialog>
 
 <dialog id="dlgLearn">
-  <button class="close" data-close aria-label="Skip intro"></button>
-  <h2>Welcome to Runnel</h2>
+  <button class="close" data-close aria-label="Close"></button>
+  <button class="mback lback" id="learnBackBtn" hidden aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <h2 id="learnTitle">Welcome to Runnel</h2>
   <div id="learnWelcome">
     <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Put stones in the way so Drip rolls downhill and puts out every fire. New maps every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true" inert></div>
@@ -194,8 +195,8 @@ html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B
   <div id="learnTry" hidden>
     <div class="lt-dots" id="learnDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="mini learn" id="learnBoard"></div>
-    <div class="lt-tray" id="learnTray" aria-hidden="true"><span class="lt-stone" id="learnStone"></span><span class="lt-tl">Your stone</span></div>
-    <p class="learn-say" id="learnSay" aria-live="polite"><span class="ls-what" id="learnWhat"></span><span class="ls-do" id="learnDo"></span></p>
+    <p class="learn-say" id="learnSay" aria-live="polite"><span class="ls-do" id="learnDo"></span><span class="ls-what" id="learnWhat"></span></p>
+    <div class="lt-tray" id="learnTray" aria-hidden="true"><span class="lt-box"><span class="lt-stone" id="learnStone"></span></span><span class="lt-tl">Your stone</span></div>
     <button class="cta big" id="learnPour">Pour</button>
   </div>
   <div id="learnEnd" hidden>

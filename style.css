@@ -2794,3 +2794,62 @@ dialog { background-image: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba
   .tstone:active { transform: scale(.9); }
 }
 @keyframes rowIn { from { opacity: 0; transform: translateY(10px); } }
+/* Intro: its own Back, a title per page, a real tray to take the stone from, the next step on top */
+#dlgLearn .lback[hidden] { display: none !important; }
+#learnTitle.lsin { animation: lsIn .38s var(--soft-out) both; }
+.lt-tray { height: 62px; margin: 4px 0 8px; }
+.lt-box { display: grid; place-items: center; width: 58px; height: 50px; border-radius: 14px; background: var(--tray);
+  box-shadow: inset 0 3px 6px rgba(58, 26, 18, .22), inset 0 -1px 0 rgba(255, 255, 255, .5), 0 1px 0 rgba(255, 255, 255, .6); }
+:root[data-theme="dark"] .lt-box { box-shadow: inset 0 3px 6px rgba(0, 0, 0, .5), 0 1px 0 rgba(255, 244, 230, .05); }
+.lt-tray .lt-stone { width: 34px; height: 34px; }
+.learn-say { min-height: 104px; margin: 12px 0 2px; }
+.learn-say .ls-do { font-size: 17px; }
+.learn-say .ls-what { font-size: 15px; opacity: .85; }
+.le-txt > span b { font-size: inherit !important; font-weight: 700; }
+/* The help card is one calm colour (the card colour), lit from the top like every other card */
+.goal { background: var(--track, var(--tray)) !important; background-image: var(--card-grad) !important; box-shadow: var(--lift-hi), var(--lift-1) !important; }
+
+/* Going from one sheet to another (Menu > Badges): the old sheet fades where it is while the new one settles in from a
+   little to the right. Sliding the two past each other showed two sheets of different heights side by side. */
+@keyframes dlgPushIn { 0% { opacity: 0; transform: translateX(26px) scale(.985); } 100% { opacity: 1; transform: none; } }
+@keyframes dlgPushBackIn { 0% { opacity: 0; transform: translateX(-22px) scale(.985); } 100% { opacity: 1; transform: none; } }
+@keyframes dlgFadeAway { to { opacity: 0; transform: scale(.985); } }
+dialog.push[open]:not(.closing) { animation: dlgPushIn .42s var(--soft-out) .06s both !important; }
+dialog.pushback[open]:not(.closing) { animation: dlgPushBackIn .42s var(--soft-out) .06s both !important; }
+dialog.closing.swap, dialog.closing.pop { animation: dlgFadeAway .16s ease-out forwards !important; }
+@media (max-width: 600px) {
+  dialog.push[open]:not(.closing) { animation: dlgPushIn .42s var(--soft-out) .06s both !important; }
+  dialog.pushback[open]:not(.closing) { animation: dlgPushBackIn .42s var(--soft-out) .06s both !important; }
+  dialog.closing.swap, dialog.closing.pop { animation: dlgFadeAway .16s ease-out forwards !important; }
+}
+dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !important; opacity: 1; }   /* the shade stays put between the two sheets: no flash of the page behind */
+/* Switching pages inside the menu (Home <-> Settings, Stats) plays the same row-by-row settle as opening a sheet */
+@media (prefers-reduced-motion: no-preference) {
+  .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, .mfoot, [id$='Grid'] > .stat, .daysbox) { animation: rowIn .46s var(--soft-out) both; }
+  .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, [id$='Grid'] > .stat):nth-child(2) { animation-delay: .035s; }
+  .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, [id$='Grid'] > .stat):nth-child(3) { animation-delay: .07s; }
+  .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, [id$='Grid'] > .stat):nth-child(4) { animation-delay: .105s; }
+  .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, [id$='Grid'] > .stat):nth-child(5) { animation-delay: .14s; }
+  .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, [id$='Grid'] > .stat):nth-child(n+6) { animation-delay: .17s; }
+  .mpanel.pin .mlist + .mlist > .mrow { animation-delay: .12s; }
+  .mpanel.pin .mlist + .mlist > .mrow + .mrow { animation-delay: .16s; }
+  .mpanel.pin .mlist + .mlist > .mrow + .mrow + .mrow { animation-delay: .2s; }
+}
+/* Menu: every option is its own raised card (lit top edge, soft shadow), with room between them, like the Play cards */
+.mlist { background: transparent !important; box-shadow: none !important; border-radius: 0 !important; overflow: visible !important; gap: 8px; }
+.mlist .mrow + .mrow { border-top: 0 !important; }
+.mlist > .mrow { border-radius: 16px; background-color: var(--track, var(--tray)) !important; box-shadow: var(--lift-hi), var(--lift-1) !important; }
+@media (hover: hover) and (pointer: fine) { .mlist > .mrow:hover { transform: translateY(-2px); box-shadow: var(--lift-hi), var(--lift-2) !important; } }
+.mlist > .mrow:active { transform: translateY(1px) scale(.985); box-shadow: var(--lift-hi), 0 1px 0 rgba(58, 26, 18, .08) !important; }
+/* Settings groups, the help cards, tips and the stats boxes get the same lift */
+.sgroup, .tip, .doc, .contact, .daysbox, .lbrow { box-shadow: var(--lift-hi), var(--lift-1) !important; }
+.mrow-go { transition: transform .25s var(--spring); } .mlist > .mrow:active .mrow-go { transform: translateX(3px); }
+/* High contrast: every height number is crisp black on a white chip. The dark squares' text shadow was being added on
+   top, which smudged 1, 2 and 3 into blurry blobs. */
+.hc .board .cell .n, .hc .board .cell.darkh .n, .hc .board .cell.wet .n, .hc .mini .cell .n, .hc .mini .cell.darkh .n { color: #000 !important; text-shadow: none !important; background: #fff !important; -webkit-text-stroke: 0 !important; filter: none !important; }
+/* Practice and past days: the tries count sits in its own little raised box, never cut off at the edge */
+.trypill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; padding: 6px 11px; border-radius: 12px; font-weight: 700; font-size: 14px; color: var(--ink);
+  background: var(--track, var(--tray)); background-image: var(--card-grad); box-shadow: var(--lift-hi), var(--lift-1); }
+.trypill b { font-size: 17px; line-height: 1; color: var(--water-deep); }
+:root[data-theme="dark"] .trypill b { color: #8EC3F5; }
+#poursBox:has(.trypill) { min-width: 0; overflow: visible; }

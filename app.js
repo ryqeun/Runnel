@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 82;
+  var BUILD = 83;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('firstrun') ? 2300 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -585,7 +585,7 @@
     if (practice) $('diffName').textContent = practice.past ? DIFF[practice.pd].name + ' \u00B7 ' + dayName(practice.past) : practice.rush ? 'Rush' : 'Practice';
     else if (!holdPar) $('diffName').textContent = DIFF[diff].name;   // one dot system on the row: the tries
     if (practice && practice.rush) $('poursBox').innerHTML = '<span class="combo' + (rush.combo > 1 ? ' on' : '') + '">' + (rush.combo > 1 ? 'combo x' + rush.combo : '') + '</span>';
-    else if (practice) $('poursBox').innerHTML = '<span class="small">' + (practice.past && day.pours.length ? day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') : 'Unlimited') + '</span>';
+    else if (practice) $('poursBox').innerHTML = '<span class="trypill">' + (practice.past && day.pours.length ? day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') : '<b aria-hidden="true">\u221E</b>Unlimited') + '</span>';
     if (practice) $('poursBox').title = practice.rush ? 'Rush' : 'Unlimited tries';
     else {
       var dots = '', usedN = day.pours.length - (holdPar ? 1 : 0), doneNow = isDone() && !holdPar;   // while the water runs, the row still shows the try before it
@@ -1876,7 +1876,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (name === 'more') { var rb = store.get('rushBest', 0); $('rushNote').textContent = rb ? '90 seconds, one pour per map. Your best: ' + rb : '90 seconds, one pour per map'; }
     if (name === 'settings') { applySettings(); renderName(); showForget(); }
     if (name !== 'home') { try { $('menuTitle').focus({ preventScroll: true }); } catch (e) {} }
-    else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f) try { f.focus({ preventScroll: true }); } catch (e) {} }
+    else if (menuFrom) { var f = $(menuFrom); menuFrom = ''; if (f && usingKeys) try { f.focus({ preventScroll: true }); } catch (e) {} }   // only keyboard users need their place back; on touch it left a ring on the row
   }
   var menuFrom = '';
   function openMenu() { renderName();
@@ -3029,8 +3029,14 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.querySelectorAll('#learnEnd .le-grid').forEach(function (g, i) { g.innerHTML = iconMap(lv[i][0], lv[i][1], lv[i][2]); g.style.setProperty('--row', i); });
   }
   var cardN = 0;
+  var LEARN_TITLES = { learnWelcome: 'Welcome to Runnel', learnCards: 'How it works', learnTry: 'Quick tutorial', learnEnd: 'You\u2019re ready' };
   function learnPanel(id) {
     ['learnWelcome', 'learnCards', 'learnTry', 'learnEnd'].forEach(function (p) { $(p).hidden = p !== id; });
+    var d = $('dlgLearn'), t = $('learnTitle'), inner = id !== 'learnWelcome';
+    if (t.textContent !== LEARN_TITLES[id]) { t.textContent = LEARN_TITLES[id]; t.classList.remove('lsin'); void t.offsetWidth; t.classList.add('lsin'); }   // the title says where you are
+    $('learnBackBtn').hidden = !inner; d.classList.toggle('hasback', inner);
+    var gb = d.querySelector('.sback.abs'); if (gb && inner) gb.hidden = true;   // one Back at a time
+    $('lwSkip').hidden = !!store.get('learned', 0) || !!store.get('seenHelp', false);   // already playing today's maps: the X is the way back, no second exit
     if (id === 'learnEnd') {
       var back = !!store.get('learned', 0);
       $('learnBack').hidden = !back;
@@ -3207,6 +3213,14 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       learnShow(); return;
     }
     if (st.last) { learn = null; learnPanel('learnEnd'); }
+  });
+  $('learnBackBtn').addEventListener('click', function () {   // Back inside the intro: a step back in the tutorial, else the welcome page
+    if (learn && !learn.busy && learn.step > 0 && !$('learnTry').hidden) {
+      var st = learn.step - 1; while (st > 0 && LEARN_STEPS[st].act === 'next') st--;   // land on a step you can do again
+      if (LEARN_STEPS[st].map !== learn.map || st < learn.step) { learn.step = st; learnMap(LEARN_STEPS[st].map); if (st >= 2 && LEARN_STEPS[st].map === LEARN) learn.stones = [LEARN_STEPS[1].target]; learnShow(); return; }
+    }
+    if (learn && learn.busy) return;
+    learn = null; learnPanel('learnWelcome'); miniBoard($('welcomeBoard'), [1], true, false, true);
   });
   $('lwShow').addEventListener('click', function () { cardN = 0; learnPanel('learnCards'); showCard(); });
   $('lwTry').addEventListener('click', startTry);
@@ -3626,7 +3640,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
 
   /* Professional dialogs: a fixed header (title + close) with the content scrolling underneath. */
   document.querySelectorAll('dialog').forEach(function (d) {
-    var close = d.querySelector(':scope > .close'), title = d.querySelector(':scope > h2'), back = d.querySelector(':scope > .mback');
+    var close = d.querySelector(':scope > .close'), title = d.querySelector(':scope > h2'), back = d.querySelector(':scope > .lback') || d.querySelector(':scope > .mback');
     var head = document.createElement('div'), body = document.createElement('div');
     head.className = 'dlg-head'; body.className = 'dlg-body';
     if (back) head.appendChild(back);
