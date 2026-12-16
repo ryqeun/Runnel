@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 72;
+  var BUILD = 73;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -311,7 +311,7 @@
   };
   /* ---------- board ---------- */
   var FIRE_ICON = '<svg class="ficon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg>';
-  var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
+  var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><g class="eyes"><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/></g><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
   // A little campfire: logs, flame, and a steam puff that shows once the water puts it out
   var FIRE_SVG = '<svg viewBox="0 0 40 44"><defs><radialGradient id="rfGlow"><stop offset="0" stop-color="#FFB13B" stop-opacity=".75"/><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"/></radialGradient></defs>' +
     '<ellipse class="fx-glow" cx="20" cy="34" rx="17" ry="9" fill="url(#rfGlow)"/>' +
@@ -331,6 +331,7 @@
     b.className = 'cell' + (h <= 3 ? ' darkh' : '') + (rock ? ' rock' : '') + (sink ? ' sink' : '') + (flower ? ' flower' : '') + (spring ? ' spring' : '');
     b.style.setProperty('--c', 'var(--h' + h + ')');
     b.style.setProperty('--hv', h);
+    b.style.setProperty('--ix', i);                  // staggers the idle motion, so tiles never move in lockstep
     b.dataset.i = i;
     b.innerHTML = '<span class="n">' + h + '</span><span class="w"></span><span class="s"></span>' +
       '<span class="fa fu"></span><span class="fa fd"></span><span class="fa fl"></span><span class="fa fr"></span><span class="pool"></span>' +
@@ -369,6 +370,27 @@
     if (day && day.pours && P && P.flowers) day.pours.slice(0, Math.max(0, n)).forEach(function (p) { var r = runPour(p.p, p.s); P.flowers.forEach(function (f) { if (r.wet[f]) v[f] = 1; }); });
     firesOut.tag = tag; firesOut.v = v; return v;
   }
+  /* Once the water puts a fire out, the charred logs drift to the corner the river doesn't use, so the water never runs through them */
+  function logsAside(c, i, w, list, river, shown, out) {
+    var f = c.querySelector('.flw'); if (!f) return;
+    if (!out) { if (c.dataset.lg) { delete c.dataset.lg; f.style.removeProperty('--lx'); f.style.removeProperty('--ly'); } return; }
+    var arms = river.inc[i] || 0, n = list.length;
+    function on(j) { return j >= 0 && j < n && river.wet[j]; }   // the whole river, not just the part drawn so far, so the logs move once
+    if (i >= w && on(i - w) && (river.inc[i - w] & 2)) arms |= 1;
+    if (i + w < n && on(i + w) && (river.inc[i + w] & 1)) arms |= 2;
+    if (i % w && on(i - 1) && (river.inc[i - 1] & 8)) arms |= 4;
+    if ((i + 1) % w && on(i + 1) && (river.inc[i + 1] & 4)) arms |= 8;
+    var best = null;   // corners: name, the two sides it touches, its centre in the square
+    [['tr', 1 | 8, .8, .21], ['br', 2 | 8, .8, .79], ['bl', 2 | 4, .2, .79], ['tl', 1 | 4, .2, .21]].forEach(function (k) {
+      var hit = ((arms & k[1] & 3) ? 1 : 0) + ((arms & k[1] & 12) ? 1 : 0);
+      if (!best || hit < best.h) best = { k: k, h: hit };
+    });
+    var k = best.k;
+    if (c.dataset.lg === k[0]) return;
+    c.dataset.lg = k[0];
+    f.style.setProperty('--lx', ((k[2] - .5) / .72 * 100).toFixed(1) + '%');    // .flw is 72% wide, 82% tall, and its logs sit 77% down the square
+    f.style.setProperty('--ly', ((k[3] - .77) / .82 * 100).toFixed(1) + '%');
+  }
   function paint(list, w, river, stones, shown, ghostStones, dirs) {
     for (var i = 0; i < list.length; i++) {
       var c = list[i], wet = !!(river && river.wet[i] && (!shown || shown[i]));
@@ -383,6 +405,7 @@
       c.classList.toggle('wet', wet);
       if (c.classList.contains('flower')) {
         c.classList.toggle('bloom', wet && !(river && river.live));   // a preview never puts fires out
+        logsAside(c, i, w, list, river, shown, wet && !(river && river.live));
         c.classList.toggle('wasout', list === cells && !c.classList.contains('bloom') && !!firesOut()[i]);   // once out today, a fire stays out: it smoulders, it never flares back up
       }
       c.classList.toggle('src', !!(river && wet && river.pour === i));
@@ -412,9 +435,10 @@
     var per = len / 2;
     l.classList.add('sync');
     l.style.setProperty('stroke-dasharray', (per * .22).toFixed(2) + 'px ' + (per * .78).toFixed(2) + 'px', 'important');
-    if (!l.animate || (CALM && CALM.matches) || settings.calm) return;
-    var an = l.animate([{ strokeDashoffset: '0px' }, { strokeDashoffset: (-per).toFixed(2) + 'px' }], { duration: 1150, iterations: Infinity, easing: 'linear' });
-    try { an.startTime = 0; } catch (e) {}
+    l.style.setProperty('--per', per.toFixed(2) + 'px');
+    if (settings.calm) return;                         // Calm mode is the off switch; reduced motion only slows it
+    var dur = CALM && CALM.matches ? 2400 : 1300;
+    l.style.setProperty('animation', 'riverflow ' + dur + 'ms linear ' + (-(Date.now() % dur)) + 'ms infinite', 'important');   // a CSS loop (plays everywhere), set on the same clock so every segment flows in step
   }
   function drawRiver(list, w, river, shown, redraw) {
     var host = list[0] && list[0].parentNode;
@@ -473,7 +497,7 @@
       }
       if (grow && !(river && e[0] === river.pour)) {    // the front of the water (none on the first step: Drip's pool is the start)
         var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .16).toFixed(1));
-        if (!svg._grad) { svg._grad = 'rh' + (++riverIds); var df = document.createElementNS(SVGNS, 'defs'); df.innerHTML = '<radialGradient id="' + svg._grad + '" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#E4F3FF"/><stop offset=".35" stop-color="#7CC0FA"/><stop offset="1" stop-color="#2F80D1"/></radialGradient>'; svg.appendChild(df); }   // after the four layers, so childNodes[0..3] stay the layers
+        if (!svg._grad) { svg._grad = 'rh' + (++riverIds); var df = document.createElementNS(SVGNS, 'defs'); df.innerHTML = '<radialGradient id="' + svg._grad + '" cx=".38" cy=".34" r=".7"><stop offset="0" style="stop-color:var(--water-hi,#E4F3FF)"/><stop offset=".35" style="stop-color:var(--water-mid,#7CC0FA)"/><stop offset="1" style="stop-color:var(--water,#2F80D1)"/></radialGradient>'; svg.appendChild(df); }   // after the four layers, so childNodes[0..3] stay the layers
         h.style.fill = 'url(#' + svg._grad + ')';
         g[3].appendChild(h);
         if (h.animate) h.animate([{ transform: 'translate(' + a[0] + 'px,' + a[1] + 'px)' }, { transform: 'translate(' + b[0] + 'px,' + b[1] + 'px)' }], { duration: grow, easing: 'linear', fill: 'forwards' });
@@ -1434,10 +1458,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
      its layer for a frame, so it flashed at the bottom of the page with a broken layout: the "glitch" on every close.) */
   function closeDlg(d) {
     if (!d || !d.open || d.classList.contains('closing')) return;
-    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function () { d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
-    if (reduce) { shut(); return; }
-    d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230); barTo(230);
+    var done = false, shut = function () { if (done) return; done = true; clearTimeout(d._ct); d.removeEventListener('animationend', end); d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
+    var end = function (e) { if (!d.classList.contains('closing')) { d.removeEventListener('animationend', end); return; } if (e.target === d && /^dlg/.test(e.animationName)) shut(); };   // reopened meanwhile: let go
+    d.classList.add('closing'); clearTimeout(d._ct);
+    d.addEventListener('animationend', end);        // shut once the fade has really finished, never halfway
+    d._ct = setTimeout(shut, 520); barTo(300);      // in case the animation never runs
   }
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
@@ -1640,8 +1665,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function clock(ms) { var s = Math.max(1, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
   function share() {
     // Wordle-style and calm: one square per try (blue = every fire out, yellow = some, black = none), one row per level,
-    // each row led by its level's mark (sprout, mountain, crown). The link last, on its own line, so chats show the preview card.
-    var tot = 0, all = 0, MARK = { b: '\uD83C\uDF31', i: '\u26F0\uFE0F', p: '\uD83D\uDC51' }, lines = ORDER.map(function (d) {
+    // each row led by its level's mark (sprout, sapling, tree: the level grows). The link last, on its own line, so chats show the preview card.
+    var tot = 0, all = 0, MARK = { b: '\uD83C\uDF31', i: '\uD83C\uDF3F', p: '\uD83C\uDF33' }, lines = ORDER.map(function (d) {
       var m = mapInfo(d, key), pz = puzzleFor(key, d), rec = store.get(dk(key, d), { pours: [] });
       all += pz.par; if (m.tries) tot += m.best;
       var sq = rec.pours.map(function (x) { return x.c >= pz.par ? '\uD83D\uDFE6' : x.c ? '\uD83D\uDFE8' : '\u2B1B'; }).join('');
@@ -1880,16 +1905,16 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         g.beginPath(); g.arc(x + cs / 2, y + cs / 2, cs * .17, 0, 7); g.fillStyle = '#0B1722'; g.fill();
       }
     }
-    g.strokeStyle = '#2F80D1'; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = cs * 0.42;
+    g.strokeStyle = SKIN.w; g.lineCap = 'round'; g.lineJoin = 'round'; g.lineWidth = cs * 0.42;
     for (i = 0; full && i < W * W; i++) {
       if (!r.wet[i]) continue;
       [[1, -W], [2, W], [4, -1], [8, 1]].forEach(function (d) {
         if (r.inc[i] & d[0]) { g.beginPath(); g.moveTo(cx(i), cy(i)); g.lineTo(cx(i + d[1]), cy(i + d[1])); g.stroke(); }
       });
-      g.beginPath(); g.arc(cx(i), cy(i), cs * 0.21, 0, 7); g.fillStyle = '#2F80D1'; g.fill();
+      g.beginPath(); g.arc(cx(i), cy(i), cs * 0.21, 0, 7); g.fillStyle = SKIN.w; g.fill();
     }
-    if (full) { g.beginPath(); g.arc(cx(b.p), cy(b.p), cs * 0.34, 0, 7); g.fillStyle = '#1B5E9E'; g.fill(); g.lineWidth = 8; g.strokeStyle = '#FFF4E6'; g.stroke(); }
-    if (full) b.s.forEach(function (sx) { g.beginPath(); g.arc(cx(sx), cy(sx), cs * 0.36, 0, 7); g.fillStyle = '#8E8178'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#3A1A12'; g.stroke(); });
+    if (full) { g.beginPath(); g.arc(cx(b.p), cy(b.p), cs * 0.34, 0, 7); g.fillStyle = SKIN.wd; g.fill(); g.lineWidth = 8; g.strokeStyle = '#FFF4E6'; g.stroke(); }
+    if (full) b.s.forEach(function (sx) { g.beginPath(); g.arc(cx(sx), cy(sx), cs * 0.36, 0, 7); g.fillStyle = SKIN.st; g.fill(); g.lineWidth = 7; g.strokeStyle = SKIN.edge; g.stroke(); });
     g.fillStyle = '#3A1A12'; g.font = '700 120px ' + F; g.fillText(b.c + '', 100, 1160);
     var sw = g.measureText(b.c + '').width;
     g.fillStyle = '#7A5A4E'; g.font = '500 54px ' + F; g.fillText('/ ' + P.par, 110 + sw, 1160);
@@ -2402,12 +2427,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     return { lv: lv, into: xp, need: need, name: LEVELS[lv], next: LEVELS[lv + 1] || '' };
   }
   var STONES = [
-    { id: 'pebble', name: 'Pebble', c: '#8E8178', lv: 0 }, { id: 'jade', name: 'Jade', c: '#5FA88A', lv: 1 },
+    { id: 'pebble', name: 'Pebble', c: '#8E8178', l: '#C4B9AF', k: '#62564F', e: '#4A3A33', lv: 0 }, { id: 'jade', name: 'Jade', c: '#5FA88A', lv: 1 },
     { id: 'ember', name: 'Ember', c: '#D9623B', lv: 3 }, { id: 'moon', name: 'Moonstone', c: '#B9C3D6', lv: 5 },
     { id: 'gold', name: 'Gold nugget', c: '#F5A623', badge: 'delta3' }
   ];
   var WATERS = [
-    { id: 'blue', name: 'Blue', c: '#2F80D1', d: '#1B5E9E', lv: 0 }, { id: 'glacier', name: 'Glacier', c: '#3BA7D4', d: '#1E7FA6', lv: 2 },
+    { id: 'blue', name: 'Blue', c: '#2F80D1', d: '#1B5E9E', bank: '#0B3A70', sheen: '#D6EEFF', hi: '#E4F3FF', mid: '#7CC0FA', lv: 0 }, { id: 'glacier', name: 'Glacier', c: '#3BA7D4', d: '#1E7FA6', lv: 2 },
     { id: 'lagoon', name: 'Lagoon', c: '#1FA38A', d: '#137563', lv: 4 }, { id: 'aurora', name: 'Aurora', c: '#7B5CD6', d: '#5238A6', lv: 7 },
     { id: 'sunset', name: 'Sunset', c: '#E8743B', d: '#B84E1E', badge: 'spreader' }
   ];
@@ -2460,6 +2485,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     sprout: '<path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 14c0-3 2.5-5 6-5 0 3-2.5 5-6 5z"/>',
     mountain: '<path d="M3 20 10 7l4 6 2-3 5 10z"/><path d="m8.5 10 1.5 1.5L12 10"/>',
     crown: '<path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/>',
+    sapling: '<path d="M12 21V5.5M12 16.5c0-2.9-2.2-4.6-6-4.6 0 2.9 2.2 4.6 6 4.6zM12 12.8c0-2.9 2.2-4.6 6-4.6 0 2.9-2.2 4.6-6 4.6zM12 8.4c0-2.3-1.6-3.9-4.2-4.2-.2 2.4 1.4 4 4.2 4.2z"/>',
+    tree: '<path d="M12 21.5v-2.7M12 2.6 7.6 8.4h2.5l-4.3 5.3h2.9L4.6 18.8h14.8l-4.1-5.1h2.9l-4.3-5.3h2.5z"/>',
     gem: '<path d="M6 3h12l3 6-9 12L3 9z"/><path d="M3 9h18M9 3l3 6 3-6M12 21 9 9M12 21l3-12"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     flame: '<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8a7 7 0 0 0 7 7z"/>',
@@ -2475,8 +2502,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     ['nh', 'Fires', 'eye', [[5, 'c', 'No help needed'], [20, 'u', 'Self taught'], [60, 'r', 'Hint? What hint?']], 'Win # maps without a hint'],
     ['fo', 'Fires', 'drops', [[25, 'c', 'Damp'], [100, 'u', 'Soaked'], [300, 'r', 'Flood plain'], [700, 'e', 'Monsoon'], [1500, 'l', 'The great flood']], 'Put out # fires in total'],
     ['bw', 'Levels', 'sprout', [[5, 'c', 'Sprout'], [25, 'c', 'Sapling'], [75, 'u', 'Old oak']], 'Win Beginner # times'],
-    ['iw', 'Levels', 'mountain', [[1, 'c', 'Over the rocks'], [10, 'u', 'Rock hopper'], [30, 'r', 'Stone mason'], [80, 'e', 'Quarry master']], 'Win Intermediate # times'],
-    ['pw', 'Levels', 'crown', [[3, 'r', 'Pro in training'], [15, 'e', 'Peak performer'], [50, 'l', 'Runnel royalty']], 'Win Pro # times'],
+    ['iw', 'Levels', 'sapling', [[1, 'c', 'Over the rocks'], [10, 'u', 'Rock hopper'], [30, 'r', 'Stone mason'], [80, 'e', 'Quarry master']], 'Win Intermediate # times'],
+    ['pw', 'Levels', 'tree', [[3, 'r', 'Pro in training'], [15, 'e', 'Peak performer'], [50, 'l', 'Runnel royalty']], 'Win Pro # times'],
     ['pft', 'Levels', 'gem', [[1, 'e', 'Pro bullseye'], [10, 'l', 'Flawless pro']], 'Win Pro on the first try # times'],
     ['pd', 'Levels', 'star', [[1, 'r', 'Clean sweep'], [7, 'e', 'Sweep week'], [30, 'l', 'Untouchable']], 'Win all three levels on # days'],
     ['st', 'Habit', 'flame', [[14, 'r', 'Two weeks wet'], [30, 'e', 'Month of rain'], [60, 'e', 'Rainy season'], [100, 'l', 'Hundred tides'], [365, 'l', 'A year of water']], 'A # day streak'],
@@ -2732,10 +2759,27 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.body.appendChild(box);
     setTimeout(function () { box.remove(); }, 2600);
   }
+  function mixHex(a, b, k) {
+    var p = function (h, i) { return parseInt(h.slice(1 + 2 * i, 3 + 2 * i), 16); };
+    return '#' + [0, 1, 2].map(function (i) { return ('0' + Math.round(p(a, i) + (p(b, i) - p(a, i)) * k).toString(16)).slice(-2); }).join('').toUpperCase();
+  }
+  /* The stone and water in use, everywhere they show: the board, the river, the tray, replays and the share picture */
+  var SKIN = { w: '#2F80D1', wd: '#1B5E9E', bank: '#0B3A70', st: '#8E8178', edge: '#4A3A33' };
+  function stoneSvg(x) {
+    var c = x.c, l = x.l || mixHex(c, '#FFFFFF', .38), k = x.k || mixHex(c, '#000000', .32), e = x.e || mixHex(c, '#000000', .55);
+    var svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><radialGradient id='g' cx='.38' cy='.32' r='.75'><stop offset='0' stop-color='" + l + "'/><stop offset='.55' stop-color='" + c + "'/><stop offset='1' stop-color='" + k + "'/></radialGradient></defs>" +
+      "<ellipse cx='52' cy='82' rx='36' ry='9' fill='#2A160E' fill-opacity='.32'/><path d='M20 34C27 17 55 11 73 20C89 28 93 50 85 64C77 79 53 86 34 80C15 74 11 51 20 34Z' fill='url(#g)' stroke='" + e + "' stroke-width='4' stroke-linejoin='round'/>" +
+      "<ellipse cx='39' cy='33' rx='13' ry='6.5' transform='rotate(-18 39 33)' fill='#fff' fill-opacity='.38'/><circle cx='63' cy='58' r='2.2' fill='" + e + "' fill-opacity='.35'/><circle cx='54' cy='66' r='1.5' fill='" + e + "' fill-opacity='.3'/></svg>";
+    return 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  }
   function applyCosmetics() {
     var st = store.get('stoneSkin', 'pebble'), wt = store.get('waterSkin', 'blue'), root = document.documentElement.style;
-    STONES.forEach(function (x) { if (x.id === st) root.setProperty('--stone', x.c); });
-    WATERS.forEach(function (x) { if (x.id === wt) { root.setProperty('--water', x.c); root.setProperty('--water-deep', x.d); } });
+    var sx = STONES.filter(function (x) { return x.id === st; })[0] || STONES[0], wx = WATERS.filter(function (x) { return x.id === wt; })[0] || WATERS[0];
+    SKIN.st = sx.c; SKIN.edge = sx.e || mixHex(sx.c, '#000000', .55);
+    root.setProperty('--stone', sx.c); root.setProperty('--stone-img', stoneSvg(sx));
+    SKIN.w = wx.c; SKIN.wd = wx.d; SKIN.bank = wx.bank || mixHex(wx.d, '#000000', .38);
+    root.setProperty('--water', wx.c); root.setProperty('--water-deep', wx.d); root.setProperty('--water-bank', SKIN.bank);
+    root.setProperty('--water-sheen', wx.sheen || mixHex(wx.c, '#FFFFFF', .78)); root.setProperty('--water-hi', wx.hi || mixHex(wx.c, '#FFFFFF', .85)); root.setProperty('--water-mid', wx.mid || mixHex(wx.c, '#FFFFFF', .4));
   }
   function unlocked(u) {
     if (u.badge) return !!store.get('badges', {})[u.badge];
@@ -2998,6 +3042,21 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.addEventListener('click', function () { postcardFull = b.dataset.pc === 'full'; openPostcard(); });
   });
   $('menuExport').addEventListener('click', doExport);
+  /* Delete this player from the server (two taps, so a slip can't do it). Progress on this phone stays;
+     the next score starts a fresh nickname. */
+  $('menuForget').addEventListener('click', function () {
+    var b = this;
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap to confirm'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Delete'; }, 4000); return; }
+    clearTimeout(b._t); b.classList.remove('sure'); b.textContent = 'Delete';
+    var a = acct();
+    if (!a || !a.uid || !a.token) { toast('Nothing of yours is on our server yet.'); return; }
+    b.disabled = true;
+    api('forget', { uid: a.uid, token: a.token }).then(function (j) {
+      b.disabled = false;
+      if (j && j.ok) { store.set('outbox', []); myAcct(true); renderName(); toast('Deleted from our server. Your progress on this phone stays.'); }
+      else toast(j && j.error ? j.error : 'Couldn\u2019t delete right now. Try again in a minute.');
+    }, function () { b.disabled = false; toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
+  });
   $('menuRestore').addEventListener('click', doRestorePrompt);
   $('ioGo').addEventListener('click', ioGo);
   window.addEventListener('online', renderFoot);
@@ -3044,22 +3103,25 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var MAIL = { support: '', business: '' };   // e.g. support: 'runnel.support@gmail.com' (help, bugs, copyright), business: 'runnel.biz@gmail.com' (sponsorships)
   var DOCS = {
     docTerms: [
-      ['Free to play', 'Runnel is free. No ads, no purchases, no sign-up.'],
-      ['Play fair', 'No bots, scripts or tricks to change scores. Scores are checked on our server and can be removed.'],
-      ['Your name', 'Pick a name that is kind and not your full real name. No hate, insults, ads or other people’s names. We can change or remove any name.'],
-      ['Young players', 'Runnel is for all ages. Your name shows on the public leaderboard, so if you’re under 13, don’t use your real name: tap the dice for a fun nickname instead. Ask a parent or guardian before you share your results online.'],
-      ['Our game', 'The maps, art and code are Spry’s, apart from the free pieces in Credits. Share your results as much as you like.'],
-      ['No promises', 'We work hard to keep Runnel running, but it comes as it is. We can’t be responsible for lost progress or the game being down.'],
+      ['Free to play', 'Runnel is free: no ads, no purchases, no sign-up. If that ever changes, these terms and our privacy notes change first.'],
+      ['Play fair', 'No bots, scripts, changed copies of the game or bug tricks to move scores. Our server replays every score on the real map, and we can remove scores or slow down players who break this.'],
+      ['Your name', 'You start with a random nickname. If you pick your own, keep it kind and not your full real name: no contact details, school, address, other people\u2019s names, hate, ads or pretending to be someone. We can change or remove any name.'],
+      ['Young players', 'Runnel is for all ages. Your name and picture show on the public leaderboard, so if you\u2019re under 13, keep the random nickname. A parent or guardian can delete a player\u2019s leaderboard data any time in Settings, under Your data.'],
+      ['Our game', 'Share your scores, screenshots and links as much as you like. The maps, art and code are Spry\u2019s (apart from the free pieces in Credits), so please don\u2019t copy, sell or reuse them.'],
+      ['Other apps', 'Email, social and share buttons open other services, which have their own terms and privacy rules.'],
+      ['No promises', 'We work hard to keep Runnel running, but it can go down, have bugs or lose progress, and we can\u2019t promise it won\u2019t. Nothing here takes away rights the law gives you.'],
       ['Changes', 'If these terms change, the date below changes too. Playing after that means you accept them.']
     ],
     docPrivacy: [
-      ['What we keep', 'A random player id, your name and picture if you pick them, and your daily scores, stones and tries for the leaderboards.'],
-      ['Player ID', 'A short code made from your random id, shown on leaderboards so players can be told apart. It can\u2019t be used to sign in as you.'],
-      ['What we never collect', 'No email, phone number, password, location, contacts or ad id. No trackers or advertising cookies.'],
-      ['On your phone', 'Your progress, settings and a secret key stay in this browser. Clearing site data removes them.'],
-      ['Spam protection', 'To stop spam, a scrambled form of your connection address is counted for a few minutes, then deleted.'],
-      ['Where it lives', 'Our servers run on Cloudflare. We never sell or share your data.'],
-      ['Your choices', 'Change your name and picture any time in your profile. To have your scores deleted, write to Support using Email us above.']
+      ['What we keep', 'A random player id, a player number, your name and picture if you pick them, and for each daily map your score, stones, tries and when you played. That\u2019s what the leaderboards need.'],
+      ['What others see', 'On leaderboards: your name or nickname, picture, player number, score and tries. Players who have finished a map, and everyone after two days, can also see where you put your stones.'],
+      ['Player number', 'It stays the same so players can be told apart, until you delete your data. It can\u2019t be used to sign in as you.'],
+      ['What we never collect', 'We never ask for your email, phone number, password, location or contacts. No ads, analytics or tracking scripts: the game only talks to its own server. If you email us, we get your address and what you write.'],
+      ['On your phone', 'Your progress, settings, unsent scores and a secret key are saved in this browser. The key goes with your scores to prove they\u2019re yours, and our server keeps only a scrambled copy of it. Clearing site data removes what\u2019s on your phone, not your leaderboard data.'],
+      ['Spam protection', 'To stop spam we count requests by a scrambled form of your connection address, not tied to your player. Each count is cleared soon after its time window ends, an hour at most.'],
+      ['Where it lives', 'Cloudflare runs our server and database, so it handles your requests and keeps short technical logs for a few days to keep the game working and safe. We never sell your data or give it to anyone else to use.'],
+      ['How long', 'Scores stay for past leaderboards until you delete them. Backup copies at Cloudflare expire within 30 days.'],
+      ['Your choices', 'Change your name and picture any time in your profile. Delete in Settings, under Your data, removes your player, name, picture and scores from our server and every leaderboard. Your progress on this phone stays until you clear site data.']
     ],
     docCredits: [
       ['Profile pictures', 'Open Peeps by Pablo Stanley (CC0), made with DiceBear (MIT).'],
@@ -3232,7 +3294,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!d.classList.contains('dragging')) return;
       d.classList.remove('dragging');
       var fast = dy > 40 && Date.now() - t0 < 250;
-      if (dy > 110 || fast) { d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(function () { d.classList.remove('closing'); d.style.transform = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } }, 230); }
+      if (dy > 110 || fast) { d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(function () { d.classList.remove('closing'); d.style.transform = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } }, 300); }
       else { d.classList.add('snapback'); d.style.transform = ''; setTimeout(function () { d.classList.remove('snapback'); }, 360); }
     });
   });

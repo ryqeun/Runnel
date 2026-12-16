@@ -7,6 +7,7 @@
 <meta name="description" content="Put out every fire. Place stones so the water rolls downhill to each one. 3 new maps every day, free.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1E0F0C" media="(prefers-color-scheme: dark)">
+<script src="boot.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-light-48.png" type="image/png" media="(prefers-color-scheme: light)">
 <link rel="icon" href="icons/logo-dark-48.png" type="image/png" media="(prefers-color-scheme: dark)">
@@ -28,7 +29,7 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <style>
-#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 38%,#FFF4E6,#F1DCC0);transition:opacity .3s cubic-bezier(.4,0,.2,1),visibility .3s;will-change:opacity}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .3s cubic-bezier(.4,0,.2,1),visibility .3s;will-change:opacity}
 #boot.out{opacity:0;visibility:hidden}
 html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!important}
 #boot .bt{display:flex;flex-direction:column;align-items:center;gap:18px}
@@ -46,11 +47,12 @@ html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!i
 @keyframes btring{0%{transform:scale(.92);opacity:.8}100%{transform:scale(1.6);opacity:0}}
 @keyframes btup{from{opacity:0;transform:translateY(14px)}}
 @keyframes btfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@media (prefers-color-scheme:dark){#boot{background:radial-gradient(120% 80% at 50% 38%,#2B1915,#160C0A)}#boot .bt-w{color:#FFF4E6}#boot .bl-l{display:none}#boot .bl-d{display:block}#boot .bt-bar{background:rgba(246,231,207,.12)}}
-@media (prefers-reduced-motion:reduce){#boot *{animation:none!important}}
+html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#2B1915,#1E0F0C 70%)}html[data-theme="dark"] #boot .bt-w{color:#FFF4E6}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#2B1915,#1E0F0C 70%)}html:not([data-theme]) #boot .bt-w{color:#FFF4E6}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
+@media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="72">
+<meta name="runnel-build" content="73">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -141,7 +143,7 @@ html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!i
   <div class="tips">
     <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can't pass. No stones on them.</span></div>
     <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>Pro only. Water falls in and stops.</span></div>
-    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/><path d="M12 12.6c-1.4 1.9-2.4 3-2.4 4.2a2.4 2.4 0 0 0 4.8 0c0-1.2-1-2.3-2.4-4.2z" class="fill"/></svg></span><span id="helpDaily"><b>Every day</b>3 levels, 4 tries each.</span></div>
+    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"></span><span id="helpDaily"><b>Every day</b>3 levels, 4 tries each.</span></div>
   </div>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>
@@ -308,6 +310,7 @@ html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!i
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">
       <div class="srow"><span class="srow-t">Move to another phone<small>Back up here, restore on the new one</small></span><span class="sbtns"><button class="sbtn" id="menuExport">Back up</button><button class="sbtn" id="menuRestore">Restore</button></span></div>
+      <div class="srow"><span class="srow-t">Delete my leaderboard data<small>Name, picture and scores on our server</small></span><span class="sbtns"><button class="sbtn sdel" id="menuForget">Delete</button></span></div>
     </div>
     <p class="mfoot">Runnel by <span class="spry">Spry</span></p>
   </section>
