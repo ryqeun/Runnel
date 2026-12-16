@@ -567,8 +567,12 @@
     var chips = '', b = bestPour(), nx = practice ? null : nextMap(), wonMap = !!b && b.c >= winNeed(P.par), next = '';
     if (!practice) {
       if (isDone()) {
-        next = nx && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>' : '<div class="nextrow"><button class="cta big" id="chipResult">See results</button><button class="cta alt big sharenow" id="nextShare" aria-label="Share your result">' + SHARE_IC + '<span>Share</span></button></div>';
-        if ((!b || b.c < P.par) && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
+        var ans = !b || b.c < P.par;   // a missed map offers the answer beside Share
+        if (nx && !mapInfo(nx).closed) {
+          next = '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>';
+          if (ans && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
+        } else next = '<button class="cta big" id="chipResult">See results</button><div class="nextrow' + (ans ? '' : ' one') + '"><button class="cta alt sharenow" id="nextShare" aria-label="Share your result">' + SHARE_IC + '<span>Share</span></button>' +
+          (ans ? '<button class="cta alt" id="nextAnswer" aria-pressed="false">Show the answer</button>' : '') + '</div>';
       }
     }
     if (practice && !practice.rush) {
@@ -579,6 +583,7 @@
     var nbx = $('nextBox'), nbHide = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
     if (nbx._html !== next) { nbx._html = next; nbx.innerHTML = next; nbx._shown = false; }   // the same buttons stay put: re-drawing them made them flash
     nbx.hidden = nbHide;
+    var na = $('nextAnswer'); if (na) { na.textContent = perfect ? 'Show my try' : 'Show the answer'; na.setAttribute('aria-pressed', perfect); }   // the label changes in place, so the buttons never redraw
     if (beat) setTimeout(render, celebrateUntil - Date.now() + 20);
     else if (next && !nbHide && !nbx._shown) { nbx._shown = true; nbx.classList.remove('slidein'); void nbx.offsetWidth; nbx.classList.add('slidein'); }
     $('board').classList.toggle('wonglow', beat);
@@ -3129,6 +3134,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'nextPractice') loadPractice();
     if (b.id === 'chipResult') openDone();
     if (b.id === 'nextShare') share();
+    if (b.id === 'nextAnswer') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); }
   });
   document.querySelectorAll('[data-learn]').forEach(function (b) {
     b.addEventListener('click', function () { store.set('learned', 1); closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });

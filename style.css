@@ -2225,3 +2225,22 @@ body[data-tier="p"] #btnDiff, body[data-tier="p"] .lvc.lvn { background: linear-
 /* Settings groups sit in the same soft card as the menu's lists, not a hard outline */
 .sgroup { border: 0 !important; background: var(--track) !important; border-radius: 18px !important; }
 .sgroup > .srow + .srow { border-top: 1px solid var(--hair) !important; }
+/* Finished day: See results on its own line, Share and the answer side by side under it */
+#nextBox > #chipResult { width: 100%; margin: 0 0 10px !important; }
+.nextrow { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+.nextrow.one { grid-template-columns: 1fr !important; }
+.nextrow .cta { margin: 0 !important; min-width: 0; min-height: 50px; font-size: 16px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.nextrow .cta svg { width: 18px; height: 18px; }
+/* Header buttons: the same soft cream card as the menu rows, not a white box with a hard outline */
+header .icon { border: 0 !important; background: var(--track) !important; color: var(--ink) !important; border-radius: 14px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 1px 0 rgba(0, 0, 0, .06), 0 6px 14px -10px rgba(58, 26, 18, .45) !important; transition: transform .18s var(--ease-spring), background-color .2s; }
+:root[data-theme="dark"] header .icon { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 6px 14px -10px rgba(0, 0, 0, .7) !important; }
+header .icon:active { transform: scale(.92); }
+/* Social links: outline icons on the same ink tile as the menu, one family */
+.soc-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(180deg, #3A2620, #24140F); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .3), 0 6px 10px -6px rgba(0, 0, 0, .5); }
+:root[data-theme="dark"] .soc-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2); color: #120806; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); }
+.soc .soc-ic svg, .soc-ig .soc-ic svg, .soc-yt .soc-ic svg { width: 22px !important; height: 22px !important; fill: none !important; }
+.soc .soc-ic svg circle[fill="currentColor"] { fill: currentColor !important; }
+.soc { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .08), 0 8px 16px -10px rgba(0, 0, 0, .35) !important; }
+.doc-ic, .cr-ic { background: linear-gradient(180deg, #3A2620, #24140F) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .3), 0 6px 10px -6px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] .doc-ic, :root[data-theme="dark"] .cr-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #120806 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
+.doc-ic svg, .cr-ic svg { stroke-width: 2.2 !important; }
