@@ -567,7 +567,7 @@
     if (!practice) {
       if (isDone()) {
         next = nx && !mapInfo(nx).closed ? '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>' : '<div class="nextrow"><button class="cta big" id="chipResult">See results</button><button class="cta alt big sharenow" id="nextShare" aria-label="Share your result">' + SHARE_IC + '<span>Share</span></button></div>';
-        if (!b || b.c < P.par) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
+        if ((!b || b.c < P.par) && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
       }
     }
     if (practice && !practice.rush) {
@@ -620,7 +620,7 @@
     var el = $('hint');
     if (el.textContent !== t) { el.textContent = t; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
   }
-  function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  function bump(el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); setTimeout(function () { el.classList.remove('bump'); }, 360); }   // the class comes off again: .bump's inline-block would otherwise stay and knock a flex row (the stone tray) out of line
 
   /* River lens: tap a wet square of the river on the board to see why water went there. */
   var lensText = '';
@@ -1487,7 +1487,6 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     };
     doneLeaderboard();
     $('shareLead').textContent = ts.state === 'cleared' ? 'You cleared today’s levels! Send it to a friend and see how far they get.' : 'Send today’s levels to a friend and see how far they get.';
-    $('btnShare').textContent = 'Share your result';
     var vsc = vsScore();
     $('doneVs').hidden = vsc === null;
     if (vsc !== null) $('doneVs').textContent = (b && b.c > vsc) ? 'You beat your friend’s ' + vsc + ' on ' + DIFF[diff].name + '!' : 'Your friend got ' + vsc + ' on ' + DIFF[diff].name + '.';
@@ -2991,7 +2990,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('doneBadges').addEventListener('click', function (e) { if (e.target.closest('#doneMoreBadges')) { closeDlg($('dlgDone')); openBadges(); } });
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = b.dataset.bday === 'all' ? 'all' : +b.dataset.bday; loadBoard(); }); });
-  function openProfile() { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); $('pidText').textContent = myNum() ? '#' + myNum() : 'after your first score'; pfPreview(); pushDlg('dlgName'); avGo(Math.floor(Math.max(0, pickAv) / AV_PER), true); }
+  function openProfile() { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); $('pidText').textContent = myNum() ? '#' + myNum() : 'After your first score'; $('pidText').classList.toggle('none', !myNum()); $('pidCopy').hidden = !myNum(); pfPreview(); pushDlg('dlgName'); avGo(Math.floor(Math.max(0, pickAv) / AV_PER), true); }
   $('menuProfile').addEventListener('click', openProfile);
   function pfPreview() { var a = acct(); $('pfAv').src = avSrc(pickAv >= 0 ? pickAv : myAv()); $('pfName').textContent = $('nameInput').value.trim() || myAlias(); $('pfPid').textContent = myNum() ? 'Player #' + myNum() : ''; }
   $('nameInput').addEventListener('input', function () { pfPreview(); });

@@ -2188,3 +2188,6 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 #stUndo { display: inline-flex; align-items: center; gap: 6px; }
 #stUndo .uic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 #stUndo .ucount { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--track); color: var(--ink); }
+.pidrow b.none { letter-spacing: 0; font-weight: 600; color: var(--muted); text-align: right; } .pidcopy[hidden] { display: none !important; }
+
+.tray.bump { display: flex; }   /* the tray keeps its flex row while it bumps */
