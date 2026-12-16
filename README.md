@@ -41,3 +41,17 @@ From 2026-12-16 the three maps climb like real levels (`CURVE_FROM`, `CURVE` in 
 - iPhone haptics technique from [ios-haptics](https://github.com/tijnjh/ios-haptics) (MIT).
 
 Licences are in `vendor/`.
+
+## Brand colours
+
+Exact values, taken from the app icon. They live as `--brand-*` variables at the top of `style.css`; use them and nothing close to them.
+
+| Colour | Hex | Used for |
+| --- | --- | --- |
+| Maroon | `#731D27` | Sheet titles and the wordmark in light, accent fills, the install splash |
+| Cream | `#FFF4E6` | Page background in light, text, titles and the wordmark in dark |
+| Brown ink | `#3A1A12` | Text and outlines in light, the icon tiles |
+| Gold | `#F5A623` | Small highlights only (stars, gold days) |
+| Water | `#2F80D1` | The river, primary buttons, Drip |
+| Deep water | `#1B5E9E` | Links and the river's edge |
+| Night | `#1E0F0C` | Page background in dark |
