@@ -8,13 +8,18 @@ const SCHEMA = [
   'CREATE TABLE IF NOT EXISTS players (uid TEXT PRIMARY KEY, token_hash TEXT NOT NULL, name TEXT, name_lc TEXT UNIQUE, created INTEGER)',
   'CREATE TABLE IF NOT EXISTS gscores (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, count INTEGER NOT NULL, pour INTEGER NOT NULL, stones TEXT NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
   'CREATE INDEX IF NOT EXISTS gscores_board ON gscores (date, diff, count DESC, ts)',
+  'CREATE INDEX IF NOT EXISTS gscores_uid ON gscores (uid)',
   'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
   // spam limits: a counter per connection or player per time window, deleted soon after the window ends
   'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)',
   // one-time jobs already done
   'CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY)',
   // one-time tickets that move a leaderboard player to another phone (a backup code carries one, never the secret key)
-  'CREATE TABLE IF NOT EXISTS transfers (code_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, next_hash TEXT)'
+  'CREATE TABLE IF NOT EXISTS transfers (code_hash TEXT PRIMARY KEY, uid TEXT NOT NULL, exp INTEGER NOT NULL, next_hash TEXT)',
+  // daily reminders: one row per phone that asked for one (the push address is the browser's own; we never see an email or number)
+  'CREATE TABLE IF NOT EXISTS pushsubs (endpoint TEXT PRIMARY KEY, p256dh TEXT, auth TEXT, uid TEXT, tz TEXT NOT NULL, hh INTEGER NOT NULL, mm INTEGER NOT NULL, last TEXT, created INTEGER)',
+  // server-only values the server makes for itself (the reminder signing key); never sent anywhere
+  'CREATE TABLE IF NOT EXISTS keystore (k TEXT PRIMARY KEY, v TEXT NOT NULL)'
 ];
 const TRANSFER_MS = 24 * 3600e3, CODE_RE = /^[0-9a-f]{24}$/, NEXT_RE = /^[0-9a-f]{32}$/;
 // How much one connection or one player can send. A real player sends about a dozen scores a day,
@@ -27,8 +32,15 @@ const LIMITS = {
 };
 const SLOW = 'Too many tries from this connection. Wait a few minutes and try again.';
 // The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
-const TRIES0 = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' }, EASY_FROM = '2026-12-17';
-const triesOf = (d, date) => d === 'p' && date >= EASY_FROM ? 4 : TRIES0[d];   // Pro has 4 tries from EASY_FROM (same as app.js triesFor)
+const TRIES0 = { b: 4, i: 4, p: 3, w: 3 }, PREV = { i: 'b', p: 'i' }, EASY_FROM = '2026-12-17';
+const triesOf = (d, date) => d === 'p' && date >= EASY_FROM ? 4 : TRIES0[d];
+// The weekly challenge: one map from Monday to Sunday, scored under the Monday's date as level 'w'. Kept out of the daily totals.
+const LEVELS = ['b', 'i', 'p', 'w'];
+function weekOk(date) {   // a Monday whose week is open somewhere in the world right now (or ended less than a day ago)
+  if (!/^\d{4}-\d\d-\d\d$/.test(date) || R.weekKey(date) !== date) return false;
+  const t = Date.parse(date + 'T00:00:00Z'), now = Date.now();
+  return now >= t - 14 * 36e5 && now <= t + 8 * 864e5;
+}   // Pro has 4 tries from EASY_FROM (same as app.js triesFor)
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'no-referrer' }
@@ -195,13 +207,14 @@ async function createPlayer(db, name, own) {
 
 const mapCache = {};
 async function loadMap(env, request, date, diff) {
-  const month = date.slice(0, 7);
+  const month = diff === 'w' ? 'weekly' : date.slice(0, 7);
   if (!mapCache[month]) {
     const res = await env.ASSETS.fetch(new URL('/maps/' + month + '.json', request.url));
     if (!res.ok) return null;
     mapCache[month] = await res.json();
   }
   const day = mapCache[month][date];
+  if (diff === 'w') return day ? R.unpackMap(day) : null;
   return day && day[diff] ? R.unpackMap(day[diff]) : null;
 }
 function dateOk(date) {
@@ -213,8 +226,8 @@ function dateOk(date) {
 
 async function postScore(env, request, body) {
   const db = env.DB, diff = body.diff, date = String(body.date || '');
-  if (!['b', 'i', 'p'].includes(diff)) return bad('Unknown level.');
-  if (!dateOk(date)) return bad('That map is not open for scores.');
+  if (!LEVELS.includes(diff)) return bad('Unknown level.');
+  if (diff === 'w' ? !weekOk(date) : !dateOk(date)) return bad('That map is not open for scores.');
   const map = await loadMap(env, request, date, diff);
   if (!map) return bad('Map not found.', 404);
   // Water always starts at the map's spring; the score is how many flowers it reaches.
@@ -278,7 +291,7 @@ async function postScore(env, request, body) {
 async function getBoard(env, url) {
   const db = env.DB, diff = url.searchParams.get('diff'), date = url.searchParams.get('date') || '';
   if (diff === 't' && date === 'all') return getAllTime(db, url.searchParams.get('uid'));
-  if (!['b', 'i', 'p', 't'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
+  if (!['b', 'i', 'p', 't', 'w'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
   if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
   const { rows, total } = await remember('day:' + date + ':' + diff, 15e3, async () => ({
     rows: (await db.prepare(
@@ -301,7 +314,7 @@ async function getBoard(env, url) {
     }
   }
   // Other players' stones are the answer, so they are only sent once you have finished this map (or the day is long past).
-  let reveal = Date.parse(date + 'T00:00:00Z') < Date.now() - 2 * 864e5;
+  let reveal = Date.parse(date + 'T00:00:00Z') < Date.now() - (diff === 'w' ? 9 : 2) * 864e5;   // a weekly map stays secret until its week is over
   if (!reveal && me) {
     const map = await loadMap(env, { url: url.href }, date, diff);
     reveal = me.tries >= triesOf(diff, date) || !!(map && me.count >= map.par);   // finished = every fire out, or out of tries (a lost map shows its answer too)
@@ -318,7 +331,7 @@ async function getBoard(env, url) {
 
 /* All time: every fire each player has put out, over every day; ties go to fewer tries */
 async function getAllTime(db, uid) {
-  const q = 'SELECT s.uid, SUM(s.count) AS c, COUNT(DISTINCT s.date) AS days, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.uid = s.uid) AS n FROM gscores s GROUP BY s.uid';
+  const q = "SELECT s.uid, SUM(s.count) AS c, COUNT(DISTINCT s.date) AS days, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.uid = s.uid AND t.diff != 'w') AS n FROM gscores s WHERE s.diff != 'w' GROUP BY s.uid";
   const all = await remember('all', 60e3, async () => ((await db.prepare(q).all()).results || []).sort((a, b) => b.c - a.c || a.n - b.n));   // reads every score: once a minute at most
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   const top = all.slice(0, 50), ids = top.map(r => r.uid);
@@ -337,13 +350,13 @@ async function getAllTime(db, uid) {
 async function getTotal(db, date, uid) {
   const rows = await remember('tot:' + date, 15e3, async () => (await db.prepare(
     'SELECT s.uid, p.name, p.av, p.num, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts, ' +
-    '(SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS tries ' +
-    'FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? GROUP BY s.uid ORDER BY count DESC, tries ASC, ts ASC LIMIT 50'
+    "(SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid AND t.diff != 'w') AS tries " +
+    "FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? AND s.diff != 'w' GROUP BY s.uid ORDER BY count DESC, tries ASC, ts ASC LIMIT 50"
   ).bind(date).all()).results || []);
   // everyone's total, so your rank uses the same order as the board: flowers, then fewest tries
   const all = await remember('totall:' + date, 15e3, async () => (await db.prepare(
-    'SELECT s.uid, SUM(s.count) AS c, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS n ' +
-    'FROM gscores s WHERE s.date = ? GROUP BY s.uid').bind(date).all()).results || []);
+    "SELECT s.uid, SUM(s.count) AS c, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid AND t.diff != 'w') AS n " +
+    "FROM gscores s WHERE s.date = ? AND s.diff != 'w' GROUP BY s.uid").bind(date).all()).results || []);
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   let me = null;
   const mine = uid && all.find(x => x.uid === uid);
@@ -427,9 +440,103 @@ async function postForget(env, request, body) {
   const db = env.DB, player = await auth(db, body.uid, body.token);
   if (!player) return json({ ok: true, gone: true });   // nothing on the server for this phone
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
+  await db.prepare('DELETE FROM pushsubs WHERE uid = ?').bind(player.uid).run();
   for (const t of ['gscores', 'gtries', 'transfers', 'players']) await db.prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(player.uid).run();
   memo.clear();   // a deleted player leaves every list straight away
   return json({ ok: true, gone: true });
+}
+
+/* Friends: the same lists, only for the players you added (by player number) and you. Up to 50 friends. */
+async function getFriends(env, url) {
+  const db = env.DB, diff = url.searchParams.get('diff'), date = url.searchParams.get('date') || '', uid = url.searchParams.get('uid') || '';
+  const nums = [...new Set(String(url.searchParams.get('nums') || '').split(',').map(Number).filter(n => Number.isInteger(n) && n > 0))].slice(0, 50);
+  if (!['b', 'i', 'p', 't', 'w'].includes(diff) || !(date === 'all' || /^\d{4}-\d\d-\d\d$/.test(date)) || (date === 'all' && diff !== 't')) return bad('Bad request.');
+  const who = '(p.num IN (' + (nums.length ? nums.map(() => '?').join(',') : 'NULL') + ') OR p.uid = ?)', args = [...nums, uid];
+  let rows;
+  if (diff === 't') {
+    const when = date === 'all' ? '' : 's.date = ? AND ';
+    rows = (await db.prepare(
+      "SELECT s.uid, p.name, p.av, p.num, SUM(s.count) AS count, COUNT(DISTINCT s.date) AS days, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.uid = s.uid AND t.diff != 'w'" + (date === 'all' ? '' : ' AND t.date = s.date') + ") AS tries " +
+      "FROM gscores s JOIN players p ON p.uid = s.uid WHERE " + when + "s.diff != 'w' AND " + who + ' GROUP BY s.uid ORDER BY count DESC, tries ASC LIMIT 60'
+    ).bind(...(date === 'all' ? [] : [date]), ...args).all()).results || [];
+  } else {
+    rows = (await db.prepare(
+      'SELECT s.uid, p.name, p.av, p.num, s.count, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
+      'LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ? AND ' + who + ' ORDER BY s.count DESC, tries ASC, s.ts ASC LIMIT 60'
+    ).bind(date, diff, ...args).all()).results || [];
+  }
+  // friends who haven't played this one still show, at the bottom, so you can see who's missing
+  const seen = new Set(rows.map(r => r.num)), idle = nums.filter(n => !seen.has(n));
+  const quiet = idle.length ? ((await db.prepare('SELECT num, name, av, uid FROM players WHERE num IN (' + idle.map(() => '?').join(',') + ')').bind(...idle).all()).results || []) : [];
+  const top = rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid, r.num), av: avOk(r.av) ? r.av : avFor(r.uid), pid: r.num || null, me: r.uid === uid, count: r.count, tries: r.tries, days: r.days }))
+    .concat(quiet.map(r => ({ rank: null, idle: true, name: r.name || null, alias: r.name ? null : aliasFor(r.uid, r.num), av: avOk(r.av) ? r.av : avFor(r.uid), pid: r.num, me: false, count: 0, tries: 0 })));
+  const missing = nums.filter(n => !seen.has(n) && !quiet.some(q => q.num === n));
+  return json({ ok: true, date, diff, total: rows.length, top, missing, num: await numOf(db, uid) });
+}
+
+/* ---------- Daily reminders (Web Push, no message body: the phone's app writes the words) ---------- */
+const PUSH_HOSTS = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]*push\.apple\.com|[a-z0-9.-]*\.notify\.windows\.com)\//;
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64uText = t => b64u(new TextEncoder().encode(t));
+async function vapidKeys(db) {   // made once by the server itself and kept in the database; the private half never leaves it
+  const row = await db.prepare("SELECT v FROM keystore WHERE k = 'vapid'").first();
+  if (row) return JSON.parse(row.v);
+  const pair = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+  const keys = { priv: await crypto.subtle.exportKey('jwk', pair.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', pair.publicKey)) };
+  await db.prepare("INSERT OR IGNORE INTO keystore (k, v) VALUES ('vapid', ?)").bind(JSON.stringify(keys)).run();
+  return JSON.parse((await db.prepare("SELECT v FROM keystore WHERE k = 'vapid'").first()).v);   // if two made one at once, everyone uses the one saved first
+}
+function tzOk(tz) { try { if (typeof tz !== 'string' || tz.length > 64) return false; new Intl.DateTimeFormat('en-US', { timeZone: tz }); return true; } catch (e) { return false; } }
+async function postPush(env, request, body) {
+  const db = env.DB, sub = body.sub || {}, endpoint = String(sub.endpoint || ''), keys = sub.keys || {};
+  if (body.off) { if (endpoint) await db.prepare('DELETE FROM pushsubs WHERE endpoint = ?').bind(endpoint).run(); return json({ ok: true, off: true }); }
+  if (!PUSH_HOSTS.test(endpoint) || endpoint.length > 600) return bad('That reminder address isn’t supported.');   // only real push services: the server never calls any other address
+  const p256dh = String(keys.p256dh || ''), authKey = String(keys.auth || '');
+  if (!/^[A-Za-z0-9_-]{20,200}$/.test(p256dh) || !/^[A-Za-z0-9_-]{8,64}$/.test(authKey)) return bad('Bad reminder keys.');
+  const hh = Number(body.hh), mm = Number(body.mm), tz = String(body.tz || '');
+  if (!Number.isInteger(hh) || hh < 0 || hh > 23 || ![0, 15, 30, 45].includes(mm) || !tzOk(tz)) return bad('Bad reminder time.');
+  let uid = null;
+  const player = await auth(db, body.uid, body.token);
+  if (player && player !== 'wrong') uid = player.uid;   // linked, so a day you already played sends nothing
+  const n = (await db.prepare('SELECT COUNT(*) AS n FROM pushsubs').first()).n;
+  if (n > 200000) return bad('Reminders are full right now. Try again later.', 503);
+  await db.prepare('INSERT INTO pushsubs (endpoint, p256dh, auth, uid, tz, hh, mm, last, created) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?) ' +
+    'ON CONFLICT (endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, uid = excluded.uid, tz = excluded.tz, hh = excluded.hh, mm = excluded.mm')
+    .bind(endpoint, p256dh, authKey, uid, tz, hh, mm, Date.now()).run();
+  return json({ ok: true });
+}
+async function vapidHeader(keys, endpoint) {
+  const aud = new URL(endpoint).origin, now = Math.floor(Date.now() / 1000);
+  const head = b64uText(JSON.stringify({ typ: 'JWT', alg: 'ES256' })), body = b64uText(JSON.stringify({ aud, exp: now + 12 * 3600, sub: 'https://runnel.ryqeun.workers.dev/' }));
+  const key = await crypto.subtle.importKey('jwk', keys.priv, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, new TextEncoder().encode(head + '.' + body));
+  return 'vapid t=' + head + '.' + body + '.' + b64u(sig) + ', k=' + keys.pub;
+}
+// Runs every 15 minutes (the Worker's cron). Each phone gets one nudge a day, at its own local time, and none if it already played.
+export async function sendReminders(env, fetcher = fetch) {
+  const db = env.DB; if (!db) return { sent: 0 };
+  await init(db);
+  const subs = (await db.prepare('SELECT endpoint, uid, tz, hh, mm, last FROM pushsubs').all()).results || [];
+  if (!subs.length) return { sent: 0 };
+  const keys = await vapidKeys(db), now = new Date(), fmt = {};
+  let sent = 0;
+  for (const s of subs) {
+    let parts;
+    try {
+      fmt[s.tz] = fmt[s.tz] || new Intl.DateTimeFormat('en-CA', { timeZone: s.tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      parts = Object.fromEntries(fmt[s.tz].formatToParts(now).map(p => [p.type, p.value]));
+    } catch (e) { continue; }
+    const today = parts.year + '-' + parts.month + '-' + parts.day, mins = +parts.hour * 60 + +parts.minute, at = s.hh * 60 + s.mm;
+    if (s.last === today || mins < at || mins >= at + 60) continue;   // its time (or within the hour after, in case a run was missed), once a day
+    await db.prepare('UPDATE pushsubs SET last = ? WHERE endpoint = ?').bind(today, s.endpoint).run();
+    if (s.uid && await db.prepare("SELECT 1 AS x FROM gscores WHERE uid = ? AND date = ? AND diff != 'w'").bind(s.uid, today).first()) continue;   // already played today
+    try {
+      const res = await fetcher(s.endpoint, { method: 'POST', headers: { TTL: '43200', Urgency: 'normal', Authorization: await vapidHeader(keys, s.endpoint), 'Content-Length': '0' } });
+      if (res.status === 404 || res.status === 410) await db.prepare('DELETE FROM pushsubs WHERE endpoint = ?').bind(s.endpoint).run();   // the phone turned it off or uninstalled
+      else if (res.ok) sent++;
+    } catch (e) { }
+  }
+  return { sent };
 }
 
 export async function onRequest(context) {
@@ -440,6 +547,8 @@ export async function onRequest(context) {
     await init(env.DB);
     const route = url.pathname.replace(/^\/api\/?/, '');
     if (request.method === 'GET' && route === 'board') return await getBoard(env, url);
+    if (request.method === 'GET' && route === 'friends') return await getFriends(env, url);
+    if (request.method === 'GET' && route === 'push/key') return json({ ok: true, key: (await vapidKeys(env.DB)).pub });
     if (request.method === 'POST') {
       // Only the game itself may post: a JSON body (a plain web form or another site can't send one without our permission)
       // and, when the browser says where the request came from, it must be this site.
@@ -451,13 +560,14 @@ export async function onRequest(context) {
       let body;
       try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
-      if (!['score', 'name', 'transfer', 'claim', 'rotate', 'check', 'forget'].includes(route)) return bad('Not found.', 404);
+      if (!['score', 'name', 'transfer', 'claim', 'rotate', 'check', 'forget', 'push'].includes(route)) return bad('Not found.', 404);
       if (await limited(env.DB, 'ip', await connKey(env, request))) return bad(SLOW, 429);
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'transfer') return await postTransfer(env, request, body);
       if (route === 'claim') return await postClaim(env, request, body);
       if (route === 'rotate') return await postRotate(env, request, body);
       if (route === 'forget') return await postForget(env, request, body);
+      if (route === 'push') return await postPush(env, request, body);
       if (route === 'check') {   // is this phone's key still the player's? (it stops working after the name moves to another phone)
         const pl = await auth(env.DB, body.uid, body.token);
         return pl && pl !== 'wrong' ? json({ ok: true }) : pl === 'wrong' ? bad('This device\u2019s leaderboard key no longer works.', 401) : json({ ok: true, fresh: true });
