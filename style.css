@@ -1590,7 +1590,7 @@ body.rush #par, #par .rtop { font-size: 22px; }
 
 /* Rocks: a faceted boulder pair on stony ground, nothing like your smooth stones */
 .cell.rock { background: radial-gradient(circle at 50% 60%, #8B8178, #6A6058) !important; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .28) !important; }
-.cell.rock .rk { inset: 6% !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cellipse cx='50' cy='87' rx='42' ry='8' fill='%231c120c' fill-opacity='.38'/%3E%3Cpath d='M12 80L18 47L37 25L63 20L82 35L89 62L82 82Z' fill='%23697076' stroke='%23272A2D' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M18 47L37 25L63 20L52 45Z' fill='%23A7AEB4'/%3E%3Cpath d='M52 45L63 20L82 35L74 54Z' fill='%23868D93'/%3E%3Cpath d='M18 47L52 45L46 81L12 80Z' fill='%23555B60'/%3E%3Cpath d='M52 45L74 54L82 82L46 81Z' fill='%23767D83'/%3E%3Cpath d='M74 54L89 62L82 82Z' fill='%23484D52'/%3E%3Cpath d='M58 88L62 70L76 63L93 72L92 88Z' fill='%237A8187' stroke='%23272A2D' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M62 70L76 63L80 74L66 78Z' fill='%23A4AAB0'/%3E%3Cpath d='M37 33L44 41M60 58l6 9' stroke='%23272A2D' stroke-width='2' stroke-linecap='round' opacity='.6'/%3E%3C/svg%3E") center / contain no-repeat !important; }
+.cell.rock .rk { inset: 6% !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg transform='translate(-5 -6)'%3E%3Cellipse cx='50' cy='87' rx='42' ry='8' fill='%231c120c' fill-opacity='.38'/%3E%3Cpath d='M12 80L18 47L37 25L63 20L82 35L89 62L82 82Z' fill='%23697076' stroke='%23272A2D' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M18 47L37 25L63 20L52 45Z' fill='%23A7AEB4'/%3E%3Cpath d='M52 45L63 20L82 35L74 54Z' fill='%23868D93'/%3E%3Cpath d='M18 47L52 45L46 81L12 80Z' fill='%23555B60'/%3E%3Cpath d='M52 45L74 54L82 82L46 81Z' fill='%23767D83'/%3E%3Cpath d='M74 54L89 62L82 82Z' fill='%23484D52'/%3E%3Cpath d='M58 88L62 70L76 63L93 72L92 88Z' fill='%237A8187' stroke='%23272A2D' stroke-width='3.5' stroke-linejoin='round'/%3E%3Cpath d='M62 70L76 63L80 74L66 78Z' fill='%23A4AAB0'/%3E%3Cpath d='M37 33L44 41M60 58l6 9' stroke='%23272A2D' stroke-width='2' stroke-linecap='round' opacity='.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat !important; }
 
 /* Holes: an earthy rim, real depth, and a swirl when water pours in */
 .cell.sink .sk { inset: 12% !important; border: 0 !important; overflow: hidden;
@@ -2029,3 +2029,165 @@ dialog.snapback { transition: transform .35s cubic-bezier(.2, 1.25, .35, 1) !imp
 :root[data-theme="dark"] .cal .w-before { background: rgba(255, 236, 220, .06) !important; }
 .cal .w-good, .cal .w-gold { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2), 0 2px 6px -2px rgba(0, 0, 0, .35) !important; }
 #dlgBoard .fmts .dbtn { min-height: 42px !important; } .pidcopy { min-height: 40px; } .rp-ctl button, .replay button { min-width: 42px; min-height: 42px; }
+
+/* ---------- Build 70 (owner's Dec 16 afternoon list) ---------- */
+/* Mode picker: a real picture for each level on a flat rounded tile, the text stacked beside it, no ring until it's yours */
+.diffopt::before { transform: none !important; width: 40px !important; height: 40px !important; margin-top: -20px !important; left: 13px !important; border-radius: 12px !important; }
+.diffopt::after { content: ""; position: absolute; left: 21px; top: 50%; width: 24px; height: 24px; margin-top: -12px; background: #fff; -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; filter: drop-shadow(0 1px 0 rgba(0, 0, 0, .25)); pointer-events: none; }
+.diffopt[data-diff="b"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21v-8.5M12 13C12 9 9 6.5 4.5 6.5c0 4.2 3 6.5 7.5 6.5zM12 11c0-3.8 2.6-6.5 7-6.5 0 3.8-2.6 6.5-7 6.5z' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-diff="i"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2.5 19.5l6.5-11 4.2 7 2.6-4 5.7 8zM6.8 12.3l2.2 1.5 2-1.4' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-diff="p"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4.5 18.5h15M4.6 15.5L3.2 7.3l5 3.9L12 5l3.8 6.2 5-3.9-1.4 8.2z' fill='%23fff' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-mode="rush"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M13.5 2.5L5 13.8h6.2l-1 7.7 8.6-11.6h-6.3z' fill='%23fff' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-mode="practice"] { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 8.2c-2.1 0-3.8 1.7-3.8 3.8s1.7 3.8 3.8 3.8c3.2 0 4.8-7.6 8-7.6 2.1 0 3.8 1.7 3.8 3.8s-1.7 3.8-3.8 3.8c-3.2 0-4.8-7.6-8-7.6z' fill='none' stroke='%23fff' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.diffopt[data-diff="p"]:not(.on):not(.current):not([aria-current="true"]):not([aria-pressed="true"]) { box-shadow: 0 0 0 1px var(--hair), 0 3px 0 rgba(40, 18, 12, .1), 0 8px 18px -10px rgba(40, 18, 12, .35) !important; }
+#dlgDiff .diffopt[data-mode] { display: flex !important; flex-direction: column !important; justify-content: center; align-items: stretch; }
+#dlgDiff .diffopt .tstat { white-space: normal !important; }
+
+/* Replay boards fit their sheet: squares shrink with the board, controls never push the sheet sideways */
+.mini .cell { min-width: 0; min-height: 0; }
+.rp-board { width: 100%; max-width: 300px; }
+.rp-ctl { flex-wrap: wrap; row-gap: 4px; }
+.rp-step { min-width: 0 !important; flex-basis: 100%; text-align: center; }
+dialog, dialog .dlg-body { overflow-x: hidden; }
+
+/* The river's shine runs on the app's own clock (see shine() in app.js) */
+.river .sheen line.sync { animation: none !important; }
+
+/* How to play: the words first, the little board under them; each replay fades in */
+#dlgHelp .demo .mini { transition: opacity .28s ease, transform .28s ease; }
+#dlgHelp .demo .mini.dfade { opacity: 0; transform: scale(.97); }
+@media (max-width: 480px) { #dlgHelp .demo p { order: -1; width: 100%; } #dlgHelp .demo { gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { #dlgHelp .demo .mini { transition: none; } }
+.t-day svg { width: 24px; height: 24px; fill: none; stroke: #4A2A05; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.t-day svg .fill { fill: #2F86E0; stroke: none; }
+
+/* Spry: cream text on maroon in dark mode, maroon text on cream in light mode */
+.spry { color: #731D27; background: #FFF6EA; padding: 0 6px 1px; border-radius: 6px; box-shadow: inset 0 0 0 1px rgba(115, 29, 39, .22), 0 1px 0 rgba(115, 29, 39, .12); }
+:root[data-theme="dark"] .spry { color: #FFE9DC; background: #731D27; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 0 rgba(0, 0, 0, .4); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .spry { color: #FFE9DC; background: #731D27; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 0 rgba(0, 0, 0, .4); } }
+
+/* Leaving the start screen: it lifts away while the game rises in under it */
+#splash.splash.out { animation: spExit .34s cubic-bezier(.4, 0, .2, 1) forwards !important; }
+@keyframes spExit { to { opacity: 0; transform: scale(1.05); } }
+.app.arrive > header, .app.arrive > .ctl-top, .app.arrive > .side { animation: appIn .5s cubic-bezier(.2, .9, .3, 1) .05s both; }
+.app.arrive > #board { animation: boardIn .6s cubic-bezier(.2, 1, .3, 1) .08s both; }
+.app.arrive > .ctl-bot { animation: appIn .55s cubic-bezier(.2, .9, .3, 1) .2s both; }
+@keyframes appIn { from { opacity: 0; transform: translateY(16px); } }
+@keyframes boardIn { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+@media (prefers-reduced-motion: reduce) { .app.arrive > * { animation: none !important; } #splash.splash.out { animation-duration: .01s !important; } }
+/* The start screen's Play button arrives with the rest (its own dock-in had no fill, so it showed, vanished and came back: the blue flash) */
+.sp-in > .cta.big { animation: spup .55s var(--ease-out) .22s both !important; }
+@media (prefers-reduced-motion: reduce) { .sp-in > .cta.big { animation: none !important; } }
+
+/* ===== Dec 16 evening: one segmented look, side-sliding sheets, picture pages, calm stats, compact Done ===== */
+/* The name reads as a name: Runnel, not RUNNEL */
+.mark, .splash h2 { text-transform: none !important; letter-spacing: .01em !important; }
+
+/* Every segmented control: one groove, one sliding key (same as the leaderboard tabs) */
+.pillseg { position: relative; display: flex !important; gap: 0 !important; padding: 4px !important; border: 0 !important; border-radius: 14px !important; overflow: visible !important;
+  background: rgba(58, 26, 18, .09) !important; box-shadow: inset 0 2px 4px rgba(40, 18, 12, .22), inset 0 -1px 0 rgba(255, 255, 255, .5) !important; }
+.pillseg > button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 6px 4px; margin: 0 !important; border: 0 !important; border-radius: 10px !important;
+  background: transparent !important; box-shadow: none !important; color: var(--muted) !important; font-weight: 700; white-space: nowrap; transition: color .2s; }
+.pillseg > button[aria-pressed="true"] { color: var(--ink) !important; background: transparent !important; box-shadow: none !important; }
+.pillseg > button:focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+.pillseg .seg-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 10px; pointer-events: none;
+  background: linear-gradient(180deg, #FFFDF8, #F6EADB); box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(40, 18, 12, .18), 0 6px 12px -6px rgba(40, 18, 12, .4);
+  transition: transform .38s var(--ease-spring, cubic-bezier(.3, 1.3, .5, 1)), width .38s var(--ease-spring, cubic-bezier(.3, 1.3, .5, 1)); }
+.rivers .pillseg { margin-bottom: 10px; }
+:root[data-theme="dark"] .pillseg { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
+:root[data-theme="dark"] .pillseg .seg-ind { background: linear-gradient(180deg, #4A3129, #36231D); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pillseg { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
+  :root:not([data-theme="light"]) .pillseg .seg-ind { background: linear-gradient(180deg, #4A3129, #36231D); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
+}
+
+/* Back buttons on sheets opened from the menu */
+.sback[hidden] { display: none !important; }
+
+/* Sheets opened from the menu slide in from the side, like the menu's own pages; Back slides them out the same way */
+dialog.push[open]:not(.closing) { animation: dlgPush .42s cubic-bezier(.22, 1, .36, 1) both !important; }
+dialog.pushback[open]:not(.closing) { animation: dlgPushBack .42s cubic-bezier(.22, 1, .36, 1) both !important; }
+dialog.closing.swap { animation: dlgSwap .28s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+dialog.closing.pop { animation: dlgPop .28s cubic-bezier(.4, 0, .6, 1) forwards !important; }
+dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !important; }
+dialog.closing.swap::backdrop, dialog.closing.pop::backdrop { animation: none !important; background-color: transparent !important; backdrop-filter: none !important; }
+@keyframes dlgPush { from { opacity: 0; transform: translateX(48px); } }
+@keyframes dlgPushBack { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes dlgSwap { to { opacity: 0; transform: translateX(-36px); } }
+@keyframes dlgPop { to { opacity: 0; transform: translateX(48px); } }
+@media (max-width: 600px) {
+  @keyframes dlgPush { from { opacity: 1; transform: translateX(100%); } }
+  @keyframes dlgPushBack { from { opacity: .4; transform: translateX(-28%); } }
+  @keyframes dlgSwap { to { opacity: .4; transform: translateX(-28%); } }
+  @keyframes dlgPop { to { opacity: 1; transform: translateX(100%); } }
+}
+@media (prefers-reduced-motion: reduce) { dialog.push[open], dialog.pushback[open], dialog.closing.swap, dialog.closing.pop { animation: none !important; } }
+
+/* Profile pictures: pages of 15, swipe sideways, page number and dots */
+.avhead { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.avpage { font-size: 13px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.avpick { display: flex !important; gap: 0 !important; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; margin: 0 -6px; }
+.avpick::-webkit-scrollbar { display: none; }
+.avpg { flex: 0 0 100%; box-sizing: border-box; display: grid; grid-template-columns: repeat(5, 1fr); grid-auto-rows: min-content; align-content: start; gap: 10px; padding: 8px; scroll-snap-align: start; scroll-snap-stop: always; }
+.avdots { display: flex; justify-content: center; gap: 4px; margin: 8px 0 2px; }
+.avdots button { width: 24px; height: 24px; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; }
+.avdots button::before { content: ""; width: 7px; height: 7px; border-radius: 99px; background: var(--hair, rgba(58, 26, 18, .2)); transition: width .3s var(--ease-spring, ease), background .2s; }
+.avdots button[aria-current="true"]::before { width: 20px; background: var(--ink); }
+
+/* Stats: one calm palette that follows light and dark; only the numbers stand out */
+.stat, .st-blue, .st-green, .st-gold, .st-grey, .st-fire, .st-purple { --t1: var(--ink) !important; background: var(--track) !important; box-shadow: none !important; }
+.st-ic { background: linear-gradient(180deg, #3A2620, #24140F) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .25) !important; }
+:root[data-theme="dark"] .st-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #120806 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #120806 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; } }
+.stat span { white-space: normal !important; line-height: 1.25; }
+.stat b { padding-right: 34px; }
+
+/* Badges: legend sits at the top, share button sits at the end, nothing floats over the shelves */
+#dlgBadges .binfo { position: static !important; box-shadow: none !important; }
+#dlgBadges .binfo:empty { display: none !important; }
+#badgeShelves .rarkey { margin: 2px 0 6px; }
+.badgeshare { display: flex !important; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 18px 0 4px !important; position: static !important; }
+.badgeshare svg, .sharenow svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Done sheet: less text, share first */
+.sharerow { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+.sharerow .cta { margin: 0 !important; display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; }
+.bic { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.donelb { flex-direction: row !important; align-items: center; justify-content: space-between; gap: 8px; width: 100%; margin: 8px 0 !important; padding: 12px 14px; border: 0; border-radius: 14px;
+  background: var(--track); color: var(--ink); font: inherit; font-weight: 600; text-align: left; cursor: pointer; transition: transform .15s; }
+.donelb:active { transform: scale(.98); }
+.donelb .go { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+button.bchip.more { cursor: pointer; font: inherit; font-weight: 700; font-size: 14px; }
+.nextrow { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+.nextrow .cta { margin: 0 !important; min-width: 0; }
+.sharenow { display: flex !important; align-items: center; justify-content: center; gap: 7px; }
+
+/* Switching level: the map arrives as a quick wave from the side you moved to, and the level chip flips */
+.board.modein { animation: none !important; }
+.cell.modepop { animation: modepop .44s cubic-bezier(.2, 1.3, .4, 1) var(--cd, 0ms) backwards !important; }
+@keyframes modepop { from { opacity: 0; transform: translateX(var(--mx, 14px)) scale(.6); } }
+#btnDiff.flipin { animation: flipin .5s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes flipin { 0% { transform: perspective(300px) rotateX(-80deg); opacity: .3; } 100% { transform: none; opacity: 1; } }
+
+/* Replay: changing between your try and the answer cross-fades the water instead of rebuilding the map */
+.rp-board.rpswap { animation: rpswap .32s ease-out; }
+@keyframes rpswap { from { opacity: .45; transform: scale(.985); } }
+
+/* Theme change: the new colours spread out in a circle from the button you pressed */
+html.themevt::view-transition-old(root) { animation: none; }
+html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(.4, 0, .2, 1); }
+@keyframes vtcircle { from { clip-path: circle(0 at var(--vx, 50%) var(--vy, 50%)); } to { clip-path: circle(150vmax at var(--vx, 50%) var(--vy, 50%)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.modepop, #btnDiff.flipin, .rp-board.rpswap, .avdots button::before { animation: none !important; transition: none !important; }
+  html.themevt::view-transition-new(root) { animation: none; }
+}
+
+/* Undo: one button with its daily count; How to play leaves the top bar after three days (it stays in the menu) */
+#btnHelp[hidden] { display: none !important; }
+#stUndo { display: inline-flex; align-items: center; gap: 6px; }
+#stUndo .uic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#stUndo .ucount { min-width: 20px; height: 20px; padding: 0 5px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; background: var(--track); color: var(--ink); }
+.pidrow b.none { letter-spacing: 0; font-weight: 600; color: var(--muted); text-align: right; } .pidcopy[hidden] { display: none !important; }
+
+.tray.bump { display: flex; }   /* the tray keeps its flex row while it bumps */
