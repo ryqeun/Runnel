@@ -1361,7 +1361,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     Array.prototype.forEach.call(Y.heights, function (v, i) { var c = makeCell(v, i, Y.w, Y.heights.feat, Y); c.tabIndex = -1; el.appendChild(c); list.push(c); });
     var r = R.simulate(Y.heights, Y.w, Y.w, Y.pour, Y.stones); r.pour = Y.pour;
     paint(list, Y.w, r, Y.stones, null, true);
-    closeDlg($('dlgMenu')); openDlg('dlgYday');
+    pushDlg('dlgYday');
   }
   var toastTimer = 0;
   /* Outside an open modal sheet, live text is silent to screen readers, so pop-ups live in the sheet on top. */
@@ -1397,7 +1397,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var fresh = !d.open;
     how = how || d._how; d._how = null;
     if (fresh) { d.classList.remove('push', 'pushback'); if (how) d.classList.add(how); }
-    var sb = d.querySelector('.sback'); if (sb && fresh) { sb.hidden = !d.dataset.back; sb.setAttribute('aria-label', d.dataset.back === 'done' ? 'Back to results' : 'Back to menu'); }
+    var sb = d.querySelector('.sback'); if (sb && fresh) { sb.hidden = !d.dataset.back; sb.setAttribute('aria-label', d.dataset.back === 'done' ? 'Back to results' : d.dataset.back === 'menu' ? 'Back to menu' : 'Back'); }
     if (fresh) { d.dataset.openedAt = Date.now(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } backArm(); }
     if (fresh) {                                   // re-rendering an open dialog keeps your place
       d.scrollTop = 0;
@@ -1418,16 +1418,27 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230);
   }
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
+  /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
+  function topDlg(but) {
+    var t = null;
+    document.querySelectorAll('dialog[open]').forEach(function (x) { if (x !== but && !x.classList.contains('closing') && (!t || +x.dataset.openedAt > +t.dataset.openedAt)) t = x; });
+    return t;
+  }
   function pushDlg(id) {
-    var m = $('dlgMenu'), d = $(id), from = m.open && !m.classList.contains('closing');
-    d.dataset.back = from ? 'menu' : ''; d._panel = from ? m.dataset.panel : '';
-    if (from) { m.classList.add('swap'); closeDlg(m); }
-    openDlg(id, from ? 'push' : '');
+    var d = $(id);
+    if (d.open && !d.classList.contains('closing')) { openDlg(id); return; }
+    var m = topDlg(d);
+    d.dataset.back = !m ? '' : m.id === 'dlgMenu' ? 'menu' : m.id === 'dlgDone' ? 'done' : m.id;
+    d._panel = m && m.id === 'dlgMenu' ? m.dataset.panel : m ? m._panel : '';
+    d._fromBack = m ? m.dataset.back || '' : '';
+    if (m) { m.classList.add('swap'); closeDlg(m); }
+    openDlg(id, m ? 'push' : '');
   }
   function sheetBack(d) {
     var to = d.dataset.back;
     d.dataset.back = ''; d.classList.add('pop'); closeDlg(d);
     if (to === 'done') { $('dlgDone')._how = 'pushback'; openDone(); }   // Badges opened from the results go back to the results
+    else if (to !== 'menu' && $(to) && $(to).tagName === 'DIALOG') { var x = $(to); x.dataset.back = d._fromBack || ''; x._panel = d._panel; openDlg(to, 'pushback'); }
     else { menuPanel(d._panel || 'home'); openDlg('dlgMenu', 'pushback'); }
     backArm();
   }
@@ -1582,7 +1593,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
   var SHARE_IC = '<svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H6.5A2.5 2.5 0 0 0 4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14a2.5 2.5 0 0 0-2.5-2.5H16"/></svg>';
   /* The invite: what it is, why it's nice, where to play. Short enough to read in a chat bubble. */
-  function inviteText() { return 'Runnel \uD83D\uDCA7 a tiny water puzzle, new every day.\nDrop a few stones, guide the water, put out every fire. Three levels, free, no sign-up.\n' + SHARE_LINK; }
+  function inviteText() { return 'Runnel \uD83D\uDCA7\nA small water puzzle, new every day. Place a few stones and lead the water to every fire.\nFree, no sign-up.\n\n' + SHARE_LINK; }
   function manualCopy(text) {
     $('ioText').value = text; $('ioText').readOnly = true;
     $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = tapWord() === 'Tap' ? 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.' : 'Your browser blocked automatic copying. The text below is selected: press Ctrl+C (Cmd+C on a Mac) to copy it.';
@@ -1597,7 +1608,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(function () { toast('Copied. Paste it in any chat.'); markShared(); }, function () { manualCopy(text); });
       else manualCopy(text);
     };
-    if (navigator.share) navigator.share({ text: text }).then(function () { toast('Shared!'); markShared(); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
+    if (navigator.share) navigator.share({ text: text }).then(function () { toast('Sent.'); markShared(); }, function (e) { if (!e || e.name !== 'AbortError') copy(); });
     else copy();
   }
   function shareChallenge() {
@@ -1615,8 +1626,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     });
     var ts = trailState(key), perfectDay = ts.state === 'cleared' && ORDER.every(function (d) { return mapInfo(d, key).tries === 1; });
     var stk = lifeStats().streak;
-    var head = 'Runnel #' + R.puzzleNumber(key) + ' \u00B7 ' + tot + '/' + all + ' \uD83D\uDD25' + (perfectDay ? ' \u00B7 perfect day' : '');
-    var text = head + '\n\n' + lines.join('\n') + '\n\n' + (stk > 1 ? stk + '-day streak\n' : '') + SHARE_URL + '/?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
+    var verdict = perfectDay ? 'Every fire out, first try.' : tot >= all ? 'Every fire out.' : tot + ' of ' + all + ' fires out.';
+    var text = 'Runnel #' + R.puzzleNumber(key) + '\n' + verdict + '\n\n' + lines.join('\n') + '\n\n' + (stk > 1 ? '\uD83D\uDD25 ' + stk + ' days in a row\n' : '') + SHARE_URL + '/?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
     shareText(text);
   }
 
@@ -1709,7 +1720,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
-    openDlg('dlgHelp');
+    pushDlg('dlgHelp');
     var boards = DEMOS.map(function (d, n) {
       var el = $('demo' + (n + 1)), list = [];
       el.innerHTML = '';
@@ -1905,7 +1916,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       $('pcImg').alt = 'Runnel #' + P.number + ' postcard';
       document.querySelectorAll('[data-pc]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.pc === 'full') === postcardFull); });
       $('pcWarn').hidden = !postcardFull;
-      openDlg('dlgPostcard');
+      pushDlg('dlgPostcard');
     };
     if (document.fonts && document.fonts.load) document.fonts.load('700 40px Fredoka').then(go, go); else go();
   }
@@ -2016,7 +2027,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     }
     $('atlasGrid').innerHTML = html;
     $('atlasInfo').textContent = played ? played + ' of ' + days + ' days this month were played. Press one to replay it.' : 'No days played this month yet. Each day you play adds one.';
-    closeDlg($('dlgMenu')); openDlg('dlgAtlas');
+    pushDlg('dlgAtlas');
   }
   function openDay(k) {
     var rec = store.get(dk(k), null); if (!rec) return;
@@ -2025,7 +2036,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('dayTitle').textContent = '#' + pz.number + ' · ' + k;
     var rp = mountReplay($('dayReplay'), pz, b);
     $('dayInfo').innerHTML = 'Best <b>' + b.c + '</b>/' + pz.par + ' · ' + R.rank(b.c, pz.par) + ' · ' + rp.dna.name + ' \u00B7 ' + DIFF[diff].name;
-    openDlg('dlgDay');
+    pushDlg('dlgDay');
   }
 
   /* ---------- Export / restore progress (a copyable code) ---------- */
@@ -2315,7 +2326,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!j || !j.ok) { $('nameErr').textContent = (j && j.error) || 'Could not save. Try again.'; return; }
       store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name, num: j.num || a.num, av: j.av >= 0 ? j.av : (pickAv >= 0 ? pickAv : myAv()) });
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }
-      renderName(); closeDlg($('dlgName')); if ($('dlgBoard').open) setTimeout(loadBoard, 260); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Saved. You\u2019re ' + myAlias() + ' on leaderboards.');
+      renderName(); var nb = $('dlgName').dataset.back; if (nb) sheetBack($('dlgName')); else closeDlg($('dlgName')); if (nb === 'dlgBoard' || $('dlgBoard').open) setTimeout(loadBoard, 260); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Saved. You\u2019re ' + myAlias() + ' on leaderboards.');
     }, function () { done(); $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
   }
 
@@ -2547,7 +2558,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     mine.sort(function (x, y) { return rk[RARITY[y] || 'c'] - rk[RARITY[x] || 'c']; });
     var DOT = { c: '\u26AA', u: '\uD83D\uDFE2', r: '\uD83D\uDD35', e: '\uD83D\uDFE3', l: '\uD83D\uDFE1' };   // the rarity colours from the Badges page
     var top = mine.slice(0, 3).map(function (id) { return DOT[RARITY[id] || 'c'] + ' ' + shelfBadge(id).name; }).join('\n');
-    var txt = 'My Runnel badges \uD83C\uDFC5 ' + mine.length + ' of ' + SHELVES.reduce(function (a, sh) { return a + sh[1].length; }, 0) + '\n\n' + (top ? top + '\n\n' : '') + SHARE_LINK;
+    var txt = 'My Runnel badges\n' + mine.length + ' of ' + SHELVES.reduce(function (a, sh) { return a + sh[1].length; }, 0) + ' collected\n\n' + (top ? top + '\n\n' : '') + SHARE_LINK;
     shareText(txt);
   }
   function noteDna(k) { var d = store.get('dna', {}); if (!d[k]) { d[k] = key; store.set('dna', d); } }
@@ -2834,7 +2845,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('welcomeLead').textContent = 'Meet Drip, a little water drop. Put stones in the way so Drip rolls downhill and puts out every fire. New maps every day.';
     miniBoard($('welcomeBoard'), [1], true, false, true);
     learnPanel('learnWelcome');
-    openDlg('dlgLearn');
+    pushDlg('dlgLearn');
   }
   /* The guided intro: pour, place a stone, pour again, then one more tiny map that shows water splitting.
      target: the square to tap (the spring means Pour), -1 = a message with a Next/Continue button. */
@@ -2931,7 +2942,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (suppressClick || !e.target.closest('.tstone') || !canEdit()) return;
     armed = !armed; clearSel(); render();
   });
-  $('helpLearn').addEventListener('click', function () { closeDlg($('dlgHelp')); openLearn(); });
+  $('helpLearn').addEventListener('click', function () { openLearn(); });
 
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest('button');
@@ -2980,7 +2991,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   });
   $('dlgMenu').addEventListener('keydown', function (e) { if (e.key === 'Escape' && $('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); e.stopPropagation(); menuPanel('home'); } });
   $('dlgMenu').addEventListener('cancel', function (e) { if ($('dlgMenu').dataset.panel !== 'home') { e.preventDefault(); menuPanel('home'); } });
-  $('menuHelp').addEventListener('click', function () { closeDlg($('dlgMenu')); if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
+  $('menuHelp').addEventListener('click', function () { if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnShare').addEventListener('click', function () { if (Date.now() - (window.__doneAt || 0) > 600) share(); });   // ignore a tap that only opened the results                 // one tap, like Wordle
   $('btnPicture').addEventListener('click', openPostcard);
   $('btnChallenge').addEventListener('click', shareChallenge);
@@ -2993,8 +3004,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('rushAgain').addEventListener('click', startRush);
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
-    var t = 'Runnel Rush \u26A1 ' + $('rushScore').textContent + ' points\n' + $('rushMaps').textContent + ' maps in 90 seconds, ' + $('rushPerf').textContent + ' with every fire out\n' + SHARE_LINK;
-    if (navigator.share) navigator.share({ text: t }).catch(function () {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied! Paste it to a friend.'); }, function () {});
+    shareText('Runnel Rush \u26A1\n' + $('rushScore').textContent + ' points in 90 seconds\n' + $('rushMaps').textContent + ' maps, ' + $('rushPerf').textContent + ' with every fire out\n\n' + SHARE_LINK);
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
   $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card
@@ -3045,7 +3055,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var v = SOCIAL[a.dataset.soc]; a.classList.toggle('soon', !v);
       a.href = v ? (a.dataset.soc === 'email' ? 'mailto:' + v : v) : '#'; if (v && a.dataset.soc !== 'email') { a.target = '_blank'; a.rel = 'noopener'; }
     });
-    openDlg('dlgAbout');
+    pushDlg('dlgAbout');
   }
   $('btnAbout').addEventListener('click', openAbout);
   $('abContact').addEventListener('click', function () { var pk = $('abPick'); pk.hidden = !pk.hidden; this.classList.toggle('open', !pk.hidden); });
@@ -3065,7 +3075,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('nameDice').addEventListener('click', function () { var i = $('nameInput'); i.value = randomNick(); $('nameErr').textContent = ''; this.classList.remove('roll'); void this.offsetWidth; this.classList.add('roll'); i.classList.remove('flash'); void i.offsetWidth; i.classList.add('flash'); pfPreview(); buzz(10); });
   $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters, or press the dice for a nickname.'; return; } saveName(v); });
   $('nameAnon').addEventListener('click', function () { saveName(''); });
-  $('lwRules').addEventListener('click', function () { closeDlg($('dlgLearn')); openHelp(); });
+  $('lwRules').addEventListener('click', function () { openHelp(); });
   $('howLink').addEventListener('click', openLearn);
   $('greetClose').addEventListener('click', function () { $('greet').hidden = true; });
   var installEvt = null;
@@ -3126,7 +3136,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var rb = store.get('rushBest', 0);
     $('tstat-rush').textContent = '90 seconds, one pour per map' + (rb ? ' \u00B7 best ' + rb : '');
     document.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('current', !!practice && (b.dataset.mode === 'rush') === !!practice.rush); });
-    openDlg('dlgDiff');
+    pushDlg('dlgDiff');
   });
   $('nextBox').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -3140,6 +3150,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.addEventListener('click', function () { store.set('learned', 1); closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
   });
   $('menuCollection').addEventListener('click', function () { openCollection(); });
+  (function () {   // every sheet that can be opened from another one gets the same Back button
+    var tpl = document.querySelector('.sback');
+    document.querySelectorAll('dialog').forEach(function (d) {
+      if (d.id === 'dlgMenu' || d.id === 'dlgDone' || d.querySelector('.sback')) return;
+      var b = tpl.cloneNode(true); b.hidden = true; b.classList.add('abs'); d.insertBefore(b, d.firstChild);
+    });
+  })();
   document.querySelectorAll('.sback').forEach(function (b) { b.addEventListener('click', function () { sheetBack(b.closest('dialog')); }); });
   $('menuBadges').addEventListener('click', openBadges);
   $('badgeShelves').addEventListener('click', function (e) { var m = e.target.closest('.medal'); if (m) badgeDetail(m.dataset.badge); });

@@ -2244,3 +2244,50 @@ header .icon:active { transform: scale(.92); }
 .doc-ic, .cr-ic { background: linear-gradient(180deg, #3A2620, #24140F) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .3), 0 6px 10px -6px rgba(0, 0, 0, .5) !important; }
 :root[data-theme="dark"] .doc-ic, :root[data-theme="dark"] .cr-ic { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #120806 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
 .doc-ic svg, .cr-ic svg { stroke-width: 2.2 !important; }
+
+/* A Back added to sheets that have no header row of their own sits top-left, opposite Close */
+dialog > .sback.abs { position: absolute; top: 14px; left: 14px; z-index: 3; width: 40px; height: 40px; border: 0; background: var(--track); }
+
+/* Mode pill: the menu's ink tile with a small dot in the mode's soft colour, so no mode turns the header loud */
+body #btnDiff, body[data-tier] #btnDiff { display: inline-flex; align-items: center; gap: 8px; border: 0 !important;
+  background: linear-gradient(180deg, #3A2620, #24140F) !important; color: #FFF3E2 !important; text-shadow: none !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 1px 2px rgba(36, 20, 15, .25), 0 8px 18px -8px rgba(36, 20, 15, .55) !important; }
+body #btnDiff::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--mdot, #6FA9E6);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--mdot, #6FA9E6) 28%, transparent); }
+body[data-tier="b"] #btnDiff { --mdot: #9DB8A4; } body[data-tier="i"] #btnDiff { --mdot: #6FA9E6; } body[data-tier="p"] #btnDiff { --mdot: #E3B866; }
+body[data-tier="pr"] #btnDiff { --mdot: #8CC4A2; } body[data-tier="r"] #btnDiff { --mdot: #A99AE8; }
+body #btnDiff:active { transform: scale(.96); }
+:root[data-theme="dark"] body #btnDiff { background: linear-gradient(180deg, #FFF8EE, #EAD9C2) !important; color: #2A1913 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, .4), 0 10px 22px -10px rgba(0, 0, 0, .8) !important; }
+:root[data-theme="dark"] body[data-tier="b"] #btnDiff { --mdot: #6E9A7B; } :root[data-theme="dark"] body[data-tier="i"] #btnDiff { --mdot: #3F86CF; }
+:root[data-theme="dark"] body[data-tier="p"] #btnDiff { --mdot: #C8922E; } :root[data-theme="dark"] body[data-tier="pr"] #btnDiff { --mdot: #4E9A6E; }
+:root[data-theme="dark"] body[data-tier="r"] #btnDiff { --mdot: #7C68D6; }
+
+/* Depth: one soft light from above for every raised surface, in three heights (resting, lifted, floating) */
+:root { --d1: inset 0 1px 0 rgba(255, 255, 255, .7), 0 1px 1px rgba(58, 26, 18, .05), 0 3px 8px -4px rgba(58, 26, 18, .12);
+  --d2: inset 0 1px 0 rgba(255, 255, 255, .6), 0 1px 2px rgba(58, 26, 18, .08), 0 8px 18px -8px rgba(58, 26, 18, .22), 0 18px 34px -22px rgba(58, 26, 18, .25);
+  --d3: inset 0 1px 0 rgba(255, 255, 255, .75), 0 2px 4px rgba(40, 18, 12, .07), 0 14px 30px -12px rgba(40, 18, 12, .28), 0 36px 72px -28px rgba(40, 18, 12, .45);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 140px); }
+:root[data-theme="dark"] { --d1: inset 0 1px 0 rgba(255, 255, 255, .05), 0 1px 1px rgba(0, 0, 0, .3), 0 4px 10px -4px rgba(0, 0, 0, .55);
+  --d2: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 2px rgba(0, 0, 0, .4), 0 10px 22px -8px rgba(0, 0, 0, .65), 0 22px 40px -22px rgba(0, 0, 0, .7);
+  --d3: inset 0 1px 0 rgba(255, 255, 255, .07), 0 2px 4px rgba(0, 0, 0, .35), 0 18px 36px -12px rgba(0, 0, 0, .7), 0 40px 80px -28px rgba(0, 0, 0, .85);
+  --sheen: linear-gradient(180deg, rgba(255, 255, 255, .045), rgba(255, 255, 255, 0) 140px); }
+
+dialog { box-shadow: var(--d3) !important; background-image: var(--sheen) !important; }
+dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit-backdrop-filter: blur(6px) saturate(1.15) !important; }
+@keyframes dlgIn { 0% { opacity: 0; transform: translateY(34px) scale(.955); filter: blur(5px); } 55% { filter: blur(0); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes dlgOut { to { opacity: 0; transform: translateY(18px) scale(.97); filter: blur(3px); } }
+.mrow, .sgroup, .diffopt, .stat, .soc, .lbrow { box-shadow: var(--d1); }
+.mrow:active, .diffopt:active { transform: scale(.985); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 1px 2px rgba(58, 26, 18, .1); transition: transform .12s, box-shadow .12s; }
+
+/* Toasts and pop-ups float on frosted glass and settle in with a soft spring */
+#toast[popover], body.dlgopen #toast[popover], .headsup, .topop {
+  backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 0 0 1px rgba(255, 255, 255, .06), 0 4px 10px -2px rgba(30, 12, 8, .25), 0 18px 40px -14px rgba(30, 12, 8, .55) !important;
+  filter: blur(3px); transition: transform .5s cubic-bezier(.2, 1.25, .35, 1), opacity .28s ease-out, filter .32s ease-out !important; }
+#toast[popover] { background: rgba(42, 24, 20, .82) !important; }
+#toast[popover].on, body.dlgopen #toast[popover].on, .headsup.on, .topop.on { filter: none; }
+@media (prefers-reduced-motion: reduce) {
+  dialog[open] { animation: none !important; }
+  #toast[popover], .headsup, .topop { filter: none !important; transition: opacity .2s !important; }
+}
