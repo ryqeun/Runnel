@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="booting">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -28,28 +28,29 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <style>
-#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 38%,#FFF8EE,#F1DCC0);transition:opacity .45s ease,visibility .45s}
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 38%,#FFF8EE,#F1DCC0);transition:opacity .3s cubic-bezier(.4,0,.2,1),visibility .3s;will-change:opacity}
 #boot.out{opacity:0;visibility:hidden}
+html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!important}
 #boot .bt{display:flex;flex-direction:column;align-items:center;gap:18px}
 #boot .bt-logo{position:relative;width:118px;height:118px;animation:btdrop .55s cubic-bezier(.2,1.35,.35,1) both}
 #boot .bt-logo img{position:relative;z-index:1;width:118px;height:118px;filter:drop-shadow(0 14px 22px rgba(58,26,18,.3))}
-#boot .bt-logo i{position:absolute;left:50%;top:50%;width:118px;height:118px;margin:-59px;border-radius:32px;border:3px solid rgba(47,134,224,.45);animation:btring 1.6s ease-out .5s infinite}
-#boot .bt-logo i+i{animation-delay:1.3s}
+#boot .bt-logo i{position:absolute;left:50%;top:50%;width:118px;height:118px;margin:-59px;border-radius:32px;border:3px solid rgba(47,134,224,.45);opacity:0;animation:btring 1.4s cubic-bezier(.2,.6,.3,1) .4s both}
+#boot .bt-logo i+i{animation-delay:.8s}
 #boot .bt-w{display:flex;gap:3px;font:700 34px/1 Fredoka,system-ui,sans-serif;letter-spacing:4px;color:#731D27}
 #boot .bt-w span{animation:btup .5s cubic-bezier(.2,1.3,.4,1) both}
 #boot .bt-w span:nth-child(1){animation-delay:.12s}#boot .bt-w span:nth-child(2){animation-delay:.17s}#boot .bt-w span:nth-child(3){animation-delay:.22s}#boot .bt-w span:nth-child(4){animation-delay:.27s}#boot .bt-w span:nth-child(5){animation-delay:.32s}#boot .bt-w span:nth-child(6){animation-delay:.37s}
 #boot .bt-bar{width:72px;height:5px;border-radius:3px;background:rgba(115,29,39,.12);overflow:hidden}
-#boot .bt-bar b{display:block;width:40%;height:100%;border-radius:3px;background:#2F86E0;animation:btbar 1s ease-in-out infinite}
+#boot .bt-bar b{display:block;width:100%;height:100%;border-radius:3px;background:#2F86E0;transform-origin:left;animation:btfill 1.2s cubic-bezier(.35,.6,.25,1) .1s both}
 #boot .bl-d{display:none}
 @keyframes btdrop{0%{opacity:.6;transform:translateY(-24px) scale(.88)}100%{transform:none}}
-@keyframes btring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.7);opacity:0}}
+@keyframes btring{0%{transform:scale(.92);opacity:.8}100%{transform:scale(1.6);opacity:0}}
 @keyframes btup{from{opacity:0;transform:translateY(14px)}}
-@keyframes btbar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@keyframes btfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @media (prefers-color-scheme:dark){#boot{background:radial-gradient(120% 80% at 50% 38%,#2B1915,#160C0A)}#boot .bt-w{color:#F6E7CF}#boot .bl-l{display:none}#boot .bl-d{display:block}#boot .bt-bar{background:rgba(246,231,207,.12)}}
 @media (prefers-reduced-motion:reduce){#boot *{animation:none!important}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="69">
+<meta name="runnel-build" content="70">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -140,7 +141,7 @@
   <div class="tips">
     <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can't pass. No stones on them.</span></div>
     <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>Pro only. Water falls in and stops.</span></div>
-    <div class="tip"><span class="tip-ic t-day" aria-hidden="true">3</span><span id="helpDaily"><b>Every day</b>3 levels, 4 tries each.</span></div>
+    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3.5"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/><path d="M12 12.6c-1.4 1.9-2.4 3-2.4 4.2a2.4 2.4 0 0 0 4.8 0c0-1.2-1-2.3-2.4-4.2z" class="fill"/></svg></span><span id="helpDaily"><b>Every day</b>3 levels, 4 tries each.</span></div>
   </div>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
   <button class="cta" data-close id="helpPlay" autofocus>Play today's map</button>

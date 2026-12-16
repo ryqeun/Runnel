@@ -3,10 +3,10 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 69;
+  var BUILD = 70;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
-    setTimeout(function () { document.querySelectorAll('.sp-in > *').forEach(function (e) { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }); b.classList.add('out'); setTimeout(function () { b.remove(); }, 500); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));
+    setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
   }
   window.addEventListener('load', function () { setTimeout(bootDone, 50); });
   setTimeout(bootDone, 4000);
@@ -398,6 +398,17 @@
   var riverRO = window.ResizeObserver ? new ResizeObserver(function (es) {
     es.forEach(function (e) { var v = e.target._river; if (v && v._args) drawRiver(v._args[0], v._args[1], v._args[2], v._args[3], true); });
   }) : null;
+  /* The shine on the water: every stretch is exactly two dash lengths long and all of them run on one shared clock,
+     so the dashes flow on across corners and never jump when a stretch is added or the river is drawn again. */
+  var CALM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  function shine(l, len) {
+    var per = len / 2;
+    l.classList.add('sync');
+    l.style.setProperty('stroke-dasharray', (per * .22).toFixed(2) + 'px ' + (per * .78).toFixed(2) + 'px', 'important');
+    if (!l.animate || (CALM && CALM.matches) || settings.calm) return;
+    var an = l.animate([{ strokeDashoffset: '0px' }, { strokeDashoffset: (-per).toFixed(2) + 'px' }], { duration: 1150, iterations: Infinity, easing: 'linear' });
+    try { an.startTime = 0; } catch (e) {}
+  }
   function drawRiver(list, w, river, shown, redraw) {
     var host = list[0] && list[0].parentNode;
     if (!host) return;
@@ -445,6 +456,7 @@
         var l = document.createElementNS(SVGNS, 'line');
         l.setAttribute('x1', a[0]); l.setAttribute('y1', a[1]); l.setAttribute('x2', b[0]); l.setAttribute('y2', b[1]);
         g[q].appendChild(l);
+        if (q === 2) shine(l, len);
         if (!grow || !l.animate) continue;
         if (q < 2) {
           l.style.strokeDasharray = len + 'px ' + (2 * len) + 'px';
@@ -1283,7 +1295,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var Y = puzzleFor(yk), mine = store.get(hk(), {})[yk];
     $('ydayInfo').textContent = '#' + Y.number + ' \u00B7 ' + Y.par + ' fires' + (mine ? ' \u00B7 you put out ' + mine.b : '');
     var el = $('ydayBoard'), list = [];
-    el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + Y.w + ', 1fr)';
+    el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + Y.w + ', minmax(0, 1fr))';
     el.classList.add('perfect');
     Array.prototype.forEach.call(Y.heights, function (v, i) { var c = makeCell(v, i, Y.w, Y.heights.feat, Y); c.tabIndex = -1; el.appendChild(c); list.push(c); });
     var r = R.simulate(Y.heights, Y.w, Y.w, Y.pour, Y.stones); r.pour = Y.pour;
@@ -1619,7 +1631,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var boards = DEMOS.map(function (d, n) {
       var el = $('demo' + (n + 1)), list = [];
       el.innerHTML = '';
-      el.style.gridTemplateColumns = 'repeat(' + d.w + ', 1fr)';
+      el.style.gridTemplateColumns = 'repeat(' + d.w + ', minmax(0, 1fr))';
       d.h.forEach(function (v, i) { var c = makeCell(v, i, d.w, null, { spring: d.pour, flowers: d.fires || [] }); c.tabIndex = -1; el.appendChild(c); list.push(c); });
       var r = R.simulate(Int8Array.from(d.h), d.w, d.h.length / d.w, d.pour, d.stones);
       r.pour = d.pour;
@@ -1629,12 +1641,14 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     clearInterval(demoTimer);
     demoTimer = setInterval(function () {
       if (!$('dlgHelp').open) { clearInterval(demoTimer); return; }
+      if (s === 0) boards.forEach(function (b) { b.list[0].parentNode.classList.remove('dfade'); });
       boards.forEach(function (b) {
         var shown = new Uint8Array(b.d.h.length);
         for (var k = 0; k < Math.min(s, b.r.steps.length); k++) b.r.steps[k].forEach(function (i) { shown[i] = 1; });
         paint(b.list, b.d.w, b.r, b.d.stones, shown, false);
       });
-      s = s >= longest + 4 ? 0 : s + 1;   // pause on the full river, then replay
+      if (s === longest + 3) boards.forEach(function (b) { b.list[0].parentNode.classList.add('dfade'); });   // hold the full river, fade it out
+      s = s >= longest + 3 ? 0 : s + 1;   // then replay, fading in from Drip
     }, 300);
   }
 
@@ -1654,7 +1668,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     r.pour = pour.p;
     var n = r.steps.length, k = n, timer = 0;
     var dna = R.riverShape(r, w, w);
-    el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',1fr)"></div>' +
+    el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',minmax(0,1fr))"></div>' +
       '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
       '<button data-rp="play" class="rp-play" aria-label="Play">&#9654;</button><button data-rp="fwd" aria-label="Step forward">&rsaquo;</button>' +
       '<span class="rp-step" aria-live="polite"></span></div>' +
@@ -2885,7 +2899,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       ['Free to play', 'Runnel is free. No ads, no purchases, no sign-up.'],
       ['Play fair', 'No bots, scripts or tricks to change scores. Scores are checked on our server and can be removed.'],
       ['Your name', 'Pick a name that is kind and not your full real name. No hate, insults, ads or other people’s names. We can change or remove any name.'],
-      ['Young players', 'Everyone can play. If you’re under 13, use a nickname (the dice makes one) and ask a parent before sharing anything.'],
+      ['Young players', 'Runnel is for all ages. Your name shows on the public leaderboard, so if you’re under 13, don’t use your real name: tap the dice for a fun nickname instead. Ask a parent or guardian before you share your results online.'],
       ['Our game', 'The maps, art and code are Spry’s, apart from the free pieces in Credits. Share your results as much as you like.'],
       ['No promises', 'We work hard to keep Runnel running, but it comes as it is. We can’t be responsible for lost progress or the game being down.'],
       ['Changes', 'If these terms change, the date below changes too. Playing after that means you accept them.']
@@ -3156,9 +3170,16 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key.indexOf('Arrow') === 0) usingKeys = true; }, true);
   document.addEventListener('pointerdown', function () { usingKeys = false; }, true);
   function hideSplash(then) {
-    var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing'); cascade();   // the squares arrive while the start screen fades, once
+    var sp = $('splash'); sp.classList.add('out'); document.body.classList.remove('splashing'); cascade(); arrive();   // the squares arrive while the start screen fades, once
     var mn = document.querySelector('main.app'); if (mn) mn.inert = false;
-    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); if (then) then(); if (!document.querySelector('dialog[open]') && usingKeys) { var f = document.querySelector('#board .cell[tabindex="0"]') || $('pourGo'); try { f.focus({ preventScroll: true }); } catch (e) {} } }, 260);   // keyboard and screen reader users land on the map
+    setTimeout(function () { sp.hidden = true; sp.classList.remove('out'); splashOn = false; startMapClock(); if (then) then(); if (!document.querySelector('dialog[open]') && usingKeys) { var f = document.querySelector('#board .cell[tabindex="0"]') || $('pourGo'); try { f.focus({ preventScroll: true }); } catch (e) {} } }, 340);   // keyboard and screen reader users land on the map
+  }
+  /* The game rises in under the fading start screen: header, board, then the controls */
+  function arrive() {
+    if (settings.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var a = document.querySelector('main.app'); if (!a) return;
+    a.classList.remove('arrive'); void a.offsetWidth; a.classList.add('arrive');
+    setTimeout(function () { a.classList.remove('arrive'); }, 1100);
   }
   /* The map's squares arrive in a quick wave */
   function cascade() {
