@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 74;
+  var BUILD = 75;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -403,8 +403,11 @@
       c.classList.toggle('au', !!(d & 1)); c.classList.toggle('ad', !!(d & 2));
       c.classList.toggle('al', !!(d & 4)); c.classList.toggle('ar', !!(d & 8)); c.classList.toggle('pit', d === 16);
       c.classList.toggle('wet', wet);
+      if (!wet) c.classList.remove('end');   // the ripple ring at the end of the water goes when the water does
       if (c.classList.contains('flower')) {
-        c.classList.toggle('bloom', wet && !(river && river.live));   // a preview never puts fires out
+        var bl = wet && !(river && river.live);   // a preview never puts fires out
+        c.classList.toggle('outagain', bl && !c.classList.contains('bloom') && list === cells && !!firesOut()[i] || (bl && c.classList.contains('outagain')));   // water back over a fire that's already out: it stays out, no flare-up and no second douse
+        c.classList.toggle('bloom', bl);
         logsAside(c, i, w, list, river, shown, wet && !(river && river.live));
         c.classList.toggle('wasout', list === cells && !c.classList.contains('bloom') && !!firesOut()[i]);   // once out today, a fire stays out: it smoulders, it never flares back up
       }
