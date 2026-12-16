@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createRequire } from 'node:module';
-import { onRequest, migrateNames, sendReminders } from '../functions/api/[[path]].js';
+import { onRequest, migrateNames } from '../functions/api/[[path]].js';
 const R = createRequire(import.meta.url)('../core.js');
 
 const sql = new DatabaseSync(':memory:');
@@ -289,34 +289,11 @@ await t('weekly challenge: scored on the week map under its Monday, 3 tries, kep
   assert.strictEqual((await call('POST', '/api/score', { diff: 'w', date: wk, stones: [], uid: a.uid, token: a.token, t: 4 }))[0], 409);
 });
 
-await t('friends board: only the numbers asked for, plus you; unknown numbers are reported', async () => {
-  const [, me] = await call('GET', '/api/board?diff=b&date=' + today + '&uid=' + a.uid);
-  const [s, r] = await call('GET', '/api/friends?diff=b&date=' + today + '&nums=999999,' + (me.num + 1) + '&uid=' + a.uid);
-  assert.strictEqual(s, 200); assert.ok(r.top.some(x => x.me)); assert.ok(r.missing.includes(999999));
-  assert.ok(r.top.every(x => x.me || x.pid === me.num + 1));
-  const [s2] = await call('GET', '/api/friends?diff=t&date=all&nums=1,2&uid=' + a.uid); assert.strictEqual(s2, 200);
-  const [s3] = await call('GET', '/api/friends?diff=b&date=all&nums=1'); assert.strictEqual(s3, 400);
-});
-
-await t('reminders: only real push services, valid times; sent once a day at the chosen local time, skipped after playing', async () => {
-  const [, k] = await call('GET', '/api/push/key'); assert.ok(/^[A-Za-z0-9_-]{80,}$/.test(k.key));
-  const keys = { p256dh: 'B' + 'x'.repeat(86), auth: 'y'.repeat(22) };
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://evil.example/x', keys }, hh: 9, mm: 0, tz: 'Asia/Dhaka' }))[0], 400);   // never calls other addresses
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys }, hh: 25, mm: 0, tz: 'Asia/Dhaka' }))[0], 400);
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys }, hh: 9, mm: 7, tz: 'Asia/Dhaka' }))[0], 400);
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys }, hh: 9, mm: 0, tz: 'Not/AZone' }))[0], 400);
-  // due right now, in UTC: one phone that hasn't played, one linked to a player who played today
-  const now = new Date(), hh = now.getUTCHours(), mm = Math.floor(now.getUTCMinutes() / 15) * 15;
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh', keys }, hh, mm, tz: 'UTC' }))[0], 200);
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://updates.push.services.mozilla.com/wpush/v2/played', keys }, hh, mm, tz: 'UTC', uid: a.uid, token: a.token }))[0], 200);
-  const hits = [];
-  const fake = async (u, o) => { hits.push([u, o]); return new Response('', { status: u.includes('fresh') ? 201 : 410 }); };
-  const r1 = await sendReminders(env, fake);
-  assert.strictEqual(r1.sent, today === new Date().toISOString().slice(0, 10) ? 1 : r1.sent);
-  assert.ok(hits.every(([u]) => !u.includes('played')));   // played today: no nudge
-  assert.ok(/^vapid t=[^.]+\.[^.]+\.[^,]+, k=/.test(hits[0][1].headers.Authorization));
-  const again = await sendReminders(env, fake); assert.strictEqual(again.sent, 0);   // once a day
-  assert.strictEqual((await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/fresh' }, off: true }))[0], 200);
+await t('friends and reminders are gone: their routes answer 404, and an old phone turning its reminder off still gets an ok', async () => {
+  assert.strictEqual((await call('GET', '/api/friends?diff=b&date=' + today + '&nums=1'))[0], 404);
+  assert.strictEqual((await call('GET', '/api/push/key'))[0], 404);
+  const [s, r] = await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/old' }, off: true });
+  assert.strictEqual(s, 200); assert.ok(r.off);
 });
 
 console.log(pass, 'api tests passed');
