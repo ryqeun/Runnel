@@ -1401,8 +1401,8 @@ body.rush #par, #par .rtop { font-size: 22px; }
 .sp-trail .lock i { opacity: 1 !important; color: var(--muted); }
 .sp-trail span.lock { border: 0; } .sp-trail span.lock i { border-style: dashed; }
 /* Dark mode: the terrain dims so the board doesn't glare */
-:root[data-theme="dark"] .board .cell:not(.wet):not(.stone) { filter: brightness(.84) saturate(.9); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .cell:not(.wet):not(.stone) { filter: brightness(.84) saturate(.9); } }
+:root[data-theme="dark"] .board .cell:not(.wet):not(.stone) { filter: brightness(.95) saturate(.97); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .cell:not(.wet):not(.stone) { filter: brightness(.95) saturate(.97); } }
 /* Near miss: the fire flares twice */
 .cell.near .flw .fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flare .55s ease-in-out 2; }
 @keyframes flare { 0%, 100% { transform: none; } 40% { transform: scale(1.22, 1.32); filter: brightness(1.15); } }
@@ -2485,10 +2485,10 @@ body.calm .cell.rock .rk::after, body.calm .cell.sink:not(.wet) .sk::before { op
    with the mode's own mark: sprout, sapling or tree for the levels, a loop for Practice, a stopwatch for Rush */
 body #btnDiff, body[data-tier] #btnDiff { gap: 7px; padding: 0 12px 0 10px !important; text-shadow: none !important;
   background: var(--card) !important; color: #731D27 !important; border: 2px solid #3A1A12 !important;
-  border-radius: 14px 11px 15px 12px !important; box-shadow: 0 3px 0 #3A1A12 !important; transform: rotate(-1.2deg); }
+  border-radius: 14px !important; box-shadow: 0 3px 0 #3A1A12 !important; transform: none; }
 body #btnDiff::before { width: 18px; height: 18px; border-radius: 0; box-shadow: none; background: currentColor;
   -webkit-mask: var(--mic) center / contain no-repeat; mask: var(--mic) center / contain no-repeat; }
-body #btnDiff:active { transform: rotate(-1.2deg) translateY(2px); box-shadow: 0 1px 0 #3A1A12 !important; }
+body #btnDiff:active { transform: translateY(2px); box-shadow: 0 1px 0 #3A1A12 !important; }
 body[data-tier="b"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5v-8M12 12.5C12 8.8 9.4 6.5 5 6.5c0 3.9 2.7 6 7 6zM12 10.5c0-3.5 2.4-6 6.5-6 0 3.5-2.4 6-6.5 6z'/%3E%3C/svg%3E"); }
 body[data-tier="i"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21V5.5M12 16.5c0-2.9-2.2-4.6-6-4.6 0 2.9 2.2 4.6 6 4.6zM12 12.8c0-2.9 2.2-4.6 6-4.6 0 2.9-2.2 4.6-6 4.6zM12 8.4c0-2.3-1.6-3.9-4.2-4.2-.2 2.4 1.4 4 4.2 4.2z'/%3E%3C/svg%3E"); }
 body[data-tier="p"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21.5v-2.7M12 2.6 7.6 8.4h2.5l-4.3 5.3h2.9L4.6 18.8h14.8l-4.1-5.1h2.9l-4.3-5.3h2.5z'/%3E%3C/svg%3E"); }
