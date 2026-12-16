@@ -11,7 +11,7 @@
     "run_worker_first": ["/api/*"]
   },
   // Leaderboards and names. Uses the D1 database already bound as DB on this Worker;
-  // Named by id so preview builds of a branch can upload too (they can't look the binding up). Tables set themselves up.
+  // Named by id, so a build never has to look the binding up. Tables set themselves up.
   "d1_databases": [{ "binding": "DB", "database_name": "runnel", "database_id": "93dbe8b4-a3d1-48fb-8259-72c3f6cd21ab" }],
   // Spam gate in front of the database: each connection gets 300 leaderboard requests a minute (per Cloudflare
   // location), counted in Cloudflare's memory, so a flood can't use up D1's free daily reads and writes.
