@@ -1472,3 +1472,51 @@ body.rush #par, #par .rtop { font-size: 22px; }
   transform: translate(-50%, -10px) scale(.96); transition: transform .32s cubic-bezier(.2, 1.3, .4, 1), opacity .2s ease-out; }
 #toast[popover].on, body.dlgopen #toast[popover].on { transform: translate(-50%, 0) scale(1) !important; }
 .board.wonglow { box-shadow: 0 0 0 2px rgba(244, 185, 66, .55), 0 10px 30px -6px rgba(244, 185, 66, .45) !important; transition: box-shadow .5s ease-out; }
+
+/* Dec 16: the glowing square (tutorial target, hint) stays under the water, so you see the water run through it. */
+.cell.glow, .cell.lmark { z-index: auto !important; outline: 0 !important; }
+.cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 6px var(--gold) !important; animation: glowin 1.3s ease-in-out infinite !important; }
+@keyframes glowin { 50% { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold), inset 0 0 22px 4px rgba(244, 185, 66, .7); } }
+.cell.lmark { box-shadow: inset 0 0 0 3px var(--water) !important; }
+@media (prefers-reduced-motion: reduce) { .cell.glow { animation: none !important; } }
+
+/* Dec 16: the intro's last page is a real summary, not an empty sheet. */
+#learnEnd:not([hidden]) { display: flex; flex-direction: column; flex: 1; gap: 14px; }
+#learnEnd .le-hero { text-align: center; padding-top: 4px; }
+#learnEnd .le-badge { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; margin-bottom: 4px;
+  background: linear-gradient(180deg, #2F7BD0, #1D64B5); box-shadow: 0 6px 14px -4px rgba(29, 100, 181, .55), inset 0 1px 0 rgba(255,255,255,.35);
+  animation: wbbadge .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+#learnEnd .le-badge svg { width: 54px; height: 54px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round;
+  stroke-dasharray: 30; stroke-dashoffset: 30; animation: wbtick .4s cubic-bezier(.6, 0, .3, 1) .3s forwards; }
+#learnEnd .lead { margin: 4px 0 0; font-size: 22px; font-weight: 700; }
+#learnEnd .le-sub { margin: 2px 0 0; opacity: .75; }
+.le-trail { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: lv; }
+.le-trail li { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 16px; background: var(--card, rgba(255,255,255,.05));
+  box-shadow: inset 0 0 0 1.5px var(--tray); animation: leup .4s cubic-bezier(.2, 1.1, .4, 1) both; }
+.le-trail li:nth-child(2) { animation-delay: .08s; } .le-trail li:nth-child(3) { animation-delay: .16s; }
+@keyframes leup { from { opacity: 0; transform: translateY(10px); } }
+.le-txt { display: flex; flex-direction: column; min-width: 0; }
+.le-txt b { font-size: 17px; } .le-txt > span { font-size: 14px; opacity: .78; }
+.le-grid { flex: none; position: relative; width: 46px; height: 46px; border-radius: 9px; box-shadow: inset 0 0 0 2px rgba(0,0,0,.18);
+  background-color: #4C8A3C; background-image: linear-gradient(rgba(0,0,0,.22) 1px, transparent 1px), linear-gradient(90deg, rgba(0,0,0,.22) 1px, transparent 1px); }
+.le-grid.g5 { background-size: 9.2px 9.2px; background-color: #8FAE52; }
+.le-grid.g7 { background-size: 6.57px 6.57px; background-color: #5E9A44; }
+.le-grid.g8 { background-size: 5.75px 5.75px; background-color: #3F7A36; }
+.le-grid::after { content: ""; position: absolute; left: 6px; top: 8px; width: 30px; height: 6px; border-radius: 4px; background: #2F7BD0; box-shadow: 18px 14px 0 -1px #2F7BD0; transform: rotate(18deg); }
+.le-grid.g8 i { position: absolute; right: 6px; bottom: 6px; width: 10px; height: 10px; border-radius: 50%; background: #10161C; box-shadow: inset 0 2px 2px rgba(255,255,255,.2); }
+.le-tips { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; font-size: 15px; }
+.le-tips li { display: flex; align-items: center; gap: 10px; }
+.le-tips i { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-weight: 700; font-size: 14px;
+  background: rgba(244, 185, 66, .18); color: var(--gold); }
+.le-tips i.le-hole::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #10161C; box-shadow: 0 0 0 2px rgba(244,185,66,.5); }
+.le-cta { margin-top: auto; display: grid; gap: 8px; padding-top: 6px; }
+@media (prefers-reduced-motion: reduce) { #learnEnd .le-badge, .le-trail li { animation: none; } #learnEnd .le-badge svg { animation: none; stroke-dashoffset: 0; } }
+#dlgLearn[open] { min-height: 0 !important; }   /* the sheet fits what's on it: no empty bottom half */
+
+/* Tester fixes: keep the water visible behind the win card (lighter wash, card in the upper part), and no empty badge frame. */
+.board .winban { align-content: start !important; justify-content: center !important; padding-top: 14% !important; }
+.board .winban::before { background: radial-gradient(closest-side, rgba(255, 249, 240, .38), rgba(255, 249, 240, .08)) !important; backdrop-filter: none !important; }
+:root[data-theme="dark"] .board .winban::before { background: radial-gradient(closest-side, rgba(20, 13, 11, .42), rgba(20, 13, 11, .08)) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .winban::before { background: radial-gradient(closest-side, rgba(20, 13, 11, .42), rgba(20, 13, 11, .08)) !important; } }
+.winban .wb-tick { animation-delay: .1s !important; }
+.winban .wb-badge { animation-delay: 0s !important; }

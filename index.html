@@ -28,7 +28,7 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="65">
+<meta name="runnel-build" content="66">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -166,10 +166,25 @@
     <button class="linkbtn" id="learnSkip">Skip the intro</button>
   </div>
   <div id="learnEnd" hidden>
-    <p class="lead" id="learnEndLead">You're ready.</p>
-    <button class="cta" id="learnBack" hidden>Back to my map</button>
-    <button class="cta" data-learn="b">Start today's levels</button>
-    <p class="small">Every day: three levels, Beginner, Intermediate and Pro. Finish one (or run out of tries) to open the next. 4 tries each, 3 on Pro. Pro also has <b>holes</b>: water that reaches one falls in and stops there.</p>
+    <div class="le-hero">
+      <i class="le-badge" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M15 24.5l6.5 6.5L33.5 18"/></svg></i>
+      <p class="lead" id="learnEndLead">You're ready.</p>
+      <p class="le-sub">Three new maps every day. Each one opens the next.</p>
+    </div>
+    <ol class="le-trail">
+      <li><span class="le-grid g5" aria-hidden="true"></span><span class="le-txt"><b>Beginner</b><span>5×5 · 2 stones · arrows help · 4 tries</span></span></li>
+      <li><span class="le-grid g7" aria-hidden="true"></span><span class="le-txt"><b>Intermediate</b><span>7×7 · 2 stones · rocks · 4 tries</span></span></li>
+      <li><span class="le-grid g8" aria-hidden="true"><i></i></span><span class="le-txt"><b>Pro</b><span>8×8 · 3 stones · rocks and <b>holes</b> · 3 tries</span></span></li>
+    </ol>
+    <ul class="le-tips">
+      <li><i aria-hidden="true">↺</i>Pouring the same stones twice doesn't use a try.</li>
+      <li><i aria-hidden="true">?</i>Stuck? Each level has one hint.</li>
+      <li><i aria-hidden="true" class="le-hole"></i>On Pro, water that reaches a hole falls in and stops.</li>
+    </ul>
+    <div class="le-cta">
+      <button class="cta" id="learnBack" hidden>Back to my map</button>
+      <button class="cta" data-learn="b">Start today's levels</button>
+    </div>
   </div>
 </dialog>
 

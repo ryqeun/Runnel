@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 65;
+  var BUILD = 66;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -540,10 +540,10 @@
     var miss = P.par - r.count;
     var plain = R.simulate(P.heights, W, W, r.pour, []);
     var dryNear = P.flowers.filter(function (f) { return !r.wet[f]; });
-    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still not in its way. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'Your stone' + (r.stones.length > 1 ? 's weren\u2019t' : ' wasn\u2019t') + ' in its way. Put one where the water runs.');
+    if (r.stones.length && plain.wet.every(function (v, k) { return v === r.wet[k]; })) return (missNote++ ? 'Still missed. Put a stone on a square the water runs through.' + (!practice && DIFF[diff].hints > (day.hints || 0) ? ' Or try Hint.' : '') : 'The water missed your stone' + (r.stones.length > 1 ? 's' : '') + '. Try a square it runs through.');
     if (!r.stones.length) return 'Put a stone on the water\u2019s path to turn it.';
     var before = R.simulate(P.heights, W, W, r.pour, []), gained = R.wateredCount(r, P.flowers) > R.wateredCount(before, P.flowers);
-    if (r.stones.length && R.wateredCount(r, P.flowers) < R.wateredCount(before, P.flowers)) return 'That made it worse: with no stones the water reaches more fires. Try another square.';
+    if (r.stones.length && R.wateredCount(r, P.flowers) < R.wateredCount(before, P.flowers)) return 'Fewer fires than with no stones. Try another square.';
     if (gained && r.stones.length < stoneMax()) return 'Closer! That stone helped. You still have ' + (stoneMax() - r.stones.length === 1 ? 'another stone' : (stoneMax() - r.stones.length) + ' stones') + ' to use.';
     if (gained) return 'Closer! That turned the water. Now find where it goes wrong next.';
     if (dryNear.length) {   // name the missed fire, so the player knows where to look
@@ -565,6 +565,8 @@
     hintEl.setAttribute('aria-live', 'off');   // screen readers hear the result, not every step of the water
     cells.forEach(function (c) { c.classList.remove('end'); });
     if (cells[river.pour]) cells[river.pour].classList.add('end');
+    var stepMs = reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length));   // a long river runs faster, so a pour never drags past ~2.5 s
+    if (stepMs) flowSound(river.steps.length, stepMs); else if (settings.sound) sfx('pour');
     function tick() {
       if (step >= river.steps.length) { finishAnim(); return; }
       var cur = river.steps[step++];
@@ -579,16 +581,15 @@
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); if (won) setTimeout(function () { chime(true); }, 250); }
       if (won && !anim.wonFx) { anim.wonFx = 1; if (!reduce) chime(true); }
-      if (!reduce) drip(step, river.steps.length);
-      anim.timer = setTimeout(tick, reduce || settings.anim === 'off' ? 0 : settings.anim === 'fast' ? 40 : Math.max(55, Math.min(STEP_MS, 2400 / river.steps.length)));   // a long river runs faster, so a pour never drags past ~2.5 s
+      anim.timer = setTimeout(tick, stepMs);
     }
     tick();
   }
-  function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
+  function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); if (anim.timer && anim.river) stopFlow(); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
   function finishAnim() {
     if (!anim) return;
     var cb = anim.done, river = anim.river;
-    if (cb && river.count >= P.par && !practice) celebrateUntil = Date.now() + 1950;   // Next waits until the win moment has played
+    if (cb && river.count >= P.par && !practice) celebrateUntil = Date.now() + 1650;   // Next waits until the win moment has played
     stopAnim(); holdPar = false; $('hint').classList.remove('count'); $('hint').setAttribute('aria-live', 'polite'); render();
     var last = river.steps[river.steps.length - 1] || [];
     last.forEach(function (i) { cells[i].classList.add('end'); splash(cells[i]); });
@@ -934,7 +935,7 @@
     el.innerHTML = '<div class="wb-card"><i class="wb-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="wb-ring" cx="24" cy="24" r="20"/><path class="wb-tick" d="M15 24.5l6.5 6.5L33.5 18"/></svg></i>' +
       '<b>All fires out!</b><span>' + (n === 1 ? 'First try' : 'In ' + n + ' tries') + '</span></div>';
     bd.appendChild(el);
-    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1750);
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1450);
   }
   function replay(n) {
     var x = day.pours[n];
@@ -1025,6 +1026,40 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     try { zzfxCore.apply(null, SFX[name]); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
+  /* The water's sound, laid out on the audio clock for the whole pour at once, so it moves with the water:
+     a soft running-water bed (filtered noise with a slow gurgle) that lasts exactly as long as the water runs,
+     plus one small rising bubble each time the water steps onto new squares. Stops with stopFlow(). */
+  var flowNow = null, noiseBuf = null;
+  function flowSound(n, stepMs, lead) {
+    stopFlow();
+    if (!settings.sound || document.hidden || n < 1) return;
+    try {
+      var X = audioCtx(); if (X.state === 'suspended') X.resume();
+      var t0 = X.currentTime + 0.03 + (lead || 0), dur = Math.max(0.25, n * stepMs / 1000), end = t0 + dur;
+      if (!noiseBuf) { noiseBuf = X.createBuffer(1, X.sampleRate * 2, X.sampleRate); var ch = noiseBuf.getChannelData(0), b = 0; for (var i = 0; i < ch.length; i++) { b = 0.97 * b + 0.03 * (Math.random() * 2 - 1); ch[i] = b * 6; } }   // soft (brown-ish) noise
+      var src = X.createBufferSource(), bp = X.createBiquadFilter(), g = X.createGain(), lfo = X.createOscillator(), lg = X.createGain();
+      src.buffer = noiseBuf; src.loop = true;
+      bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = 0.9;
+      lfo.frequency.value = 5.5; lg.gain.value = 260; lfo.connect(lg); lg.connect(bp.frequency);   // the gurgle
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.11, t0 + 0.08);
+      g.gain.setValueAtTime(0.11, Math.max(t0 + 0.09, end - 0.05)); g.gain.exponentialRampToValueAtTime(0.0001, end + 0.28);   // fades as the water settles
+      src.connect(bp); bp.connect(g); g.connect(X.destination);
+      src.start(t0); lfo.start(t0); src.stop(end + 0.32); lfo.stop(end + 0.32);
+      var nodes = [src, lfo];
+      for (var k = 0; k < n; k++) {                       // a bubble per step, on the same clock as the squares lighting up
+        var o = X.createOscillator(), og = X.createGain(), t = t0 + k * stepMs / 1000, f = 420 + Math.random() * 260 + Math.min(k, 12) * 18;
+        o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.9, t + 0.06);   // bubbles rise in pitch
+        og.gain.setValueAtTime(0.0001, t); og.gain.exponentialRampToValueAtTime(0.045, t + 0.008); og.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+        o.connect(og); og.connect(X.destination); o.start(t); o.stop(t + 0.08); nodes.push(o);
+      }
+      flowNow = { nodes: nodes, g: g, X: X };
+    } catch (e) { flowNow = null; }
+  }
+  function stopFlow() {
+    if (!flowNow) return;
+    var f = flowNow; flowNow = null;
+    try { var t = f.X.currentTime; f.g.gain.cancelScheduledValues(t); f.g.gain.setTargetAtTime(0.0001, t, 0.03); f.nodes.forEach(function (o) { try { o.stop(t + 0.12); } catch (e) {} }); } catch (e) {}
+  }
   function chime(quiet) { if (settings.calm) return; if (settings.sound) [660, 880, 1320].forEach(function (f, k) { tone(f, k * 0.11, 0.35, 0.06, true); }); if (!quiet) buzz(30); }
   function thock() { sfx('stone'); }
 
@@ -1269,7 +1304,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
-    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + triesAll + (triesAll === 1 ? ' try' : ' tries') + ' used';
+    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'first try on every level' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total');
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'Every map on the first try. That\u2019s as good as it gets!' : 'Every fire is out! New maps at midnight.') :
       ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '. ' + tapWord() + ' a level to see its answer below. New maps at midnight.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
@@ -1544,12 +1579,13 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
       var fw = 0; (puz.flowers || []).forEach(function (f) { if (shown[f]) fw++; });
       el.querySelector('.rp-step').textContent = puz.flowers ? fw + ' of ' + puz.flowers.length + ' fires out' : 'Step ' + k + '/' + n;
     }
-    function stop() { clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); }
+    function stop() { if (timer && k < n) stopFlow(); clearInterval(timer); timer = 0; var b = el.querySelector('.rp-play'); b.innerHTML = '&#9654;'; b.setAttribute('aria-label', 'Play'); }
     function play() {
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { k = n; show(); return; }
       if (k >= n) k = 0;
       var b = el.querySelector('.rp-play'); b.innerHTML = '&#10074;&#10074;'; b.setAttribute('aria-label', 'Pause');
-      timer = setInterval(function () { k++; show(); if (settings.sound) drip(k, n); if (k >= n) stop(); }, 170);
+      flowSound(n - k, 170, 0.17);
+      timer = setInterval(function () { k++; show(); if (k >= n) stop(); }, 170);
     }
     el.onclick = function (e) {
       var b = e.target.closest('[data-rp]'); if (!b) return;
@@ -2493,9 +2529,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     var r = R.simulate(learn.hts, M.w, rows, M.spring, learn.stones); r.pour = M.spring;
     var shown = new Uint8Array(M.h.length), k = 0;
     learn.busy = true; learnShow(r, shown);
+    flowSound(r.steps.length, 260, 0.26);   // the first square lights after one interval
     var timer = setInterval(function () {
       r.steps[k++].forEach(function (x) { shown[x] = 1; });
-      paint(learn.list, M.w, r, learn.stones, shown, false, null); drip(k, r.steps.length);
+      paint(learn.list, M.w, r, learn.stones, shown, false, null);
       if (k >= r.steps.length) {
         clearInterval(timer); learn.busy = false;
         learn.step++;

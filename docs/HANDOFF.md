@@ -151,6 +151,12 @@ Still open (from testers): split app.js and dedupe CSS layers; shared radius/typ
 - Days before 2026-12-17 are byte-identical in `maps/`. Phones keep the new maps under `pz:v6:`.
 - **Win card redone:** soft layered card, a check badge that draws itself, the board dims gently behind it, smoother spring in and lift out, no gold ring flashing round the board (softer glow while Next waits). Toast: frosted pill with a small spring. Dark mode and reduced motion covered.
 
+## Dec 16 morning: owner's bug reports + tester round 4 (build 66)
+- Tutorial / hint glow no longer sits above the water layer (`.cell.glow` had z-index 2 over `.river`): the glowing square now shows the water running through it. The intro sheet fits its content (no empty bottom), and its last page is a real summary: check badge, the three levels as cards, three tips.
+- Water sound redone: `flowSound(n, stepMs, lead)` lays the whole pour out on the audio clock at once (a soft running-water bed lasting exactly as long as the water runs, plus one rising bubble per step), measured within ~20 ms of each square lighting. Used by the pour, the tutorial and the replay; `stopFlow()` cuts it when a pour is interrupted.
+- Win card sits in the upper part of the board with a lighter wash so the water path stays visible; shows 1.45 s; badge and check start together. Miss messages are shorter and kinder. Results say "first try on every level" / "N tries in total".
+- Testers (2, Sonnet, capped at 25 calls each, ~93k tokens each): puzzle expert/engineer 80, casual player/designer 80. The expert could not solve Pro 2026-12-17 in 3 tries and had to look up the answer; it called Pro "clearly harder" but slightly guessy.
+
 ## Next up (Dec 16)
 1. ~~Deeper daily puzzles~~ done (above). Have 3–5 real people play Dec 17+ Pro: AI testers can't judge difficulty. If Pro proves too hard, lower `GEN.p.want` or drop `together` for Pro and rebuild from the next unplayed day.
 2. **A share picture of the whole day**, covering all three levels (`drawPostcard`).
