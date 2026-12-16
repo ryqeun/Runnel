@@ -163,6 +163,13 @@ Still open (from testers): split app.js and dedupe CSS layers; shared radius/typ
 - Stones larger (116%) with a squash landing and a dust puff (`.cell.settle::before`). Rocks: a faceted boulder pair (SVG data URI) on stony ground. Holes: earthy rim, deep centre, a water swirl when wet (`.sk::before`).
 - The newest art lives in the last block of `style.css` ("board art pass"); earlier layers are overridden there.
 
+## Dec 16 late morning: profiles, sheets, leaderboard, start screen (build 67)
+- **Profile pictures:** 20 Open Peeps avatars (Pablo Stanley, CC0; generated with DiceBear, SVGO-optimised) in `icons/av/`, licence in `vendor/LICENSE-open-peeps`. Server: `players.av` column added once (meta `av1`), `postName` takes `av` (0-19), board rows return `av` (default `avFor(uid)`, same hash in app.js). The name sheet is now "Your profile": picture grid + name + a dice that rolls a fresh random nickname each press (the old "Use a nickname instead" always gave the same per-phone alias, which looked broken). Save shows a busy state; the sheet closes before the board reloads (no flicker).
+- **Leaderboard:** the old list stays dimmed while the new one loads (no shrinking sheet), skeleton rows on first load, rows rise in, an empty state with your picture, medals for the top 3, a sliding pill on the tabs (`segSlide`). Stale responses are ignored (`loadBoard.n`).
+- **Sheets:** hairline border, soft shadow, grab handle, blurred backdrop, spring slide-up; close buttons draw a true centred X (two bars) instead of the "×" letter. Menu groups lost their heavy outline.
+- **Start screen:** opaque from the first frame (the game no longer shows through while it fades in), terrain-line background, staggered arrival, the three levels joined by a dashed trail.
+- Tray stones are drawn a little lower so they sit level with Undo/Reset (owner saw them "sitting high"; not reproduced exactly).
+
 ## Next up (Dec 16)
 1. ~~Deeper daily puzzles~~ done (above). Have 3–5 real people play Dec 17+ Pro: AI testers can't judge difficulty. If Pro proves too hard, lower `GEN.p.want` or drop `together` for Pro and rebuild from the next unplayed day.
 2. **A share picture of the whole day**, covering all three levels (`drawPostcard`).

@@ -28,7 +28,7 @@
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="66">
+<meta name="runnel-build" content="67">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -73,8 +73,8 @@
     <span id="poursBox"></span>
   </div>
 
-  <div class="greet" id="greet" hidden><span id="greetText"></span><button class="vsx" id="greetClose" aria-label="Hide message">&times;</button></div>
-  <div class="vsbar" id="vsBar" hidden><span id="vsText"></span><button class="vsx" id="vsClose" aria-label="Hide challenge">&times;</button></div>
+  <div class="greet" id="greet" hidden><span id="greetText"></span><button class="vsx" id="greetClose" aria-label="Hide message"></button></div>
+  <div class="vsbar" id="vsBar" hidden><span id="vsText"></span><button class="vsx" id="vsClose" aria-label="Hide challenge"></button></div>
   <div class="rushbar" id="rushBar" hidden><i id="rushFill"></i></div>
   </div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
@@ -109,7 +109,7 @@
 </main>
 
 <dialog id="dlgHelp">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>How to play</h2>
   <p class="lead"><b>Put stones in the water's way so it reaches every fire.</b></p>
   <div class="demo"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><b>1. Water rolls downhill.</b> It starts at Drip and rolls to the lowest dry square next to it, as long as that square is no higher than where the water is. If every square around it is higher, it stops there. Stones can't go on Drip or on a fire. It can cross flat ground, but never goes uphill or back over its path. Numbers are heights: 1 is low, 9 is high. Beginner shows arrows.</p></div>
@@ -123,7 +123,7 @@
 </dialog>
 
 <dialog id="dlgDiff">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Play</h2>
   <h3 class="pickh">Today</h3>
   <div class="diffopts" id="trailList">
@@ -140,7 +140,7 @@
 </dialog>
 
 <dialog id="dlgLearn">
-  <button class="close" data-close aria-label="Skip intro">&times;</button>
+  <button class="close" data-close aria-label="Skip intro"></button>
   <h2>Welcome to Runnel</h2>
   <div id="learnWelcome">
     <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Put stones in the way so Drip rolls downhill and puts out every fire. New maps every day.</p>
@@ -189,7 +189,7 @@
 </dialog>
 
 <dialog id="dlgDone">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2 id="doneRank"></h2>
   <div class="result trailres" id="doneResult">
     <div class="tmaps" id="doneMaps" role="group" aria-label="Today's maps"></div>
@@ -229,7 +229,7 @@
 <dialog id="dlgMenu">
   <button class="mback" id="menuBack" hidden aria-label="Back to menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <h2 id="menuTitle" tabindex="-1">Menu</h2>
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <section class="mpanel" data-panel="home">
     <nav class="mlist" aria-label="Menu">
       <button class="mrow" id="menuStats"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2" y="11" width="4" height="7" rx="1.5" fill="currentColor"/><rect x="8" y="6" width="4" height="12" rx="1.5" fill="currentColor"/><rect x="14" y="2" width="4" height="16" rx="1.5" fill="currentColor"/></svg></span><span class="mrow-t">Stats<small>Streaks and your days</small></span><svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -285,7 +285,7 @@
 </dialog>
 
 <dialog id="dlgCollection">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Collection</h2>
   <div class="lvlbox" id="colLevel"></div>
   <div hidden><div class="dnagrid" id="colDna"></div></div>
@@ -296,16 +296,16 @@
 </dialog>
 
 <dialog id="dlgBadges">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Badges <small class="bcount" id="badgeCount"></small></h2>
   <div id="badgeShelves"></div>
   <div class="binfo" id="badgeInfo" aria-live="polite"></div>
 </dialog>
 
 <dialog id="dlgBoard">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Leaderboard</h2>
-  <div class="mecard"><span class="me-av" aria-hidden="true" id="meInit">?</span><span class="me-t">You appear as<b id="meName">…</b></span><button class="cta mini-cta" id="meNameBtn">Change name</button></div>
+  <div class="mecard"><img class="me-av" id="meAv" alt="" width="44" height="44"><span id="meInit" hidden></span><span class="me-t">You appear as<b id="meName">…</b></span><button class="cta mini-cta" id="meNameBtn">Change name</button></div>
   <div class="fmts lv" role="group" aria-label="Level">
     <button class="dbtn" data-bd="t">Day total</button><button class="dbtn" data-bd="b">Beginner</button><button class="dbtn" data-bd="i">Intermediate</button><button class="dbtn" data-bd="p">Pro</button>
   </div>
@@ -317,17 +317,21 @@
 </dialog>
 
 <dialog id="dlgName">
-  <button class="close" data-close aria-label="Close">&times;</button>
-  <h2>Your name</h2>
-  <p class="small">This is how you appear on leaderboards. No email or password: your account lives on this phone. “Move to another phone” in Settings takes your name and progress with you.</p>
-  <input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. River Fox" aria-label="Your name">
+  <button class="close" data-close aria-label="Close"></button>
+  <h2>Your profile</h2>
+  <p class="fieldlbl">Picture</p>
+  <div class="avpick" id="avPick" role="radiogroup" aria-label="Picture"></div>
+  <label class="fieldlbl" for="nameInput">Name</label>
+  <div class="namerow"><input id="nameInput" maxlength="16" autocomplete="nickname" placeholder="e.g. River Fox" aria-label="Your name">
+    <button class="dice" id="nameDice" type="button" aria-label="Pick a random nickname"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="8.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.6" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.6" fill="currentColor"/></svg></button></div>
   <p class="small warn" id="nameErr"></p>
-  <button class="cta" id="nameSave">Save name</button>
-  <button class="cta alt" id="nameAnon">Use a nickname instead</button>
+  <button class="cta" id="nameSave">Save</button>
+  <button class="linkbtn" id="nameAnon" hidden>Use a nickname instead</button>
+  <p class="small muted">This is how you appear on leaderboards. No email or password: your account lives on this phone.</p>
 </dialog>
 
 <dialog id="dlgRush">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2 id="rushTitle">Time's up!</h2>
   <p class="big"><span id="rushScore">0</span> <small>points</small></p>
   <p id="rushLine"></p>
@@ -341,7 +345,7 @@
 </dialog>
 
 <dialog id="dlgYday">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Yesterday</h2>
   <p id="ydayInfo"></p>
   <div class="mini yday" id="ydayBoard" aria-hidden="true" inert></div>
@@ -349,7 +353,7 @@
 </dialog>
 
 <dialog id="dlgPostcard">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Share</h2>
   <div class="sharequick">
     <button class="cta" id="shText">Copy result</button>
@@ -371,7 +375,7 @@
 </dialog>
 
 <dialog id="dlgAtlas">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2>Your month</h2>
   <div class="atlas-nav"><button class="chip" id="atlasPrev" aria-label="Previous month">&larr;</button><b id="atlasTitle"></b><button class="chip" id="atlasNext" aria-label="Next month">&rarr;</button></div>
   <div class="atlas-head" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
@@ -380,14 +384,14 @@
 </dialog>
 
 <dialog id="dlgDay">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2 id="dayTitle"></h2>
   <div class="replay" id="dayReplay"></div>
   <p id="dayInfo"></p>
 </dialog>
 
 <dialog id="dlgIO">
-  <button class="close" data-close aria-label="Close">&times;</button>
+  <button class="close" data-close aria-label="Close"></button>
   <h2 id="ioTitle"></h2>
   <p class="small" id="ioHelp"></p>
   <textarea id="ioText" rows="5" spellcheck="false" aria-label="Backup code"></textarea>

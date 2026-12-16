@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 66;
+  var BUILD = 67;
   (function () {
     var meta = document.querySelector('meta[name="runnel-build"]'), mixed = (R && R.BUILD !== BUILD) || (meta && +meta.content !== BUILD);
     try { if (mixed && navigator.onLine && sessionStorage.getItem('runnel:reloaded') !== String(BUILD)) { sessionStorage.setItem('runnel:reloaded', String(BUILD)); location.reload(); } } catch (e) {}
@@ -2028,26 +2028,37 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     }, function () {});
   }
   var boardDiff = 't', boardDay = 0;
+  function segSlide() {                                   // the pill behind the pressed tab glides to it
+    document.querySelectorAll('#dlgBoard .fmts').forEach(function (g) {
+      var on = g.querySelector('[aria-pressed="true"]'), ind = g.querySelector('.seg-ind');
+      if (!ind) { ind = document.createElement('i'); ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true'); g.insertBefore(ind, g.firstChild); }
+      if (!on || !on.offsetWidth) return;
+      ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px'; ind.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
+    });
+  }
   function openBoard(d) {
     boardDiff = d || 't'; boardDay = 0;
     closeDlg($('dlgMenu')); closeDlg($('dlgDone'));
-    renderName(); openDlg('dlgBoard'); loadBoard();
+    renderName(); openDlg('dlgBoard'); loadBoard(); requestAnimationFrame(function () { $('dlgBoard').classList.add('segready'); segSlide(); });
   }
   function loadBoard() {
     document.querySelectorAll('[data-bd]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.bd === boardDiff); });
     document.querySelectorAll('[data-bday]').forEach(function (b) { b.setAttribute('aria-pressed', +b.dataset.bday === boardDay); });
     var k = dayStep(todayKey(), boardDay), a = acct();
-    $('boardList').innerHTML = ''; $('boardReplay').innerHTML = ''; $('boardHow').textContent = '';
-    $('boardInfo').textContent = 'Loading\u2026';
+    $('boardList').classList.add('loading'); $('boardReplay').innerHTML = ''; $('boardHow').textContent = '';   // the old list stays (dimmed) until the new one arrives: the sheet never jumps
+    if (!$('boardList').children.length) $('boardList').innerHTML = '<li class="lbskel"></li><li class="lbskel"></li><li class="lbskel"></li>';
+    segSlide(); var ask = loadBoard.n = (loadBoard.n || 0) + 1;
     api('board?diff=' + boardDiff + '&date=' + k + (a ? '&uid=' + a.uid : '')).then(function (j) {
+      if (ask !== loadBoard.n) return;                    // a newer tab was pressed meanwhile
       if (!j || !j.ok) throw 0;
+      $('boardList').classList.remove('loading'); $('boardList').classList.remove('swap'); void $('boardList').offsetWidth; $('boardList').classList.add('swap');
       var mine = boardDiff === 't' ? null : store.get(dk(k, boardDiff), null), finished = boardDiff !== 't' && (boardDay < 0 || (mine && (mine.done || mine.reward || mine.closed)));
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
-        (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'Nobody yet. Be the first!';
+        (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'No players yet';
       $('boardList').innerHTML = j.top.map(function (r, n) {
         var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
-        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
-      }).join('');
+        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
+      }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>Nobody here yet</b><span>Finish this level and you\u2019re first on the board.</span></li>';
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. ' + tapWord() + ' a level above to watch their tries.'; return; }
@@ -2059,7 +2070,7 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
           $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. Press play to watch it.';
         });
       };
-    }).catch(function () { $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard right now. Your scores are saved on this device and are sent once it\u2019s back.'; });
+    }).catch(function () { if (ask !== loadBoard.n) return; $('boardList').classList.remove('loading'); $('boardList').innerHTML = ''; $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard right now. Your scores are saved on this device and are sent once it\u2019s back.'; });
   }
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
@@ -2070,6 +2081,24 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   /* Same nickname the server gives a player with no name (functions/api aliasFor). */
   var ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
   var ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
+  /* Profile pictures: Open Peeps by Pablo Stanley (CC0), in icons/av/. Same default as the server (avFor). */
+  var AV_COUNT = 20, pickAv = -1;
+  function avFor(uid) { var h = 2166136261, u = String(uid || ''); for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0; return (h >>> 4) % AV_COUNT; }
+  function myAv() { var a = acct(); return a && a.av >= 0 && a.av < AV_COUNT ? a.av : avFor(a && a.uid); }
+  function avSrc(n) { return 'icons/av/' + ((n >= 0 && n < AV_COUNT ? n : 0) | 0) + '.svg'; }
+  function randomNick() {                              // a fresh nickname every press, short enough for the 16-letter limit
+    for (var t = 0; t < 40; t++) {
+      var n = ADJ[Math.random() * ADJ.length | 0] + ' ' + ANIMAL[Math.random() * ANIMAL.length | 0];
+      if (n.length <= 13) n += ' ' + (10 + (Math.random() * 90 | 0));
+      if (n.length <= 16 && n !== $('nameInput').value) return n;
+    }
+    return 'River Fox ' + (10 + (Math.random() * 90 | 0));
+  }
+  function renderAvPick() {
+    var box = $('avPick'), h = '';
+    for (var k = 0; k < AV_COUNT; k++) h += '<button type="button" role="radio" class="avopt" data-av="' + k + '" aria-checked="' + (k === pickAv) + '" aria-label="Picture ' + (k + 1) + '"><img src="' + avSrc(k) + '" alt="" width="52" height="52" loading="lazy"></button>';
+    box.innerHTML = h;
+  }
   function myAlias() {
     var a = acct(); if (!a || !a.uid) return 'a nickname';
     var h = 2166136261, u = String(a.uid);
@@ -2077,18 +2106,20 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
     return ADJ[h % ADJ.length] + ' ' + ANIMAL[(h >>> 8) % ANIMAL.length] + ' ' + (10 + (h >>> 16) % 90);
   }
   function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
-    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; $('meInit').textContent = nm ? nm.trim().charAt(0).toUpperCase() : '?'; $('meNameBtn').textContent = a && a.name ? 'Change name' : 'Choose a name'; }
+    if ($('meName')) { $('meName').textContent = nm || 'No name yet'; if ($('meAv').getAttribute('src') !== avSrc(myAv())) $('meAv').src = avSrc(myAv()); $('meNameBtn').textContent = 'Edit profile'; }
     $('nameNote').textContent = a && a.name ? 'You appear as ' + a.name : (a && a.uid ? 'You appear as ' + myAlias() : 'You get a nickname like Swift Otter until you choose one'); $('btnName').textContent = a && a.name ? 'Change' : 'Choose'; }
   function saveName(name, again) {
-    var a = myAcct();
-    $('nameErr').textContent = '';
-    api('name', { uid: a.uid, token: a.token, name: name }).then(function (j) {
-      if (j && j.status === 401 && !again) { myAcct(true); saveName(name, true); return; }
+    var a = myAcct(), btn = $('nameSave');
+    $('nameErr').textContent = ''; btn.disabled = true; btn.classList.add('busy');
+    var done = function () { btn.disabled = false; btn.classList.remove('busy'); };
+    api('name', { uid: a.uid, token: a.token, name: name, av: pickAv >= 0 ? pickAv : myAv() }).then(function (j) {
+      if (j && j.status === 401 && !again) { myAcct(true); done(); saveName(name, true); return; }
+      done();
       if (!j || !j.ok) { $('nameErr').textContent = (j && j.error) || 'Could not save. Try again.'; return; }
-      store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name });
+      store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name, av: j.av >= 0 ? j.av : (pickAv >= 0 ? pickAv : myAv()) });
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }
-      closeDlg($('dlgName')); renderName(); if ($('dlgBoard').open) loadBoard(); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Name removed. You\u2019re ' + myAlias() + ' on leaderboards.');
-    }, function () { $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
+      renderName(); closeDlg($('dlgName')); if ($('dlgBoard').open) setTimeout(loadBoard, 260); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Saved. You\u2019re ' + myAlias() + ' on leaderboards.');
+    }, function () { done(); $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
   }
 
   /* ---------- Difficulty ---------- */
@@ -2666,8 +2697,10 @@ createBufferSource();b.buffer=p;b.connect(X.destination);b.start()};
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = +b.dataset.bday; loadBoard(); }); });
   $('meNameBtn').addEventListener('click', function () { $('btnName').click(); });
-  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; openDlg('dlgName'); });
-  $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters.'; return; } saveName(v); });
+  $('btnName').addEventListener('click', function () { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); openDlg('dlgName'); });
+  $('avPick').addEventListener('click', function (e) { var b = e.target.closest('[data-av]'); if (!b) return; pickAv = +b.dataset.av; this.querySelectorAll('[data-av]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); }); buzz(8); });
+  $('nameDice').addEventListener('click', function () { var i = $('nameInput'); i.value = randomNick(); $('nameErr').textContent = ''; this.classList.remove('roll'); void this.offsetWidth; this.classList.add('roll'); i.classList.remove('flash'); void i.offsetWidth; i.classList.add('flash'); buzz(10); });
+  $('nameSave').addEventListener('click', function () { var v = $('nameInput').value.trim(); if (v.length < 3) { $('nameErr').textContent = 'Use at least 3 characters, or press the dice for a nickname.'; return; } saveName(v); });
   $('nameAnon').addEventListener('click', function () { saveName(''); });
   $('lwRules').addEventListener('click', function () { closeDlg($('dlgLearn')); openHelp(); });
   $('howLink').addEventListener('click', openLearn);
