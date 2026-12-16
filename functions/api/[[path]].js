@@ -98,6 +98,12 @@ async function connKey(env, request) {
 }
 const AV_COUNT = 20;   // profile pictures in icons/av/ (Open Peeps, CC0)
 const avOk = v => Number.isInteger(v) && v >= 0 && v < AV_COUNT;
+function pidOf(uid) {   // short public player ID (same as app.js pidOf); can't be turned back into the private id
+  const A = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; let h1 = 2166136261, h2 = 5381, out = ''; const u = 'pid|' + String(uid || '');
+  for (let i = 0; i < u.length; i++) { h1 = Math.imul(h1 ^ u.charCodeAt(i), 16777619) >>> 0; h2 = (Math.imul(h2, 33) + u.charCodeAt(i)) >>> 0; }
+  for (let k = 0; k < 4; k++) { out += A[h1 & 31]; h1 >>>= 5; } for (let k = 0; k < 4; k++) { out += A[h2 & 31]; h2 >>>= 5; }
+  return out.slice(0, 4) + '-' + out.slice(4);
+}
 function avFor(uid) { let h = 2166136261; for (const c of String(uid)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; return (h >>> 4) % AV_COUNT; }   // a player who never picked one
 const UID_RE = /^[0-9a-f]{16}$/, TOKEN_RE = /^[0-9a-f]{32}$/;
 
@@ -269,7 +275,7 @@ async function getBoard(env, url) {
   }
   return json({
     ok: true, date, diff, total, me,
-    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), av: avOk(r.av) ? r.av : avFor(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: reveal ? r.pour : null, stones: reveal ? JSON.parse(r.stones) : null }))
+    top: rows.map((r, i) => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), av: avOk(r.av) ? r.av : avFor(r.uid), pid: pidOf(r.uid), me: r.uid === uid, count: r.count, tries: r.tries, pour: reveal ? r.pour : null, stones: reveal ? JSON.parse(r.stones) : null }))
   });
 }
 
@@ -290,7 +296,7 @@ async function getTotal(db, date, uid) {
   if (mine) me = { rank: all.filter(x => better(x, mine)).length + 1, count: mine.c, tries: mine.n, below: all.filter(x => better(mine, x)).length };
   return json({
     ok: true, date, diff: 't', total: all.length, me,
-    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), av: avOk(r.av) ? r.av : avFor(r.uid), me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
+    top: rows.map(r => ({ rank: rows.findIndex(x => x.count === r.count && x.tries === r.tries) + 1, name: r.name || null, alias: r.name ? null : aliasFor(r.uid), av: avOk(r.av) ? r.av : avFor(r.uid), pid: pidOf(r.uid), me: r.uid === uid, count: r.count, maps: r.maps, tries: r.tries }))
   });
 }
 
