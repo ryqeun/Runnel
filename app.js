@@ -1390,8 +1390,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var d = $(id);
     if (d.classList.contains('closing')) { clearTimeout(d._ct); d.classList.remove('closing', 'swap', 'pop'); }   // reopened while sliding away: keep it
     var fresh = !d.open;
+    how = how || d._how; d._how = null;
     if (fresh) { d.classList.remove('push', 'pushback'); if (how) d.classList.add(how); }
-    var sb = d.querySelector('.sback'); if (sb && fresh) sb.hidden = d.dataset.back !== 'menu';
+    var sb = d.querySelector('.sback'); if (sb && fresh) { sb.hidden = !d.dataset.back; sb.setAttribute('aria-label', d.dataset.back === 'done' ? 'Back to results' : 'Back to menu'); }
     if (fresh) { d.dataset.openedAt = Date.now(); try { d.showModal(); } catch (e) { d.setAttribute('open', ''); } backArm(); }
     if (fresh) {                                   // re-rendering an open dialog keeps your place
       d.scrollTop = 0;
@@ -1407,20 +1408,23 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function closeDlg(d) {
     if (!d || !d.open || d.classList.contains('closing')) return;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var shut = function () { d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback'); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
+    var shut = function () { d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     if (reduce) { shut(); return; }
     d.classList.add('closing'); clearTimeout(d._ct); d._ct = setTimeout(shut, 230);
   }
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   function pushDlg(id) {
     var m = $('dlgMenu'), d = $(id), from = m.open && !m.classList.contains('closing');
-    d.dataset.back = from ? 'menu' : '';
+    d.dataset.back = from ? 'menu' : ''; d._panel = from ? m.dataset.panel : '';
     if (from) { m.classList.add('swap'); closeDlg(m); }
     openDlg(id, from ? 'push' : '');
   }
   function sheetBack(d) {
+    var to = d.dataset.back;
     d.dataset.back = ''; d.classList.add('pop'); closeDlg(d);
-    menuPanel('home'); openDlg('dlgMenu', 'pushback'); backArm();
+    if (to === 'done') { $('dlgDone')._how = 'pushback'; openDone(); }   // Badges opened from the results go back to the results
+    else { menuPanel(d._panel || 'home'); openDlg('dlgMenu', 'pushback'); }
+    backArm();
   }
   /* The phone's Back button closes the open sheet instead of leaving the game: one history step stands for "a sheet is open". */
   var backSkip = false;
@@ -1432,7 +1436,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     open.sort(function (a, b) { return (+b.dataset.openedAt || 0) - (+a.dataset.openedAt || 0); });
     var top = open[0];
     if (top.id === 'dlgMenu' && top.dataset.panel && top.dataset.panel !== 'home') { menuPanel('home'); backArm(); return; }
-    if (top.dataset.back === 'menu') { sheetBack(top); return; }   // Back from a page opened in the menu returns to the menu
+    if (top.dataset.back) { sheetBack(top); return; }   // Back from a page opened in the menu returns to the menu
     closeDlg(top);
     if (open.length > 1) backArm();
   });
@@ -1472,11 +1476,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('doneRank').textContent = ts.state === 'cleared' ? (ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three done!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
-    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'first try on every level' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total');
+    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'all on the first try' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total');
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 ? 'First try on every map. Perfect!' : 'Every fire is out! New maps at midnight.') :
       ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
     $('doneVerdict').className = 'verdict ' + (ts.state === 'over' ? 'miss' : 'win');
+    $('doneVerdict').hidden = ts.state === 'cleared';   // the title and the countdown already say it
     var fold = document.querySelector('#dlgDone details.more'); if (fold && ts.state === 'over') fold.open = true;   // after a loss the answer is the first thing you want
     showReward();
     var b = bestPour(); if (b) showBestWays(b, b.c >= P.par);
@@ -2039,13 +2044,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     }, function () { show(null, 'This code brings your progress. Your leaderboard name stays here (try again when online to move it too).'); });
     else show(null, 'This code brings your stats, badges and settings to another phone.');
     $('ioGo').textContent = 'Copy code'; $('ioGo').dataset.act = 'copy'; $('ioConfirm').hidden = true;
-    closeDlg($('dlgMenu')); openDlg('dlgIO');
+    pushDlg('dlgIO');   // from the menu it slides in with a Back to where you were
   }
   function doRestorePrompt() {
     $('ioText').value = ''; $('ioText').readOnly = false; $('ioText').oncopy = null;
     $('ioTitle').textContent = 'Restore progress'; $('ioHelp').textContent = 'Paste a backup code. This replaces the progress on this phone.';
     $('ioGo').textContent = 'Restore'; $('ioGo').dataset.act = 'restore'; $('ioConfirm').hidden = false; $('ioAgree').checked = false;
-    closeDlg($('dlgMenu')); openDlg('dlgIO');
+    pushDlg('dlgIO');   // from the menu it slides in with a Back to where you were
   }
   function ioGo() {
     if ($('ioGo').dataset.act === 'close') { closeDlg($('dlgIO')); return; }
@@ -2497,7 +2502,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!m && LADDER_OF[id]) { var bm = badgeProgress.m || (badgeProgress.m = badgeMetrics()); m = [bm[LADDER_OF[id][0]] || 0, LADDER_OF[id][1]]; }
     return m ? [Math.min(m[0], m[1]), m[1]] : null;
   }
-  function openBadges() {
+  function openBadges(from) {
     badgeProgress.m = null; awardLadders(true);
     var have = store.get('badges', {}), total = 0, got = 0;
     var html = SHELVES.map(function (sh) {
@@ -2515,6 +2520,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('badgeShelves').insertAdjacentHTML('beforeend', '<button class="cta alt badgeshare" id="badgeShare">' + SHARE_IC + 'Share my badges</button>');
     $('badgeInfo').innerHTML = '';
     $('badgeShare').onclick = shareBadges;
+    if (from === 'done') { $('dlgBadges').dataset.back = 'done'; openDlg('dlgBadges', 'push'); return; }
     pushDlg('dlgBadges');
   }
   function badgeDetail(id) {                            // a little card floats up, waits, and goes; tap the same badge again to close it
@@ -2645,7 +2651,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var up = z.lv > a.lv, un = unlocksBetween(a.lv, z.lv);
     var shown = rw.badges.filter(shelfBadge);   // only badges that mean something are announced
     var badgesHtml = shown.slice(0, 2).map(function (id) { var bd = badgeName(id); return '<span class="bchip" title="' + esc(bd.d) + '">\u2605 ' + bd.name + '</span>'; }).join('') +
-      (shown.length > 2 ? '<button class="bchip more" id="doneMoreBadges">+' + (shown.length - 2) + '</button>' : '');
+      (shown.length > 2 ? '<button class="bchip more" id="doneMoreBadges" aria-label="See all ' + shown.length + ' new badges">+' + (shown.length - 2) + ' more</button>' : '');
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
     nbEl.hidden = !badgesHtml;
     nbEl.innerHTML = badgesHtml ? '<div class="newbadges">' + badgesHtml + '</div>' : '';
@@ -2988,7 +2994,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('sdAll').addEventListener('click', function () { openBoard(diff); });
   $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card
   $('doneLb').addEventListener('click', function () { openBoard('t'); });
-  $('doneBadges').addEventListener('click', function (e) { if (e.target.closest('#doneMoreBadges')) { closeDlg($('dlgDone')); openBadges(); } });
+  $('doneBadges').addEventListener('click', function (e) { if (e.target.closest('#doneMoreBadges')) { var dn = $('dlgDone'); dn.classList.add('swap'); closeDlg(dn); openBadges('done'); } });
   document.querySelectorAll('[data-bd]').forEach(function (b) { b.addEventListener('click', function () { boardDiff = b.dataset.bd; loadBoard(); }); });
   document.querySelectorAll('[data-bday]').forEach(function (b) { b.addEventListener('click', function () { boardDay = b.dataset.bday === 'all' ? 'all' : +b.dataset.bday; loadBoard(); }); });
   function openProfile() { var a = acct(); $('nameInput').value = (a && a.name) || ''; $('nameErr').textContent = ''; pickAv = myAv(); renderAvPick(); $('pidText').textContent = myNum() ? '#' + myNum() : 'After your first score'; $('pidText').classList.toggle('none', !myNum()); $('pidCopy').hidden = !myNum(); pfPreview(); pushDlg('dlgName'); avGo(Math.floor(Math.max(0, pickAv) / AV_PER), true); }
