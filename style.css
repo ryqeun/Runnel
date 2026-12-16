@@ -2942,3 +2942,8 @@ dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !
 .mrow, .stat, .skin, #dlgDiff .diffopt, .chip, .cta, .cta.alt { transition-duration: .3s !important; transition-timing-function: var(--soft-out) !important; }
 .mlist > .mrow:active, .stat:active, .skin:active:not(:disabled), #dlgDiff .diffopt:active { transform: translateY(1px) scale(.99) !important; }
 @media (prefers-reduced-motion: reduce) { .mpanel.pin { animation: none !important; } }
+/* The header buttons (menu, help) wear the same outfit as the level chip beside them: card colour, ink outline, a firm lip */
+header .icon { background: var(--card) !important; color: #3A1A12 !important; border: 2px solid #3A1A12 !important; border-radius: 14px !important; box-shadow: 0 3px 0 #3A1A12 !important; transition: transform .2s var(--soft-out), box-shadow .2s var(--soft-out) !important; }
+header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 #3A1A12 !important; }
+:root[data-theme="dark"] header .icon { background: #2B1612 !important; color: #FFF4E6 !important; border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #0E0605 !important; }
+:root[data-theme="dark"] header .icon:active { box-shadow: 0 1px 0 #0E0605 !important; }
