@@ -31,8 +31,20 @@ const TRIES0 = { b: 4, i: 4, p: 3 }, PREV = { i: 'b', p: 'i' }, EASY_FROM = '202
 const triesOf = (d, date) => d === 'p' && date >= EASY_FROM ? 4 : TRIES0[d];   // Pro has 4 tries from EASY_FROM (same as app.js triesFor)
 const BLOCK = ['fuck', 'shit', 'bitch', 'cunt', 'nigg', 'fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
-  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'cross-origin-resource-policy': 'same-origin', 'referrer-policy': 'no-referrer' }
 });
+// Leaderboard lists are the same for everyone for a few seconds, so they're kept briefly in memory instead of being read
+// from the database on every request: a flood of board requests can't use up D1's free daily reads. A new score clears its day.
+const memo = new Map();
+async function remember(key, ms, make) {
+  const hit = memo.get(key), now = Date.now();
+  if (hit && hit.exp > now) return hit.v;
+  const v = await make();
+  if (memo.size > 300) memo.clear();
+  memo.set(key, { v, exp: now + ms });
+  return v;
+}
+const forgetDay = date => { for (const k of memo.keys()) if (k.includes(date) || k.startsWith('all')) memo.delete(k); };
 // Players who haven't chosen a name get a friendly stand-in made from their id (same every day, reveals nothing).
 const ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
 const ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
@@ -257,6 +269,7 @@ async function postScore(env, request, body) {
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +
     'WHERE excluded.count > gscores.count'
   ).bind(date, diff, player.uid, count, pour, JSON.stringify(stones), Date.now()).run();
+  forgetDay(date);
   const out = { ok: true, count, par: map.par };
   if (fresh) { out.uid = fresh.uid; out.token = fresh.token; }
   return json(out);
@@ -267,12 +280,14 @@ async function getBoard(env, url) {
   if (diff === 't' && date === 'all') return getAllTime(db, url.searchParams.get('uid'));
   if (!['b', 'i', 'p', 't'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
   if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
-  const rows = (await db.prepare(
-    'SELECT s.uid, p.name, p.av, p.num, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
-    'LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid ' +
-    'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, tries ASC, s.ts ASC LIMIT 50'
-  ).bind(date, diff).all()).results || [];
-  const total = (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ?').bind(date, diff).first()).n;
+  const { rows, total } = await remember('day:' + date + ':' + diff, 15e3, async () => ({
+    rows: (await db.prepare(
+      'SELECT s.uid, p.name, p.av, p.num, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
+      'LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid ' +
+      'WHERE s.date = ? AND s.diff = ? ORDER BY s.count DESC, tries ASC, s.ts ASC LIMIT 50'
+    ).bind(date, diff).all()).results || [],
+    total: (await db.prepare('SELECT COUNT(*) AS n FROM gscores WHERE date = ? AND diff = ?').bind(date, diff).first()).n
+  }));
   let me = null;
   const uid = url.searchParams.get('uid');
   if (uid) {
@@ -304,9 +319,8 @@ async function getBoard(env, url) {
 /* All time: every fire each player has put out, over every day; ties go to fewer tries */
 async function getAllTime(db, uid) {
   const q = 'SELECT s.uid, SUM(s.count) AS c, COUNT(DISTINCT s.date) AS days, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.uid = s.uid) AS n FROM gscores s GROUP BY s.uid';
-  const all = (await db.prepare(q).all()).results || [];
+  const all = await remember('all', 60e3, async () => ((await db.prepare(q).all()).results || []).sort((a, b) => b.c - a.c || a.n - b.n));   // reads every score: once a minute at most
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
-  all.sort((a, b) => b.c - a.c || a.n - b.n);
   const top = all.slice(0, 50), ids = top.map(r => r.uid);
   const people = {};
   for (let i = 0; i < ids.length; i += 50) {
@@ -321,15 +335,15 @@ async function getAllTime(db, uid) {
 
 /* The daily trail: each player's best rivers on all three maps added up */
 async function getTotal(db, date, uid) {
-  const rows = (await db.prepare(
+  const rows = await remember('tot:' + date, 15e3, async () => (await db.prepare(
     'SELECT s.uid, p.name, p.av, p.num, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts, ' +
     '(SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS tries ' +
     'FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? GROUP BY s.uid ORDER BY count DESC, tries ASC, ts ASC LIMIT 50'
-  ).bind(date).all()).results || [];
+  ).bind(date).all()).results || []);
   // everyone's total, so your rank uses the same order as the board: flowers, then fewest tries
-  const all = (await db.prepare(
+  const all = await remember('totall:' + date, 15e3, async () => (await db.prepare(
     'SELECT s.uid, SUM(s.count) AS c, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid) AS n ' +
-    'FROM gscores s WHERE s.date = ? GROUP BY s.uid').bind(date).all()).results || [];
+    'FROM gscores s WHERE s.date = ? GROUP BY s.uid').bind(date).all()).results || []);
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   let me = null;
   const mine = uid && all.find(x => x.uid === uid);
@@ -397,7 +411,7 @@ async function postClaim(env, request, body) {
 async function postRotate(env, request, body) {
   const db = env.DB, player = await auth(db, body.uid, body.token);
   if (!player) return json({ ok: true, fresh: true });   // not on the leaderboard yet: nothing to protect
-  if (player === 'wrong' && body.next && NEXT_RE.test(String(body.next)) && await auth(db, body.uid, body.next) && (await auth(db, body.uid, body.next)) !== 'wrong') return json({ ok: true, uid: body.uid });   // already swapped: the reply was lost
+  if (player === 'wrong' && body.next && NEXT_RE.test(String(body.next))) { const again = await auth(db, body.uid, body.next); if (again && again !== 'wrong') return json({ ok: true, uid: again.uid }); }   // already swapped: the reply was lost
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const next = String(body.next || '');
@@ -414,6 +428,7 @@ async function postForget(env, request, body) {
   if (!player) return json({ ok: true, gone: true });   // nothing on the server for this phone
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
   for (const t of ['gscores', 'gtries', 'transfers', 'players']) await db.prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(player.uid).run();
+  memo.clear();   // a deleted player leaves every list straight away
   return json({ ok: true, gone: true });
 }
 
@@ -426,6 +441,11 @@ export async function onRequest(context) {
     const route = url.pathname.replace(/^\/api\/?/, '');
     if (request.method === 'GET' && route === 'board') return await getBoard(env, url);
     if (request.method === 'POST') {
+      // Only the game itself may post: a JSON body (a plain web form or another site can't send one without our permission)
+      // and, when the browser says where the request came from, it must be this site.
+      if (!/^application\/json\b/i.test(request.headers.get('content-type') || '')) return bad('Bad request.', 415);
+      const origin = request.headers.get('origin');
+      if (origin && origin !== url.origin) return bad('Not allowed.', 403);
       const text = await request.text();
       if (text.length > 2000) return bad('Too large.', 413);
       let body;
@@ -444,6 +464,7 @@ export async function onRequest(context) {
       }
       return await postName(env, request, body);
     }
+    if (request.method !== 'GET' && request.method !== 'POST') return bad('Not allowed.', 405);
     return bad('Not found.', 404);
   } catch (e) {
     return bad('Something went wrong.', 500);

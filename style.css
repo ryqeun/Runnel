@@ -2538,3 +2538,26 @@ html.large .st-sum, html.large .st-def, html.large .sp-note, html.large .cal-tip
 html.large .stat span { white-space: normal; }
 .cal > .w-today { box-shadow: 0 0 0 2.5px var(--accent), inset 0 -2px 0 rgba(0, 0, 0, .12) !important; }
 .weeklegend > span { white-space: nowrap; }
+
+/* ===== Build 75: action buttons always fit (3 buttons: the answer gets its own row) ===== */
+#chips:not(:empty) { flex-wrap: wrap !important; width: min(100% - 8px, 420px) !important; box-sizing: border-box; }
+#chips:not(:empty) .chip { flex: 1 1 130px !important; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 10px; padding-right: 10px; }
+#chips:has(> .chip:nth-child(3)) > .chip:first-child { flex-basis: 100% !important; }
+
+/* Water back over a fire that's already out: no flame flashes back and no second douse, the logs just stay charred */
+.cell.flower.outagain .flw .fx-flame, .cell.flower.outagain .flw .fx-glow, .cell.flower.outagain .flw .fx-spark { opacity: 0 !important; animation: none !important; }
+.cell.flower.outagain .flw .fx-steam circle { animation: none !important; opacity: 0 !important; }
+@media (prefers-reduced-motion: no-preference) { .cell.flower.outagain .flw .fx-smoke { animation: smokedrift 3.2s ease-in-out infinite !important; } }
+.cell.flower.outagain .flw .fx-smoke { opacity: .85; }
+
+/* Every number on the board looks the same: no extra glow on the squares with a fire or Drip (it made those numbers look lit up) */
+.board .cell.flower .n, .board .cell.spring .n, .board .cell.flower.darkh .n, .board .cell.spring.darkh .n { text-shadow: none !important; }
+
+/* Closing a sheet plays the whole way: it fades and drops together, smoothly, the reverse of opening */
+@keyframes dlgOut { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(34px) scale(.96); } }
+@keyframes dlgSwap { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-30px) scale(.98); } }
+@keyframes dlgPop { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(64px); } }
+dialog.closing { animation: dlgOut .34s cubic-bezier(.4, 0, .5, 1) forwards !important; }
+dialog.closing.swap { animation: dlgSwap .32s cubic-bezier(.4, 0, .5, 1) forwards !important; }
+dialog.closing.pop { animation: dlgPop .32s cubic-bezier(.4, 0, .5, 1) forwards !important; }
+dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdOut .34s ease-out forwards !important; }

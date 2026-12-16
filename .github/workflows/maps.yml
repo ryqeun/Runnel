@@ -1,0 +1,32 @@
+# Keeps two years of daily maps ready without anyone doing anything: on the 3rd of each month it builds the
+# next month of maps (tools/extend-maps.js), checks them, runs the core tests and pushes to main (which deploys).
+name: Extend daily maps
+on:
+  schedule:
+    - cron: '41 2 3 * *'
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: maps
+  cancel-in-progress: false
+jobs:
+  extend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the next month if needed
+        run: node tools/extend-maps.js
+      - name: Test and push
+        run: |
+          if git diff --quiet; then echo "Nothing new."; exit 0; fi
+          node tests/core.test.js
+          git config user.name "runnel-maps-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add maps core.js
+          git commit -m "Maps: add $(ls maps | sort | tail -1 | cut -c1-7) (automatic)"
+          git push

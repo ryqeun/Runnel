@@ -12,7 +12,7 @@ http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost:' + PORT);
   if (url.pathname.startsWith('/api/')) {
     let body = ''; for await (const c of req) body += c;
-    const r = await onRequest({ env: { DB, ASSETS }, request: new Request(url, { method: req.method, body: req.method === 'POST' ? body : undefined }) });
+    const r = await onRequest({ env: { DB, ASSETS }, request: new Request(url, { method: req.method, headers: Object.fromEntries(['content-type', 'origin'].filter(h => req.headers[h]).map(h => [h, req.headers[h]])), body: req.method === 'POST' ? body : undefined }) });
     res.writeHead(r.status, { 'content-type': 'application/json' }); res.end(await r.text()); return;
   }
   let f = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
