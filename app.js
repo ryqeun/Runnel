@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 71;
+  var BUILD = 72;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 400); }); }); }, Math.max(0, 1300 - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -53,7 +53,7 @@
     stone: '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="15.5" rx="7" ry="2" fill="rgba(42,22,14,.25)"/><path d="M3.5 9.5C4.5 5 9 3 13 4s4.5 5 3.5 8-5 4.5-8.5 3.5S2.8 12 3.5 9.5z" fill="#958880" stroke="#4A3A33" stroke-width="1.6"/><ellipse cx="8" cy="7" rx="2.6" ry="1.3" fill="#fff" opacity=".4"/></svg>',
     rock: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 16l1.3-7 3.8-4.4 5.2-1 3.8 3 1.4 5.4-1.4 4z" fill="#697076" stroke="#272A2D" stroke-width="1.5" stroke-linejoin="round"/><path d="M3.8 9l3.8-4.4 5.2-1-2.2 5z" fill="#A7AEB4"/></svg>',
     hole: '<svg viewBox="0 0 20 20" aria-hidden="true"><ellipse cx="10" cy="11" rx="8" ry="6.5" fill="#6E4D31"/><ellipse cx="10" cy="11.5" rx="6" ry="4.6" fill="#05090D"/></svg>',
-    tries: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c-2 3.4-5 5.6-5 9a5 5 0 0 0 10 0c0-3.4-3-5.6-5-9z" fill="#2F86E0" stroke="#0B3A70" stroke-width="1.5"/></svg>',
+    tries: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5c-2 3.4-5 5.6-5 9a5 5 0 0 0 10 0c0-3.4-3-5.6-5-9z" fill="#2F80D1" stroke="#0B3A70" stroke-width="1.5"/></svg>',
     arrow: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 6l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
   function levelChips(d) {
@@ -473,7 +473,7 @@
       }
       if (grow && !(river && e[0] === river.pour)) {    // the front of the water (none on the first step: Drip's pool is the start)
         var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .16).toFixed(1));
-        if (!svg._grad) { svg._grad = 'rh' + (++riverIds); var df = document.createElementNS(SVGNS, 'defs'); df.innerHTML = '<radialGradient id="' + svg._grad + '" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#E4F3FF"/><stop offset=".35" stop-color="#7CC0FA"/><stop offset="1" stop-color="#2F86E0"/></radialGradient>'; svg.appendChild(df); }   // after the four layers, so childNodes[0..3] stay the layers
+        if (!svg._grad) { svg._grad = 'rh' + (++riverIds); var df = document.createElementNS(SVGNS, 'defs'); df.innerHTML = '<radialGradient id="' + svg._grad + '" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#E4F3FF"/><stop offset=".35" stop-color="#7CC0FA"/><stop offset="1" stop-color="#2F80D1"/></radialGradient>'; svg.appendChild(df); }   // after the four layers, so childNodes[0..3] stay the layers
         h.style.fill = 'url(#' + svg._grad + ')';
         g[3].appendChild(h);
         if (h.animate) h.animate([{ transform: 'translate(' + a[0] + 'px,' + a[1] + 'px)' }, { transform: 'translate(' + b[0] + 'px,' + b[1] + 'px)' }], { duration: grow, easing: 'linear', fill: 'forwards' });
@@ -972,7 +972,7 @@
   }
   function pour(i) {
     clearSel();
-    if (!day.stones.length && !(practice && practice.rush)) { toast('Place a stone first: every map needs at least one.'); bump($('tray')); return; }   // a pour with no stones would only waste a try
+    // pouring with no stones is allowed: it shows where the water runs on its own (a repeat still can't spend a try)
     if (!practice && day.pours.some(function (x) { return sameStones(x.s, day.stones); })) {
       toast('You already tried that. Move a stone first.'); bump($('tray')); return;
     }
@@ -1213,7 +1213,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
 
   function applySettings() {
     document.body.classList.toggle('nums', settings.nums || settings.contrast);
-    
+    document.body.classList.toggle('calm', !!settings.calm);   // Calm mode stops the idle tile motion too
     document.body.classList.toggle('hc', settings.contrast);
     document.documentElement.classList.toggle('large', !!settings.large);
     document.querySelectorAll('[data-set]').forEach(function (b) {
@@ -1742,7 +1742,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       });
       if (s === longest + 3) boards.forEach(function (b) { b.list[0].parentNode.classList.add('dfade'); });   // hold the full river, fade it out
       s = s >= longest + 3 ? 0 : s + 1;   // then replay, fading in from Drip
-    }, 300);
+    }, 380);
   }
 
   /* ---------- River DNA emblems (drawn from the shape names, same in app and postcard) ---------- */
@@ -1789,8 +1789,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { k = n; show(); return; }
       if (k >= n) k = 0;
       var b = el.querySelector('.rp-play'); b.innerHTML = '&#10074;&#10074;'; b.setAttribute('aria-label', 'Pause');
-      flowSound(n - k, 170, 0.17);
-      timer = setInterval(function () { k++; show(); if (k >= n) stop(); }, 170);
+      flowSound(n - k, 240, 0.17);
+      timer = setInterval(function () { k++; show(); if (k >= n) stop(); }, 240);   // an unhurried pace, so each stretch of river grows in smoothly
     }
     el.onclick = function (e) {
       var b = e.target.closest('[data-rp]'); if (!b) return;
@@ -1813,10 +1813,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var col = function (v) { return css.getPropertyValue(v).trim() || '#000'; };
     var F = '"Fredoka", system-ui, sans-serif';
     var rr = function (x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); };
-    g.fillStyle = '#6B1E2E'; g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = '#731D27'; g.fillRect(0, 0, 1080, 1350);
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
-    if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#6B1E2E');
-    g.fillStyle = '#6B1E2E'; g.font = '700 92px ' + F; g.fillText('Runnel', 214, 172);
+    if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#731D27');
+    g.fillStyle = '#731D27'; g.font = '700 92px ' + F; g.fillText('Runnel', 214, 172);
     g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; var pst = lifeStats().streak; g.fillText('#' + P.number + ' \u00B7 ' + (pst > 1 ? DIFF[diff].name + ' \u00B7 ' + pst + '-day streak' : key + ' \u00B7 ' + DIFF[diff].name), 100, 240);   // a streak is the brag; the date is the fallback
     var gr = b.c >= P.par ? String(day.pours.length) : b.c + '/' + P.par, okW = b.c >= P.par;
     g.beginPath(); g.arc(930, 150, 62, 0, 7); g.fillStyle = okW ? (day.pours.length === 1 ? '#F5A623' : '#2F80D1') : '#E9D7BD'; g.fill();
@@ -1872,7 +1872,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     g.fillStyle = '#7A5A4E'; g.font = '500 54px ' + F; g.fillText('/ ' + P.par, 110 + sw, 1160);
     var won = b.c >= winNeed(P.par);
     var firstTry = b.c >= P.par && day.pours.indexOf(b) === 0;
-    g.fillStyle = firstTry ? '#B86E00' : won ? '#1F7A45' : '#6B1E2E'; g.font = '700 60px ' + F; g.textAlign = 'right'; g.fillText(firstTry ? 'Perfect!' : won ? 'All out!' : 'So close', 980, 1110);   // "Perfect" only for a first-try win
+    g.fillStyle = firstTry ? '#B86E00' : won ? '#1F7A45' : '#731D27'; g.font = '700 60px ' + F; g.textAlign = 'right'; g.fillText(firstTry ? 'Perfect!' : won ? 'All out!' : 'So close', 980, 1110);   // "Perfect" only for a first-try win
     g.fillStyle = '#7A5A4E'; g.font = '600 40px ' + F; g.fillText(DIFF[diff].lvl + ' map', 980, 1165); g.textAlign = 'left';
     // the win bar, with its win mark
     rr(100, 1200, 880, 26, 13); g.fillStyle = '#E9D7BD'; g.fill();
@@ -1898,7 +1898,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (fmt === 'post') return cv;
     var out = document.createElement('canvas'), g = out.getContext('2d'), F = '"Fredoka", system-ui, sans-serif';
     out.width = 1080; out.height = fmt === 'square' ? 1080 : 1920;
-    g.fillStyle = '#6B1E2E'; g.fillRect(0, 0, out.width, out.height);
+    g.fillStyle = '#731D27'; g.fillRect(0, 0, out.width, out.height);
     if (fmt === 'square') { g.drawImage(cv, 108, 0, 864, 1080); return out; }
     g.fillStyle = '#FFF4E6'; g.textAlign = 'center';
     g.font = '700 70px ' + F; g.fillText(vsLine(), 540, 200);
@@ -2950,9 +2950,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'chipPerfect') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); return; }
     if (b.id === 'chipResult') { openDone(); return; }
     if (b.id === 'chipHint') { useHint(); return; }
-    if (b.id === 'chipNewPractice') { loadPractice(); return; }
-    if (b.id === 'chipNewBig') { loadPractice(7); return; }
-    if (b.id === 'chipDaily') { loadDaily(); return; }
+    if (b.id === 'chipNewPractice') { modeFx = 1; loadPractice(); return; }
+    if (b.id === 'chipNewBig') { modeFx = 1; loadPractice(7); return; }
+    if (b.id === 'chipDaily') { modeFx = -1; loadDaily(); return; }
     if (b.id === 'chipRush') { startRush(); return; }
     replay(+b.dataset.pour);
   });
@@ -3067,7 +3067,30 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(to) + '&su=' + encodeURIComponent(su), '_blank', 'noopener');   // opens Gmail (the app on phones) with our address filled in
   });
   $('abSocial').addEventListener('click', function (e) { var a = e.target.closest('[data-soc]'); if (a && a.classList.contains('soon')) { e.preventDefault(); a.classList.remove('nudge'); void a.offsetWidth; a.classList.add('nudge'); toast('Coming soon. We’re setting this up.'); } });
-  document.querySelectorAll('#dlgAbout details').forEach(function (d) { d.addEventListener('toggle', function () { if (d.open) document.querySelectorAll('#dlgAbout details').forEach(function (o) { if (o !== d) o.open = false; }); }); });
+  /* Folding sections in a sheet open and close with a soft height change, so the sheet grows and shrinks smoothly
+     instead of jumping (in About, opening one folds the others). */
+  function fold(d, open) {
+    var want = d._want !== undefined ? d._want : d.open;
+    if (want === open) return;
+    var reduce = !d.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (d._fa) { d._fa.cancel(); d._fa = null; }
+    if (reduce) { d.open = open; delete d._want; return; }
+    var from = d.offsetHeight;
+    d.open = false; var shut = d.offsetHeight; d.open = true; var full = d.offsetHeight;
+    d._want = open;
+    var a = d._fa = d.animate([{ height: from + 'px' }, { height: (open ? full : shut) + 'px' }], { duration: 340, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    a.onfinish = function () { d._fa = null; delete d._want; if (!open) d.open = false; };
+    a.oncancel = function () { delete d._want; };
+    if (!open) { var s = d.querySelector('summary'), box = d.closest('.dlg-body') || d.closest('dialog');
+      if (s && box && s.getBoundingClientRect().top < box.getBoundingClientRect().top) s.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+  }
+  document.addEventListener('click', function (e) {
+    var s = e.target.closest('dialog details > summary'); if (!s) return;
+    var d = s.parentNode; e.preventDefault();
+    var open = !(d._want !== undefined ? d._want : d.open);
+    if (open && d.closest('#dlgAbout')) document.querySelectorAll('#dlgAbout details').forEach(function (o) { if (o !== d) fold(o, false); });
+    fold(d, open);
+  });
   $('pidCopy').addEventListener('click', function () { var t = $('pidText').textContent; try { navigator.clipboard.writeText(t).then(function () { toast('Player ID copied.'); }, function () {}); } catch (e) {} });
   $('avPick').addEventListener('scroll', function () { var b = this; cancelAnimationFrame(b._sr); b._sr = requestAnimationFrame(function () { avMark(Math.round(b.scrollLeft / Math.max(1, b.clientWidth))); }); }, { passive: true });
   $('avDots').addEventListener('click', function (e) { var d = e.target.closest('[data-avpg]'); if (d) avGo(+d.dataset.avpg); });
@@ -3120,7 +3143,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.addEventListener('click', function () {
       closeDlg($('dlgDiff'));
       if (b.dataset.mode === 'rush') startRush();
-      else if (!(practice && !practice.rush)) loadPractice();
+      else if (!(practice && !practice.rush)) { modeFx = 1; loadPractice(); }
     });
   });
   $('btnDiff').addEventListener('click', function () {
@@ -3141,7 +3164,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('nextBox').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     if (b.id === 'nextMap') moveOn();
-    if (b.id === 'nextPractice') loadPractice();
+    if (b.id === 'nextPractice') { modeFx = 1; loadPractice(); }
     if (b.id === 'chipResult') openDone();
     if (b.id === 'nextShare') share();
     if (b.id === 'nextAnswer') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); }
@@ -3328,7 +3351,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     buzz(15);
     hideSplash(function () { if (trailState(todayKey()).state !== 'playing') openDone(); });
   });
-  $('spHow').addEventListener('click', function () { hideSplash(function () { openDlg('dlgHelp'); }); });
+  $('spHow').addEventListener('click', function () { hideSplash(function () { openHelp(); }); });
   $('spRush').addEventListener('click', function () { hideSplash(startRush); });
   (function greet() {
     var today = todayKey();
