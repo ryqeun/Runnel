@@ -2215,3 +2215,6 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 .mrow-ic svg { width: 22px !important; height: 22px !important; }
 #dlgDiff .diffopt::after { width: 24px !important; height: 24px !important; margin-top: -12px !important; left: 21px !important; }
 #dlgDiff .diffopt b { color: var(--ink) !important; }
+.mrow.solo { border: 0 !important; background: var(--track) !important; border-radius: 18px !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .04), 0 2px 0 rgba(0, 0, 0, .12), 0 8px 16px -10px rgba(0, 0, 0, .35) !important; }   /* Share Runnel sits in the same kind of card as the rows above it */
+#dlgDiff .diffopt { background: var(--track) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .1), 0 8px 16px -12px rgba(0, 0, 0, .35) !important; }   /* the same card as the menu rows */
+#dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"], #dlgDiff .diffopt.on { box-shadow: 0 0 0 2px var(--water-deep), 0 8px 16px -12px rgba(0, 0, 0, .35) !important; }
