@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 97;
+  var BUILD = 98;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -38,7 +38,7 @@
 
   /* ---------- state ---------- */
   var perfectSol = null;
-  var key, P, W, day, armed = false, view = null, anim = null, perfect = false, cells = [];
+  var key, P, W, day, armed = false, view = null, anim = null, perfect = false, cells = [], flipRiver = null;   // flipRiver: the river about to flow in when you switch between the answer and your try
   var practice = null;          // { n: practice number, size: 5 or 7 } while practising
   var sel = -1, preview = null, fullArrows = true; // two-tap pour: selected square and its preview river; fullArrows: every square shows its arrow
   /* Three difficulties, each with its own daily map, streak and records. */
@@ -651,9 +651,9 @@
     }
     curDirs = dirs;
     var ps = perfectSol || { pour: P.pour, stones: P.stones };
-    if (perfect) paint(cells, W, runPour(ps.pour, ps.stones), ps.stones, null, true);
+    if (perfect) paint(cells, W, flipRiver ? null : runPour(ps.pour, ps.stones), ps.stones, null, true);   // switching: start dry, the water then flows in
     else if (preview) paint(cells, W, preview, day.stones, preview.peek, false, dirs);
-    else if (!anim) paint(cells, W, view, showStones, null, false, dirs);
+    else if (!anim) paint(cells, W, flipRiver ? null : view, showStones, null, false, dirs);
     paintFog(); paintPast();
     cells.forEach(function (c, i) { c.classList.toggle('glow', hintCells.indexOf(i) >= 0 && !perfect); });
 
@@ -759,7 +759,8 @@
 
 
   /* ---------- animation ---------- */
-  function animate(river, done) {
+  function animate(river, done, opt) {
+    opt = opt || {};
     stopAnim();
     var shown = new Uint8Array(W * W), step = 0;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -775,7 +776,8 @@
       if (step >= river.steps.length) { finishAnim(); return; }
       var cur = river.steps[step++];
       cur.forEach(function (i) { shown[i] = 1; cells[i].classList.add('pop'); count++; });
-      paint(cells, W, river, river.stones, shown, false, curDirs);
+      paint(cells, W, river, river.stones, shown, !!opt.ghost, curDirs);
+      if (opt.quiet) { anim.timer = setTimeout(tick, stepMs ? Math.max(0, t0 + step * stepMs - performance.now()) : 0); return; }   // answer / my try: just the water, the counters stay as they are
       hintEl.classList.add('count');
       var got = 0; P.flowers.forEach(function (f) { if (shown[f]) got++; });
       var won = got >= P.par, fl = '';
@@ -787,6 +789,17 @@
       anim.timer = setTimeout(tick, stepMs ? Math.max(0, t0 + step * stepMs - performance.now()) : 0);
     }
     tick();
+  }
+  /* Show the answer / Show my try: the water flows in again, step by step, instead of the board jumping */
+  function flipAnswer(to) {
+    stopAnim(); clearSel(); perfectSol = null;
+    perfect = to === undefined ? !perfect : to;
+    var river = null;
+    if (perfect) river = runPour(P.pour, P.stones); else river = view;
+    flipRiver = river;
+    render();
+    flipRiver = null;
+    if (river && river.steps && river.steps.length) animate(river, null, { ghost: perfect, quiet: true });
   }
   function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); if (anim.timer && anim.river) stopFlow(); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
   function finishAnim() {
@@ -980,7 +993,7 @@
   function onCell(i) {
     if (rush && rush.busy) return;
     if (anim) { finishAnim(); return; }
-    if (perfect) { perfect = false; render(); return; }
+    if (perfect) { flipAnswer(false); return; }
     if (isDone()) { toast('Today\u2019s maps are done. Tap the level name at the top for Rush or Practice.'); return; }
     var at = day.stones.indexOf(i);
     if (i === P.spring) { toast('That\u2019s Drip: the water starts here. Place your stones, then press Pour.'); return; }   // a tap never uses a try
@@ -3286,7 +3299,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('chips').addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b) return;
-    if (b.id === 'chipPerfect') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); return; }
+    if (b.id === 'chipPerfect') { flipAnswer(); return; }
     if (b.id === 'chipResult') { openDone(); return; }
     if (b.id === 'chipHint') { useHint(); return; }
     if (b.id === 'chipRushSkip') { if (rush && !rush.busy && !anim) { rush.endAt -= 5000; rush.combo = 0; floatText('\u22125s', 'miss'); rushTick(); if (rush && rush.left > 0) rushMap(); render(); } return; }
@@ -3535,7 +3548,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) { $('board').addEventListener(ev, function () { clearTimeout(holdTimer); }); });
   $('vsClose').addEventListener('click', function () { store.set('vsHide:' + diff + key, true); renderVs(); });
   if (window.matchMedia) try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {}
-  $('btnPerfect').addEventListener('click', function () { closeDlg($('dlgDone')); stopAnim(); perfect = true; render(); });
+  $('btnPerfect').addEventListener('click', function () { closeDlg($('dlgDone')); flipAnswer(true); });
   function pickMark(b) {   // the ring moves to what you tapped straight away, so two rings never show while the sheet slides away
     document.querySelectorAll('#dlgDiff .diffopt').forEach(function (x) { var me = x === b; x.classList.toggle('current', me); x.classList.remove('on'); if (x.hasAttribute('aria-pressed')) x.setAttribute('aria-pressed', String(me)); });
   }
@@ -3580,7 +3593,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'chipResult') openDone();
     if (b.id === 'weeklyBoard') openBoard('w', 'week');
     if (b.id === 'nextShare') share();
-    if (b.id === 'nextAnswer') { stopAnim(); clearSel(); perfectSol = null; perfect = !perfect; render(); }
+    if (b.id === 'nextAnswer') { flipAnswer(); }
   });
   document.querySelectorAll('[data-learn]').forEach(function (b) {
     b.addEventListener('click', function () { store.set('learned', 1); closeDlg($('dlgLearn')); setDiff(b.dataset.learn, true); });
