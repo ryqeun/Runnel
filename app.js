@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 98;
+  var BUILD = 99;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -1324,6 +1324,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     /* Interface sounds, quiet and watery so they sit under the game's own sounds */
     open: function (X, t) { blip(X, t, 'sine', 420, 760, 0.045, 0.01, 0.12); blip(X, t + 0.05, 'sine', 880, 1180, 0.018, 0.006, 0.08); },   // a drop rising: a sheet comes up
     close: function (X, t) { blip(X, t, 'sine', 640, 360, 0.04, 0.008, 0.11); },   // and falling back
+    tap: function (X, t) { blip(X, t, 'sine', 880, 1240, 0.034, 0.003, 0.055); blip(X, t + 0.012, 'triangle', 1760, 1500, 0.01, 0.002, 0.03); },   // any other button: a small water drop
     tick: function (X, t) { blip(X, t, 'triangle', 1500, 1300, 0.03, 0.002, 0.035); },   // a switch or a choice
     swish: function (X, t) { blip(X, t, 'sine', 520, 700, 0.03, 0.01, 0.09); },   // moving between pages of a sheet
     step: function (X, t) { blip(X, t, 'sine', 660, 660, 0.04, 0.006, 0.14); blip(X, t + 0.09, 'sine', 990, 990, 0.035, 0.006, 0.18); },   // the tutorial moves on
@@ -1340,8 +1341,18 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   };
   var uiAt = 0;
   function uiSound(n) { var now = Date.now(); if (now - uiAt < 90) return; uiAt = now; sfx(n); }   // never two interface sounds on top of each other
+  /* Every button, link and switch makes a sound. Buttons with a sound of their own (a sheet opening, a stone, a pour)
+     keep it; any press that made no sound within a moment gets the soft tap. */
+  var sndAt = 0;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button, a[href], [role="button"], [role="tab"], [role="switch"], summary, label, select, input[type="checkbox"], input[type="radio"]');
+    if (!b || b.disabled || b.getAttribute('aria-disabled') === 'true' || b.closest('#board, .tstone, [data-nosnd]') || b.id === 'pourGo') return;   // the board, stones and Pour have their own sounds
+    var at = Date.now();
+    setTimeout(function () { if (sndAt < at - 5) uiSound('tap'); }, 70);
+  });
   function sfx(name, when) {
     if (!settings.sound || document.hidden) return;
+    sndAt = Date.now();
     try { var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume(); (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
