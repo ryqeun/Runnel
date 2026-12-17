@@ -3004,10 +3004,10 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 :root[data-theme="dark"] .lt-box { background: linear-gradient(180deg, #54362C, #432A22); box-shadow: inset 0 1px 0 rgba(255, 244, 230, .2), 0 3px 0 #1D0F0B, 0 10px 14px -8px rgba(0, 0, 0, .85); }
 
 /* ===== Brand pass (Dec 17): interface colour is Spry, not blue. =====
-   Light = maroon on cream; dark = gold on warm brown. Water blue stays on the river, Drip and the water art only. */
+   Light = maroon on cream; dark = cream on warm brown. Water blue stays on the river, Drip and the water art only. */
 :root { --ui: #731D27; --on-ui: #FFF4E6; --ui-shade: #3F0E15; --ui-soft: rgba(115, 29, 39, .14); --link: #731D27; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ui: #F5A623; --on-ui: #3A1A12; --ui-shade: #8A5A06; --ui-soft: rgba(245, 166, 35, .18); --link: #F5A623; } }
-:root[data-theme="dark"] { --ui: #F5A623; --on-ui: #3A1A12; --ui-shade: #8A5A06; --ui-soft: rgba(245, 166, 35, .18); --link: #F5A623; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ui: #FFF4E6; --on-ui: #731D27; --ui-shade: #A88F78; --ui-soft: rgba(255, 244, 230, .16); --link: #FFF4E6; } }
+:root[data-theme="dark"] { --ui: #FFF4E6; --on-ui: #731D27; --ui-shade: #A88F78; --ui-soft: rgba(255, 244, 230, .16); --link: #FFF4E6; }
 
 /* Main buttons */
 #pourGo, .cta:not(.alt), .rp-ctl .rp-play { background: var(--ui); color: var(--on-ui); }
