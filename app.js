@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 99;
+  var BUILD = 100;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -1917,7 +1917,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var says = v === 3 ? 'all 3 levels cleared' : v ? 'played, ' + dayClears(k) + ' of 3 cleared' : k === today ? 'not played yet' : sh ? 'missed, but a streak shield kept your streak' : before ? 'before you started' : 'no play';
       html += '<button type="button" class="' + cls + '" data-says="' + dayName(k) + (k === today ? ' (today)' : '') + ': ' + says + '" aria-label="' + dayName(k) + ': ' + says + '">' + Number(k.slice(8)) + '</button>';
     }
-    $('calGrid').innerHTML = html; $('lgShield').hidden = html.indexOf('w-shield') < 0; $('calTip').textContent = 'Tap a day to see how it went.';
+    $('calGrid').innerHTML = html; $('lgShield').hidden = html.indexOf('w-shield') < 0; $('calTip').textContent = tapWord() + ' a day to see how it went.';
     $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks';
     var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few; $('calTip').hidden = few;
   }
@@ -3203,6 +3203,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function learnSayIt(what, act, warn) {
     var w = $('learnWhat'), d = $('learnDo');
     if (w.textContent !== what) { w.textContent = what; w.classList.remove('lsin'); void w.offsetWidth; w.classList.add('lsin'); }
+    act = String(act || '').replace(/^Tap\b/, tapWord());   // "Click" with a mouse
     d.textContent = act; d.classList.toggle('warn', !!warn); d.classList.remove('lsin'); void d.offsetWidth; d.classList.add('lsin');
   }
   function learnShow(river, shown, what) {
@@ -3228,7 +3229,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function learnTap(i) {
     if (!learn || learn.busy) return;
     var st = LEARN_STEPS[learn.step];
-    if (st.act === 'pour') { learnSayIt(st.what, 'Tap the blue Pour button below.', true); learnNudge($('learnPour')); return; }   // the board never pours by itself
+    if (st.act === 'pour') { learnSayIt(st.what, 'Tap the Pour button below.', true); learnNudge($('learnPour')); return; }   // the board never pours by itself
     if (st.act !== 'stone') { learnNudge($('learnPour')); return; }
     if (i !== st.target) { learnNudge(learn.list[i]); learnSayIt(st.what, 'Not that one: tap the glowing square.', true); return; }
     learnDropStone(i);
@@ -3344,7 +3345,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
      the next score starts a fresh nickname. */
   $('menuForget').addEventListener('click', function () {
     var b = this;
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Tap to confirm'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Delete'; }, 4000); return; }
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = tapWord() + ' to confirm'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Delete'; }, 4000); return; }
     clearTimeout(b._t); b.classList.remove('sure'); b.textContent = 'Delete';
     var a = acct();
     if (!a || !a.uid || !a.token) { toast('Nothing of yours is on our server yet.'); return; }

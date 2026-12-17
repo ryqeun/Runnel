@@ -611,7 +611,7 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
   #foot:empty { display: none; }
 }
 /* Wide screens: Today panel on the left, map in the middle, controls on the right */
-@media (min-width: 1280px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
+@media (min-width: 1400px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
   .app { --bs: min(calc(100vh - 100px), calc(100vw - 280px - 350px - 2 * var(--gap-x) - 48px)); --bs: min(calc(100svh - 100px), calc(100vw - 280px - 350px - 2 * var(--gap-x) - 48px));
     grid-template-columns: minmax(280px, 1fr) var(--bs) minmax(350px, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr);
@@ -3083,3 +3083,23 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 .avopt[aria-checked="true"]::after { background-color: var(--ui); }
 :root[data-theme="dark"] .avopt[aria-checked="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23731D27' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .avopt[aria-checked="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23731D27' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
+
+/* ===== Desktop: no big empty gaps. The map grows into the room the side columns used to take, the whole
+   layout sits in the middle of the screen, and the side cards are only as tall as what's in them. ===== */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
+  .app { --bs: min(calc(100svh - 110px), calc(100vw - 340px - var(--gap-x) - 48px));
+    grid-template-columns: var(--bs) 340px; justify-content: center;
+    grid-template-rows: auto auto auto auto; align-content: center; }
+  .side2 { align-self: start; }
+}
+@media (min-width: 1400px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
+  .app { --bs: min(calc(100svh - 110px), calc(100vw - 260px - 330px - 2 * var(--gap-x) - 48px));
+    grid-template-columns: 260px var(--bs) 330px; }
+  #side { align-self: start; }
+  #side .sd-grow { flex: 0 1 auto; min-height: 0; }
+  #side .sd-top { flex: 0 1 auto; }
+}
+/* Near-square windows (a half-screen desktop window, a landscape tablet): the map fits the height, so Pour stays in view */
+@media (min-width: 700px) and (max-aspect-ratio: 5/4) and (orientation: landscape) {
+  .app > #board { width: min(100%, calc(100svh - 400px)); margin-inline: auto; }
+}
