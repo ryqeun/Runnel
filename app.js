@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 95;
+  var BUILD = 96;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -2004,7 +2004,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var srTxt = puz.flowers ? R.wateredCount(r, puz.flowers) + ' of ' + puz.flowers.length + ' fires out.' : r.count + ' squares.';
     if (el._rp && el._rp.puz === puz && el.contains(el._rp.list[0])) {   // same map: keep the squares and buttons, only the water changes
       list = el._rp.list; el.querySelector('p.sr').textContent = srTxt;
-      var rb = el.firstChild; rb.classList.remove('rpswap'); void rb.offsetWidth; rb.classList.add('rpswap');
+      var rb = el.firstChild; rb.classList.remove('rpswap'); list.forEach(function (c) { c.classList.remove('bloom', 'outagain', 'wet', 'end'); }); void rb.offsetWidth; rb.classList.add('rpswap');   // every fire goes out again on the new river, not only the ones the last river missed
     } else {
       el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',minmax(0,1fr))"></div>' +
         '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
