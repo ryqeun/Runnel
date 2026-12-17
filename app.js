@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 102;
+  var BUILD = 103;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -252,7 +252,7 @@
       day = readDay(key, 'w'); dayOf = { k: key, d: 'w' }; hintCells = [];
       startBoard();
       var m = mapInfo('w', key);
-      if (!m.tries && onceThisVisit('weekly')) toast('Weekly challenge \u00B7 one big map until Sunday ' + weekEnds(key) + ' \u00B7 3 tries.');
+      if (!m.tries && onceThisVisit('weekly')) toast('Weekly challenge \u00B7 one map until Sunday ' + weekEnds(key) + ' \u00B7 3 tries.');
     });
   }
   /* Maps for Practice and Rush are made ahead in a background thread, so starting the next one never freezes the game. */
@@ -607,7 +607,7 @@
     tray += '</span>';
     var ul = undosLeft();   // one Undo button; Reset is gone (a stone you tap lifts off, so clearing two or three is a tap each)
     tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && ul && !isDone() ? '' : ' disabled') +
-      ' aria-label="Undo' + (ul === Infinity ? '' : ', ' + ul + ' left today') + '"><svg class="uic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9"/></svg>Undo' +
+      ' aria-label="Undo' + (ul === Infinity ? '' : ', ' + ul + ' left ' + (diff === 'w' ? 'this week' : 'today')) + '"><svg class="uic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9"/></svg>Undo' +
       (ul === Infinity ? '' : '<b class="ucount">' + ul + '</b>') + '</button></span>';
     var fa = document.activeElement, keep = fa && $('tray').contains(fa) ? (fa.id ? '#' + fa.id : '.tstone') : null;
     $('tray').innerHTML = tray;
@@ -1070,7 +1070,7 @@
   var UNDO_MAX = { b: 5, i: 4, p: 3 };   // undos per map per day: fewer as the level gets harder (practice and Rush stay free)
   function undosLeft() { return practice ? Infinity : Math.max(0, (UNDO_MAX[diff] || 3) - (day.undos || 0)); }
   function undoStones() { if (!stoneHist.length || !canEdit()) return;
-    if (!undosLeft()) { toast('No undos left today on this level. Tap a stone to lift it.'); return; }
+    if (!undosLeft()) { toast(diff === 'w' ? 'No undos left this week. Tap a stone to lift it.' : 'No undos left today on this level. Tap a stone to lift it.'); return; }
     if (!practice) day.undos = (day.undos || 0) + 1;
     pourNote = ''; day.stones = stoneHist.pop().filter(function (i, n, a) { return canHoldStone(i) && a.indexOf(i) === n; }).slice(0, stoneMax()); view = null; clearSel(); save(); render(); sfx('undo'); buzz(8); }
   function liftOff(i) {   // a picked-up stone floats up and fades instead of blinking out
@@ -2486,6 +2486,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.querySelectorAll('#dlgBoard .fmts, .pillseg').forEach(function (g) {
       var on = g.querySelector('[aria-pressed="true"]'), ind = g.querySelector('.seg-ind');
       if (!ind) { ind = document.createElement('i'); ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true'); g.insertBefore(ind, g.firstChild); }
+      ind.style.opacity = on ? '' : '0';                // nothing pressed (the weekly list has no levels): no pill left behind
       if (!on || !on.offsetWidth) return;
       var first = !ind._ok; if (first) ind.style.transition = 'none';   // the first time it just sits there; after that it glides
       ind.style.width = on.offsetWidth + 'px'; ind.style.height = on.offsetHeight + 'px'; ind.style.transform = 'translate(' + on.offsetLeft + 'px,' + on.offsetTop + 'px)';
@@ -3594,7 +3595,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('tstat-rush').textContent = '90 seconds, one pour per map' + (rb ? ' \u00B7 best ' + rb : '');
     document.querySelectorAll('[data-mode]').forEach(function (b) { var m = b.dataset.mode; b.classList.toggle('current', m === 'weekly' ? !practice && diff === 'w' : m === 'past' ? !!(practice && practice.past) : !!practice && !practice.past && (m === 'rush') === !!practice.rush); });
     var wk = mapInfo('w', weekNow());
-    $('tstat-weekly').textContent = wk.perfect ? 'Cleared this week in ' + wk.tries + (wk.tries === 1 ? ' try' : ' tries') + ' \u00B7 new map Monday' : wk.closed ? 'Out of tries this week \u00B7 new map Monday' : wk.tries ? (3 - wk.tries) + ' of 3 tries left \u00B7 until Sunday ' + weekEnds(weekNow()) : 'One big map all week, 3 tries \u00B7 until Sunday ' + weekEnds(weekNow());
+    $('tstat-weekly').textContent = wk.perfect ? 'Cleared this week in ' + wk.tries + (wk.tries === 1 ? ' try' : ' tries') + ' \u00B7 new map Monday' : wk.closed ? 'Out of tries this week \u00B7 new map Monday' : wk.tries ? (3 - wk.tries) + ' of 3 tries left \u00B7 until Sunday ' + weekEnds(weekNow()) : 'One map all week, 3 tries \u00B7 until Sunday ' + weekEnds(weekNow());
     pushDlg('dlgDiff');
   });
   $('nextBox').addEventListener('click', function (e) {

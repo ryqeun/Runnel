@@ -1884,7 +1884,7 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 .diffopt .mico { display: none; }
 .diffopt.on, .diffopt[aria-current="true"] { box-shadow: 0 0 0 2.5px var(--g2), 0 8px 18px -10px var(--g2) !important; }
 #dlgBoard .dbtn.tier-b[aria-pressed="true"] { color: var(--tc-b2) !important; } #dlgBoard .dbtn.tier-i[aria-pressed="true"] { color: var(--tc-i2) !important; } #dlgBoard .dbtn.tier-p[aria-pressed="true"] { color: #B87808 !important; }
-#dlgBoard .dbtn:disabled { opacity: .35; }
+#dlgBoard .dbtn:disabled { opacity: .45; }
 #dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--g2), 0 0 0 6px color-mix(in srgb, var(--g2) 22%, transparent), 0 8px 18px -10px var(--g2) !important; }
 #dlgDiff .diffopt[data-mode] b::before { display: none !important; }
 
