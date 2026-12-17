@@ -3103,3 +3103,9 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 @media (min-width: 700px) and (max-aspect-ratio: 5/4) and (orientation: landscape) {
   .app > #board { width: min(100%, calc(100svh - 400px)); margin-inline: auto; }
 }
+/* Start-screen logo: Safari drew the drop shadow of the bobbing logo as a pale square. The shadow is now a soft
+   oval under the logo instead, which stays put while the logo bobs. */
+.sp-lw { position: relative; display: inline-block; line-height: 0; isolation: isolate; }
+.sp-lw::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: -12px; height: 16px; border-radius: 50%; background: radial-gradient(closest-side, rgba(58, 26, 18, .26), rgba(58, 26, 18, 0)); z-index: -1; }
+.sp-logo { filter: none !important; }
+html[data-theme="dark"] .sp-lw::after { background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)); }
