@@ -3042,3 +3042,11 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 .winban .wb-badge, #learnEnd .le-badge, .stepn { background: linear-gradient(180deg, color-mix(in srgb, var(--ui) 82%, #fff), var(--ui)); box-shadow: 0 4px 10px -2px var(--ui-shade), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .stepn { color: var(--on-ui); box-shadow: 0 3px 0 var(--ui-shade), 0 5px 10px -4px var(--ui-shade); }
 .winban .wb-badge svg, #learnEnd .le-badge svg { stroke: var(--on-ui); }
+
+/* Brand pass 2: the sliding "selected" pill in Settings, leaderboard tabs and rivers is maroon (light) / gold (dark), like the buttons and switches */
+.pillseg .seg-ind, #dlgBoard .fmts .seg-ind,
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind,
+:root:not([data-theme="light"]) .pillseg .seg-ind, :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind {
+  background: var(--ui) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 var(--ui-shade), 0 6px 12px -6px var(--ui-shade) !important; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .pillseg .seg-ind, :root:not([data-theme="dark"]) #dlgBoard .fmts .seg-ind { background: var(--ui) !important; } }
+.pillseg > button[aria-pressed="true"], #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: var(--on-ui) !important; }
