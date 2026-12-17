@@ -3072,3 +3072,14 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
   margin-bottom: 4px; }
 :root[data-theme="dark"] .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; } }
+
+/* Replay: switching between your try and the answer moves the burnt logs at once, no glide */
+.rp-board.nolerp .cell .flw { transition: none !important; }
+/* Week strip matches its legend: played = interface colour, all 3 cleared = gold, no play = dashed */
+.week .good i, .week .ok i { background: var(--ui); }
+.week .good i, .week .ok i, .weeklegend i.w-good { border-color: var(--line); }
+/* Profile: the chosen picture is ringed and ticked in the interface colour, not water blue */
+.avopt[aria-checked="true"] img { box-shadow: 0 0 0 3px var(--card), 0 0 0 5.5px var(--ui); }
+.avopt[aria-checked="true"]::after { background-color: var(--ui); }
+:root[data-theme="dark"] .avopt[aria-checked="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23731D27' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .avopt[aria-checked="true"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5.5 10.5l3 3 6-7' fill='none' stroke='%23731D27' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); } }
