@@ -11,8 +11,9 @@ function tokens(block) {
   block.replace(/--([a-z0-9-]+):\s*(#[0-9a-fA-F]{6})/g, (m, k, v) => { out[k] = v; return m; });
   return out;
 }
-const light = tokens(css.match(/:root\s*\{([^}]*)\}/)[1]);
-const dark = Object.assign({}, light, tokens(css.match(/:root\[data-theme="dark"\]\s*\{([^}]*)\}/)[1]));
+const all = re => [...css.matchAll(re)].reduce((o, m) => Object.assign(o, tokens(m[1])), {});
+const light = all(/^:root\s*\{([^}]*)\}/gm);
+const dark = Object.assign({}, light, all(/^:root\[data-theme="dark"\]\s*\{([^}]*)\}/gm));
 
 function lum(hex) {
   const f = c => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
@@ -25,7 +26,7 @@ function ratio(a, b) {
 }
 
 // [text token, surface token]
-const PAIRS = [['ink', 'bg'], ['ink', 'card'], ['muted', 'bg'], ['muted', 'card'], ['title', 'bg'], ['title', 'card'], ['link', 'bg'], ['link', 'card'], ['on-accent', 'accent']];
+const PAIRS = [['ink', 'bg'], ['ink', 'card'], ['muted', 'bg'], ['muted', 'card'], ['title', 'bg'], ['title', 'card'], ['link', 'bg'], ['link', 'card'], ['on-accent', 'accent'], ['on-ui', 'ui'], ['ui', 'bg'], ['ui', 'card']];
 let pass = 0;
 [['light', light], ['dark', dark]].forEach(([name, t]) => {
   PAIRS.forEach(([fg, bg]) => {
