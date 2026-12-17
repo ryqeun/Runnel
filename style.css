@@ -3064,3 +3064,11 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 /* Selected pill in dark: a firm dark lip and a dark drop, like light's maroon pill, not a cream glow */
 :root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pillseg .seg-ind, :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; } }
+
+/* Done sheet: the chosen level tile is outlined in the interface colour (maroon / cream), not water blue; rank pills get real depth */
+#dlgDone .tmap.on { box-shadow: 0 0 0 2.5px var(--ui), var(--d2) !important; }
+.bchip:not(.more) { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 80%, #fff), var(--gold)) !important; color: #3A1A12;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #3A1A12, 0 4px 0 #3A1A12, 0 10px 14px -6px rgba(58, 26, 18, .45) !important;
+  margin-bottom: 4px; }
+:root[data-theme="dark"] .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; } }
