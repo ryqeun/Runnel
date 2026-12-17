@@ -3050,3 +3050,17 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
   background: var(--ui) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 2px 0 var(--ui-shade), 0 6px 12px -6px var(--ui-shade) !important; }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .pillseg .seg-ind, :root:not([data-theme="dark"]) #dlgBoard .fmts .seg-ind { background: var(--ui) !important; } }
 .pillseg > button[aria-pressed="true"], #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: var(--on-ui) !important; }
+
+/* Dark outlines match light's weight: light rings are near-black on a light card (14:1); dark rings are cream on the dark card.
+   A cream track would swallow a cream ring, so the knob keeps a dark ring against it, exactly as light's cream knob keeps an ink ring on its maroon track. */
+:root[data-theme="dark"] .switch { border-color: #FFF4E6; }
+:root[data-theme="dark"] .switch i { border-color: #FFF4E6; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { border-color: #1E0F0C; background: #731D27; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .switch { border-color: #FFF4E6; }
+  :root:not([data-theme="light"]) .switch i { border-color: #FFF4E6; }
+  :root:not([data-theme="light"]) .switch[aria-checked="true"] i { border-color: #1E0F0C; background: #731D27; }
+}
+/* Selected pill in dark: a firm dark lip and a dark drop, like light's maroon pill, not a cream glow */
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pillseg .seg-ind, :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #1E0F0C, 0 4px 0 #1E0F0C, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; } }
