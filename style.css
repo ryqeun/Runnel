@@ -3199,3 +3199,7 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
   .lvp { height: 30px; padding: 0 10px 0 7px; font-size: 13.5px; gap: 5px; }
   .lvp svg, .lvp .ficon { width: 17px; height: 17px; }
 }
+
+/* Build 109: sheets in dark mode use the deep ember page colour (#2E1510), like the early How to play sheet; cards inside stay a step lighter */
+:root[data-theme="dark"] dialog { background-color: #2E1510 !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) dialog { background-color: #2E1510 !important; } }
