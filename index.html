@@ -9,10 +9,10 @@
 <meta name="theme-color" content="#731D27" media="(prefers-color-scheme: dark)">
 <script src="boot.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icons/logo-light-48.png" type="image/png" media="(prefers-color-scheme: light)">
-<link rel="icon" href="icons/logo-dark-48.png" type="image/png" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="icons/logo-light-48.png" type="image/png">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/logo-light-48.png?v=106" type="image/png" media="(prefers-color-scheme: light)">
+<link rel="icon" href="icons/logo-dark-48.png?v=106" type="image/png" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icons/logo-light-48.png?v=106" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=106">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Runnel">
 <meta property="og:url" content="https://runnel.ryqeun.workers.dev/">
@@ -56,14 +56,14 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="105">
+<meta name="runnel-build" content="106">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="boot" aria-hidden="true"><div class="bt"><div class="bt-logo"><i></i><i></i><img class="bl-l" src="icons/logo-light.png" alt=""><img class="bl-d" src="icons/logo-dark.png" alt=""></div><div class="bt-w"><span>R</span><span>u</span><span>n</span><span>n</span><span>e</span><span>l</span></div><div class="bt-bar"><b></b></div></div></div>
+<div id="boot" aria-hidden="true"><div class="bt"><div class="bt-logo"><i></i><i></i><img class="bl-l" src="icons/logo-light.png?v=106" alt=""><img class="bl-d" src="icons/logo-dark.png?v=106" alt=""></div><div class="bt-w"><span>R</span><span>u</span><span>n</span><span>n</span><span>e</span><span>l</span></div><div class="bt-bar"><b></b></div></div></div>
 <div class="splash" id="splash" hidden role="dialog" aria-modal="true" aria-labelledby="spTitle">
   <div class="sp-in">
-    <span class="sp-lw"><img class="sp-logo logo-l" src="icons/logo-light.png" alt="" width="112" height="112"><img class="sp-logo logo-d" src="icons/logo-dark.png" alt="" width="112" height="112"></span>
+    <span class="sp-lw"><img class="sp-logo logo-l" src="icons/logo-light.png?v=106" alt="" width="112" height="112"><img class="sp-logo logo-d" src="icons/logo-dark.png?v=106" alt="" width="112" height="112"></span>
     <h2 id="spTitle">Runnel</h2>
     <p class="sp-date" id="spDate"></p>
     <p class="sp-hello" id="spHello"></p>
@@ -76,7 +76,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 </div>
 <main class="app">
   <header>
-    <button class="brandbtn" id="btnAbout" aria-label="About Runnel, terms and our socials"><img class="logo logo-l" src="icons/logo-light.png" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png" alt="" width="34" height="34">
+    <button class="brandbtn" id="btnAbout" aria-label="About Runnel, terms and our socials"><img class="logo logo-l" src="icons/logo-light.png?v=106" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png?v=106" alt="" width="34" height="34">
     <h1 class="mark">Runnel</h1></button>
     <span class="num" id="num"></span>
     <button class="icon" id="btnHelp" aria-label="How to play: watch or try the tutorial again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.9 6.6a4.2 4.2 0 0 1 8.3.9c0 2.7-4.2 3-4.2 5.7" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="17.3" r="1.95" fill="currentColor"/></svg></button>
@@ -272,7 +272,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <p class="countdown" id="countdown"></p>
   </div>
   <div class="installcard" id="installCard" hidden>
-    <img src="icons/icon-192.png" alt="" width="44" height="44">
+    <img src="icons/icon-192.png?v=106" alt="" width="44" height="44">
     <span class="ic-t"><b>Keep Runnel one tap away</b><small id="installHow">Add it to your home screen: it opens like an app and works offline.</small></span>
     <span class="ic-b"><button class="cta" id="installGo" type="button">Add</button><button class="linkbtn" id="installNo" type="button">Not now</button></span>
   </div>
@@ -400,7 +400,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <button class="close" data-close aria-label="Close"></button>
   <h2>About</h2>
   <div class="ab-hero">
-    <img class="ab-logo logo-l" src="icons/logo-light.png" alt="" width="84" height="84"><img class="ab-logo logo-d" src="icons/logo-dark.png" alt="" width="84" height="84">
+    <img class="ab-logo logo-l" src="icons/logo-light.png?v=106" alt="" width="84" height="84"><img class="ab-logo logo-d" src="icons/logo-dark.png?v=106" alt="" width="84" height="84">
     <b class="ab-name">Runnel</b>
     <span class="ab-by">A daily water puzzle by <span class="spry">Spry</span></span>
   </div>

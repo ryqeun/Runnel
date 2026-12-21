@@ -1,8 +1,8 @@
 // Offline cache. Bump VERSION on every release so players get the new files, and BUILD in core.js, app.js and index.html to match.
-const VERSION = 'runnel-v105';
+const VERSION = 'runnel-v106';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'boot.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
 const AVATARS = Array.from({ length: 40 }, (_, i) => 'icons/av/' + i + '.webp?v=2');
-const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png', 'icons/logo-dark.png', 'icons/logo-light-48.png', 'icons/logo-dark-48.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-any-192.png', 'icons/icon-maskable-512.png'];
+const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png?v=106', 'icons/logo-dark.png?v=106', 'icons/logo-light-48.png?v=106', 'icons/logo-dark-48.png?v=106', 'icons/apple-touch-icon.png?v=106', 'icons/icon-192.png?v=106', 'icons/icon-any-192.png?v=106', 'icons/icon-maskable-512.png?v=106'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(async c => {
