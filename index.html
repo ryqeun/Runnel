@@ -6,7 +6,7 @@
 <title>Runnel: a daily water puzzle</title>
 <meta name="description" content="Put out every fire. Place stones so the water rolls downhill to each one. 3 new maps every day, free.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2E1A15" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#731D27" media="(prefers-color-scheme: dark)">
 <script src="boot.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-light-48.png" type="image/png" media="(prefers-color-scheme: light)">
@@ -18,8 +18,8 @@
 <meta property="og:url" content="https://runnel.ryqeun.workers.dev/">
 <meta property="og:title" content="Runnel: put out every fire">
 <meta property="og:description" content="A daily water puzzle. Place stones so the water rolls downhill to every fire. 3 new maps every day, free.">
-<meta property="og:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
-<meta property="og:image:secure_url" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
+<meta property="og:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=4">
+<meta property="og:image:secure_url" content="https://runnel.ryqeun.workers.dev/og.jpg?v=4">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -27,7 +27,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Runnel: put out every fire">
 <meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
-<meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=3">
+<meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=4">
 <style>
 #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .5s ease,visibility .5s}
 #boot.out{opacity:0;visibility:hidden}
@@ -49,14 +49,14 @@ html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!i
 @keyframes btring{0%{transform:scale(.94);opacity:.8}100%{transform:scale(1.32);opacity:0}}
 @keyframes btup{from{opacity:0;transform:translateY(14px)}}
 @keyframes btfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#3D241D,#2E1A15 70%)}html[data-theme="dark"] #boot .bt-w{color:#FFF4E6}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
-@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#3D241D,#2E1A15 70%)}html:not([data-theme]) #boot .bt-w{color:#FFF4E6}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
+html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#8A2A35,#731D27 70%)}html[data-theme="dark"] #boot .bt-w{color:#FFF4E6}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#8A2A35,#731D27 70%)}html:not([data-theme]) #boot .bt-w{color:#FFF4E6}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo i{border-color:rgba(255,244,230,.4)}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="103">
+<meta name="runnel-build" content="104">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -108,6 +108,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   </div>
   <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
   <div class="ctl ctl-bot">
+  <div class="lvrow" id="lvRow"></div>
   <p class="hint" id="hint" aria-live="polite"></p>
   <div class="nextbox" id="nextBox" hidden></div>
   <div class="pourdock" id="pourDock" hidden>
@@ -140,17 +141,37 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 <dialog id="dlgHelp">
   <button class="close" data-close aria-label="Close"></button>
   <h2>How to play</h2>
-  <div class="goal"><span class="goal-ic" aria-hidden="true">🔥</span><span><b>Goal</b>Get the water to every fire.</span></div>
-  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>From Drip to the lowest square next to it. Flat is fine, uphill never.</p></div>
-  <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>A stone turns it</b>Drop stones in its way, then press Pour.</p></div>
-  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Ties split it</b>Two equal squares? It goes both ways.</p></div>
+  <div class="goal"><span class="goal-ic" aria-hidden="true">🔥</span><span><b>Your goal</b>Get the water to every campfire on the map. Water that touches a fire puts it out.</span></div>
+  <h3 class="hh">The basics</h3>
+  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and always moves to the lowest square next to it. The number on a square is its height: 1 is low, 9 is high.</p></div>
+  <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>Stones turn it</b>Drag a stone from your tray onto a square, or tap a square. The water has to go around it. Tap a stone on the map to take it back.</p></div>
+  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Ties split it</b>If two squares are equally low, the water goes both ways. Flat is fine, uphill never.</p></div>
+  <div class="tip tip-go"><span class="tip-ic stepn" aria-hidden="true">4</span><span><b>Press Pour</b>Watch the water run. Every fire it reaches goes out.</span></div>
+  <h3 class="hh">On the map</h3>
   <div class="tips">
-    <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can't pass. No stones on them.</span></div>
-    <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>Pro only. Water falls in and stops.</span></div>
-    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"></span><span id="helpDaily"><b>Every day</b>3 levels, 4 tries each.</span></div>
+    <div class="tip"><span class="tip-ic ti t-drip" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M20 3C14 14 6 22 6 31a14 14 0 0 0 28 0C34 22 26 14 20 3z" fill="#2F80D1" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span><b>Drip</b>The little water drop. The water starts here.</span></div>
+    <div class="tip"><span class="tip-ic ti t-fire" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg></span><span><b>Fires</b>Reach every one to clear the level.</span></div>
+    <div class="tip"><span class="tip-ic ti t-stone" aria-hidden="true"></span><span><b>Stones</b>Yours to place. Not on Drip, a fire or a rock.</span></div>
+    <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can’t pass, and stones can’t go on them.</span></div>
+    <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>Pro only. Water that falls in stops there.</span></div>
+    <div class="tip"><span class="tip-ic ti t-ht" aria-hidden="true"><span class="ti-ht"><i></i><i></i><i></i></span></span><span><b>Colours</b>Dark green is low ground, sandy is high ground.</span></div>
+    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, after your first pour, arrows show where the water goes next.</span></div>
+  </div>
+  <h3 class="hh">Your tools</h3>
+  <div class="tips">
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><span class="ti-dots"><i></i><i></i><i class="used"></i></span></span><span><b>Tries</b>Each pour uses one try. You get 4 per level. Pouring the same stones again is free.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Undo</b>Takes back your last stone move. 5 a day on Beginner, 4 on Intermediate, 3 on Pro.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5a5.5 5.5 0 0 0-3.2 10c.6.5.9 1.1.9 1.8V15h4.6v-.7c0-.7.3-1.3.9-1.8A5.5 5.5 0 0 0 10 2.5zM8 17.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Hint</b>One per level. It shows where the water should turn, but halves the drops for that level.</span></div>
+  </div>
+  <h3 class="hh">Every day</h3>
+  <div class="tips">
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><span class="ti-lv"><i></i><i></i><i></i></span></span><span><b>Three levels</b>Beginner, Intermediate, then Pro. Finishing one opens the next. Out of tries? You see the answer and move on.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8 3c-2 3-4 5-4 7.5a4 4 0 0 0 8 0C12 8 10 6 8 3zM15 9c-1.5 2.3-3 3.8-3 5.7a3 3 0 0 0 6 0c0-1.9-1.5-3.4-3-5.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><b>Drops and levels</b>Fires you put out earn drops. Drops fill your level bar.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2c1.5 3.5 5 5 5 9.5a5 5 0 0 1-10 0c0-2.5 1.5-4 2-6 1 1.5 1.5 2 2.5 2.5.5-2 0-4 .5-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span><b>Streak</b>Play on days in a row to grow your streak and earn bonus drops.</span></div>
+    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"></span><span id="helpDaily"><b>New maps</b>Everyone gets the same 3 maps. New ones come at midnight, your time.</span></div>
   </div>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
-  <button class="cta" data-close id="helpPlay">Play today's map</button>
+  <button class="cta" data-close id="helpPlay">Play today’s map</button>
   <button class="cta alt" id="helpLearn">Watch the intro again</button>
 </dialog>
 
@@ -204,7 +225,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <div class="lt-dots" id="learnDots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="mini learn" id="learnBoard"></div>
     <p class="learn-say" id="learnSay" aria-live="polite"><span class="ls-do" id="learnDo"></span><span class="ls-what" id="learnWhat"></span></p>
-    <div class="lt-tray" id="learnTray" aria-hidden="true"><span class="lt-box"><span class="lt-stone" id="learnStone"></span></span><span class="lt-tl">Your stone</span></div>
+    <div class="lt-tray" id="learnTray"><span class="plates lt-plates"><span class="plate"><button class="tstone lt-tstone" id="learnStone" type="button" aria-label="Your stone: drag it onto the glowing square, or tap the glowing square"></button></span></span><span class="lt-tl">Your stone<small>Drag it, or tap the glowing square</small></span></div>
     <div class="lt-go"><button class="cta big" id="learnPour">Pour</button></div>
   </div>
   <div id="learnEnd" hidden>

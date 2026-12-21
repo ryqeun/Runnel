@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 103;
+  var BUILD = 104;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -66,6 +66,27 @@
       c(FIRE_ICON, f, f + ' fires', 'c-fire') + c(CHIP.stone, '×' + st, st + ' stones') +
       (d !== 'b' ? c(CHIP.rock, '', 'rocks') : c(CHIP.arrow, '', 'arrows help', 'c-arrow')) + (d === 'p' ? c(CHIP.hole, '', 'holes') : '') +
       c(CHIP.tries, triesFor(d), triesFor(d) + ' tries') + '</span>';
+  }
+  /* The level's pieces, always under the map on every level: a few clear labelled chips (the level and tries are already shown above) */
+  function lvRowHtml(d) {
+    var sv = key ? savedMap(d, key) : null, pro = d === 'p' && key && key >= R.PRO_FROM;
+    var cf = key && key >= R.CURVE_FROM ? R.CURVE[d] : pro ? R.PRO : R.GARDEN[d];
+    var f = sv && sv.fl ? sv.fl.length : cf.flowers, st = sv && sv.k ? sv.k : cf.stones;
+    var c = function (ico, txt, cls) { return '<span class="lvp' + (cls ? ' ' + cls : '') + '">' + ico + '<span>' + txt + '</span></span>'; };
+    return c(FIRE_ICON, f + ' fire' + (f === 1 ? '' : 's'), 'p-fire') + c(CHIP.stone, st + ' stone' + (st === 1 ? '' : 's'), 'p-stone') +
+      (d === 'b' ? c(CHIP.arrow, 'Arrows', 'p-arrow') : c(CHIP.rock, 'Rocks', 'p-rock')) + (d === 'p' ? c(CHIP.hole, 'Holes', 'p-hole') : '');
+  }
+  var lvRowKey = '';
+  function renderLvRow() {
+    var el = $('lvRow'); if (!el) return;
+    var show = !practice && (diff === 'b' || diff === 'i' || diff === 'p') && !!DIFF[diff];
+    el.hidden = !show; if (!show) { lvRowKey = ''; return; }
+    var k = diff + '|' + key;
+    if (k === lvRowKey) return;
+    lvRowKey = k; el.innerHTML = lvRowHtml(diff);
+    el.setAttribute('aria-label', 'On this map: ' + el.textContent.replace(/(\D)(?=\d)/g, '$1, ').trim());
+    el.setAttribute('role', 'note');
+    el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein');
   }
   /* A heads-up card for something new on the map: slides in under the header, goes by itself */
   function headsUp(kind, title, text) {
@@ -164,7 +185,7 @@
     if (!isDone()) { day.closed = true; save(); }
     if (!day.reward) awardDay();
     if (!practice && diff !== 'w' && !devOffset && todayKey() !== key) { clearPops(); closeDlg($('dlgDone')); ensureMaps(todayKey(), function () { loadDaily(); }); toast('It\u2019s a new day, so here are today\u2019s maps.'); return; }   // midnight passed mid-map: go to the new day, not a level of the old one
-    if (nx) { clearPops(); setDiff(nx, true); var hn = $('hint'); hn.innerHTML = levelChips(nx); hn.classList.remove('fadein'); void hn.offsetWidth; hn.classList.add('fadein'); }
+    if (nx) { clearPops(); setDiff(nx, true); }
     else afterPops(openDone);
   }
   function winNeed(par) { return par; }                 // win = water every fire
@@ -410,9 +431,9 @@
     var board = $('board'), fx = modeFx; modeFx = 0;
     board.innerHTML = '';
     board.classList.remove('enter', 'modein'); void board.offsetWidth; board.classList.add(fx ? 'modein' : 'enter');
-    var rvd = (2 * W - 2) * 22 + 260, sp = P.spring !== undefined ? P.spring : P.pour;   // the water comes after the last square lands, spreading out from Drip
+    var rvd = (2 * W - 2) * 34 + 420, sp = P.spring !== undefined ? P.spring : P.pour;   // the water comes after the last square lands, spreading out from Drip
     if (fx) { board.style.setProperty('--rvd', rvd + 'ms'); board.style.setProperty('--rx', ((sp % W + .5) / W * 100).toFixed(1) + '%'); board.style.setProperty('--ry', (((sp / W | 0) + .5) / W * 100).toFixed(1) + '%'); }
-    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein'); }, fx ? rvd + 700 : 400);
+    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein'); }, fx ? rvd + 1700 : 400);
     if (fx) {   // switching level: a little wave of squares from the side you moved to, and the level chip flips
       var lc = $('btnDiff'); lc.classList.remove('flipin'); void lc.offsetWidth; lc.classList.add('flipin');
       sfx('map', 0.14); if (day && day.pours && day.pours.length) sfx('trickle', rvd / 1000);   // the sweep, then the water as it spreads back
@@ -423,10 +444,10 @@
     for (var i = 0; i < W * W; i++) {
       var c = makeCell(P.heights[i], i, W, P.heights.feat, P);
       c.tabIndex = i === 0 ? 0 : -1;      // one tab stop; arrow keys move inside the map
-      if (fx) { var col = i % W, row = i / W | 0; c.style.setProperty('--cd', ((fx > 0 ? col : W - 1 - col) + row) * 22 + 'ms'); c.style.setProperty('--mx', (fx > 0 ? 14 : -14) + 'px'); c.classList.add('modepop'); }
+      if (fx) { var col = i % W, row = i / W | 0; c.style.setProperty('--cd', ((fx > 0 ? col : W - 1 - col) + row) * 34 + 'ms'); c.style.setProperty('--mx', (fx > 0 ? 14 : -14) + 'px'); c.classList.add('modepop'); }
       board.appendChild(c); cells.push(c);
     }
-    if (fx) { var mine = cells; setTimeout(function () { mine.forEach(function (c) { c.classList.remove('modepop'); }); }, 900); }
+    if (fx) { var mine = cells; setTimeout(function () { mine.forEach(function (c) { c.classList.remove('modepop'); }); }, (2 * W - 2) * 34 + 800); }
   }
   function firesOut() {                                  // fires put out by any pour on this map today
     var n = day && day.pours ? day.pours.length - (anim || holdPar ? 1 : 0) : 0;   // while the water runs, the new pour hasn't put anything out yet
@@ -598,7 +619,7 @@
       $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
       $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
-    renderFoot();
+    renderFoot(); renderLvRow();
     $('trayBox').hidden = (!practice && isDone()) || !!(practice && !practice.rush && practice.won);
     var free = isDone() ? 0 : stoneMax() - day.stones.length, tray = '';
     tray += '<span class="plates">';
@@ -1241,7 +1262,7 @@
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!document.startViewTransition || reduce || settings.theme === v) { go(); return; }
     var r = from && from.getBoundingClientRect ? from.getBoundingClientRect() : null, root = document.documentElement;
-    root.style.setProperty('--vx', (r ? r.left + r.width / 2 : innerWidth / 2) + 'px'); root.style.setProperty('--vy', (r ? r.top + r.height / 2 : innerHeight / 2) + 'px');
+    root.style.setProperty('--vx', (r ? r.left + r.width / 2 : innerWidth / 2) / zk() + 'px'); root.style.setProperty('--vy', (r ? r.top + r.height / 2 : innerHeight / 2) / zk() + 'px');
     root.classList.add('themevt');
     try { var t = document.startViewTransition(go); t.finished.then(function () { root.classList.remove('themevt'); }, function () { root.classList.remove('themevt'); }); } catch (e) { root.classList.remove('themevt'); go(); }
   }
@@ -1494,6 +1515,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Drag stones: from the tray onto the map, around the map, or off the map to take them back.
      Tapping still works (tap a tray stone, then a square). */
   var drag = null, suppressClick = false;
+  function zk() { return window.RUNNEL_K || 1; }   // screen pixels per page pixel (1 except on wide-but-tall screens, see boot.js)
   function cellAt(x, y) {
     var el = document.elementFromPoint(x, y);
     var c = el && el.closest && el.closest('#board .cell');
@@ -1509,6 +1531,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function canEdit() { return !anim && !perfect && !isDone() && !(rush && rush.busy); }   // no stones during the Rush countdown or between maps
   document.addEventListener('pointerdown', function (e) {
     if (!canEdit()) return;
+    if (e.target.closest && e.target.closest('#dlgLearn')) return;   // the tutorial's stone has its own drag
     var t = e.target.closest && e.target.closest('.tstone');
     var i = t ? -1 : cellAt(e.clientX, e.clientY);
     if (!t && (i < 0 || day.stones.indexOf(i) < 0)) return;
@@ -1526,7 +1549,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (drag.trayEl) drag.trayEl.classList.add('dragging');
       clearSel(); armed = false;
     }
-    drag.ghost.style.transform = 'translate(' + (e.clientX - drag.gs / 2) + 'px,' + (e.clientY - drag.gs / 2 - 8) + 'px)';
+    drag.ghost.style.transform = 'translate(' + (e.clientX / zk() - drag.gs / 2) + 'px,' + (e.clientY / zk() - drag.gs / 2 - 8) + 'px)';
     var i = cellAt(e.clientX, e.clientY);
     if (i !== drag.over) {
       if (drag.over >= 0) cells[drag.over].classList.remove('drop');
@@ -1594,7 +1617,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
     t.textContent = msg;   // the text is there before it slides in, so its width never jumps
     var row = !document.querySelector('dialog[open]') && $('btnDiff'), rb = row && row.getBoundingClientRect();   // on the map, it sits under the level row, so it never hides the level, the fires or the tries it talks about
-    t.style.setProperty('top', rb && rb.bottom > 0 && rb.bottom < innerHeight / 2 ? Math.round(rb.bottom + 8) + 'px' : '', 'important');
+    t.style.setProperty('top', rb && rb.bottom > 0 && rb.bottom < innerHeight / 2 ? Math.round(rb.bottom / zk() + 8) + 'px' : '', 'important');
     var sr = $('srLive'); if (!sr) { sr = document.createElement('div'); sr.id = 'srLive'; sr.className = 'sr'; sr.setAttribute('role', 'status'); document.body.appendChild(sr); }
     sr.textContent = ''; setTimeout(function () { sr.textContent = msg; }, 30);   // screen readers hear it from a quiet live region
     if (!t.classList.contains('on')) { void t.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('on'); }); }); }   // the hidden state is drawn once first, so it always slides in instead of jumping
@@ -1979,7 +2002,6 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var demoTimer = 0;
   function openHelp() {
     var sc = function (d) { var b = blurb(d).match(/(\d+) stones?/); return b ? +b[1] : 0; }, n1 = sc('b');
-    $('helpDaily').innerHTML = '<b>Every day</b>3 levels, 4 tries each.';
     $('fieldGuide').innerHTML = Object.keys(R.DNA).map(function (k) {
       return '<div class="dnacell">' + emblem(k) + '<span>' + R.DNA[k].name + '</span><small>' + R.DNA[k].line + '</small></div>';
     }).join('');
@@ -2549,7 +2571,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var AV_COUNT = 40, pickAv = -1;
   function avFor(uid) { var h = 2166136261, u = String(uid || ''); for (var i = 0; i < u.length; i++) h = Math.imul(h ^ u.charCodeAt(i), 16777619) >>> 0; return (h >>> 4) % AV_COUNT; }
   function myAv() { var a = acct(); return a && a.av >= 0 && a.av < AV_COUNT ? a.av : avFor(a && a.uid); }
-  function avSrc(n) { return 'icons/av/' + ((n >= 0 && n < AV_COUNT ? n : 0) | 0) + '.svg'; }
+  var AV_VER = 2;   // bump when the pictures change, so phones fetch the new ones
+  function avSrc(n) { return 'icons/av/' + ((n >= 0 && n < AV_COUNT ? n : 0) | 0) + '.webp?v=' + AV_VER; }
+  /* Profile pictures: warm the cache once the page is idle, the player's own first, so menus and boards never wait on them */
+  (function () {
+    var go = function () { var order = [myAv()]; for (var i = 0; i < AV_COUNT; i++) if (i !== order[0]) order.push(i); order.forEach(function (n, k) { setTimeout(function () { var im = new Image(); im.decoding = 'async'; im.src = avSrc(n); }, k * 40); }); };
+    try { (window.requestIdleCallback || function (f) { setTimeout(f, 1200); })(go, { timeout: 2500 }); } catch (e) {}
+  })();
   function randomNick() {                              // a fresh nickname every press, short enough for the 16-letter limit
     for (var t = 0; t < 40; t++) {
       var n = NICK_A[Math.random() * NICK_A.length | 0] + ' ' + NICK_B[Math.random() * NICK_B.length | 0];
@@ -3219,6 +3247,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var g = c.querySelector('.lt-ghost'); if (tgt && !g) { g = document.createElement('i'); g.className = 'lt-ghost'; c.appendChild(g); } else if (!tgt && g) g.remove();   // where the stone goes, shown faintly
     });
     $('learnTray').classList.toggle('on', st.act === 'stone' && !learn.busy);
+    if (st.act !== 'stone' || learn.busy) $('learnStone').classList.remove('armed');
     Array.prototype.forEach.call($('learnDots').children, function (d, k) { d.className = k < st.dot ? 'done' : k === st.dot ? 'on' : ''; });
     learnSayIt(what || st.what, learn.busy ? 'Watch the water…' : st.act2);
     var b = $('learnPour');
@@ -3240,13 +3269,57 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !from.animate) { done(); return; }
     var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), fly = document.createElement('i');
-    fly.className = 'lt-fly'; fly.style.cssText = 'left:' + a.left + 'px;top:' + a.top + 'px;width:' + a.width + 'px;height:' + a.height + 'px';
+    var K = zk(); fly.className = 'lt-fly'; fly.style.cssText = 'left:' + a.left / K + 'px;top:' + a.top / K + 'px;width:' + a.width / K + 'px;height:' + a.height / K + 'px';
     document.getElementById('dlgLearn').appendChild(fly);
-    var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2), sc = Math.min(b.width, b.height) * .62 / a.width;
+    var dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / K, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / K, sc = Math.min(b.width, b.height) * .62 / a.width;
     learn.busy = true; $('learnTray').classList.remove('on');
     var an = fly.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 40) + 'px) scale(' + (1 + sc) / 2 * 1.15 + ')', offset: .55 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .3, 1)' });
     an.onfinish = function () { fly.remove(); done(); };
   }
+  /* The tutorial's stone works exactly like the game's: drag it onto the glowing square, or tap it and then tap the square. */
+  var ltDrag = null;
+  function ltCellAt(x, y) { var el = document.elementFromPoint(x, y), c = el && el.closest && el.closest('#learnBoard .cell'); return c ? +c.dataset.i : -1; }
+  function ltPlace(i) { learn.busy = false; learn.stones = [i]; learn.step++; buzz(12); thock(); $('learnStone').classList.remove('armed'); learnShow(); var to = learn.list[i]; to.classList.add('settle'); setTimeout(function () { to.classList.remove('settle'); }, 420); }
+  $('learnStone').addEventListener('pointerdown', function (e) {
+    var st = learn && LEARN_STEPS[learn.step];
+    if (!st || learn.busy || st.act !== 'stone') return;
+    ltDrag = { x: e.clientX, y: e.clientY, moved: false, ghost: null, over: -1, id: e.pointerId };
+    try { this.setPointerCapture(e.pointerId); } catch (er) {}
+  });
+  $('learnStone').addEventListener('pointermove', function (e) {
+    if (!ltDrag) return;
+    if (!ltDrag.moved && Math.abs(e.clientX - ltDrag.x) + Math.abs(e.clientY - ltDrag.y) < 8) return;
+    if (!ltDrag.moved) {
+      ltDrag.moved = true; this.classList.remove('armed');
+      var cw = learn.list[0] ? learn.list[0].offsetWidth : 60; ltDrag.gs = Math.round(Math.max(40, Math.min(70, cw * .8)));
+      ltDrag.ghost = document.createElement('i'); ltDrag.ghost.className = 'lt-fly lt-drag';
+      ltDrag.ghost.style.width = ltDrag.ghost.style.height = ltDrag.gs + 'px';
+      $('dlgLearn').appendChild(ltDrag.ghost); this.classList.add('dragging');
+    }
+    ltDrag.ghost.style.left = (e.clientX / zk() - ltDrag.gs / 2) + 'px'; ltDrag.ghost.style.top = (e.clientY / zk() - ltDrag.gs / 2 - 10) + 'px';
+    var i = ltCellAt(e.clientX, e.clientY);
+    if (i !== ltDrag.over) { if (ltDrag.over >= 0 && learn.list[ltDrag.over]) learn.list[ltDrag.over].classList.remove('drop'); ltDrag.over = i; if (i >= 0) learn.list[i].classList.add('drop'); }
+    e.preventDefault();
+  });
+  function ltEnd(commit) {
+    if (!ltDrag) return;
+    var d = ltDrag, st = learn && LEARN_STEPS[learn.step]; ltDrag = null;
+    $('learnStone').classList.remove('dragging');
+    if (d.ghost) d.ghost.remove();
+    if (d.over >= 0 && learn && learn.list[d.over]) learn.list[d.over].classList.remove('drop');
+    if (!learn || !st || st.act !== 'stone') return;
+    if (!d.moved) {   // a tap picks the stone up, like in the game
+      var on = !$('learnStone').classList.contains('armed');
+      $('learnStone').classList.toggle('armed', on);
+      learnSayIt(st.what, on ? 'Now tap the glowing square.' : st.act2);
+      return;
+    }
+    if (!commit || d.over < 0) { learnSayIt(st.what, 'Drop it on the glowing square.', true); return; }
+    if (d.over !== st.target) { learnNudge(learn.list[d.over]); learnSayIt(st.what, 'Not that one: drop it on the glowing square.', true); return; }
+    ltPlace(d.over);
+  }
+  $('learnStone').addEventListener('pointerup', function () { ltEnd(true); });
+  $('learnStone').addEventListener('pointercancel', function () { ltEnd(false); });
   function learnPourNow() {
     var st = LEARN_STEPS[learn.step], M = learn.map, rows = M.h.length / M.w;
     var r = R.simulate(learn.hts, M.w, rows, M.spring, learn.stones); r.pour = M.spring;
