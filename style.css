@@ -3175,3 +3175,21 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 #dlgDone .sharerow { grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
 #dlgDone .sharerow .cta { height: 54px; min-height: 54px; padding: 0 12px; font-size: 17px; border-radius: 16px; }
 #dlgDone .shareblock .countdown { margin: 0 !important; padding-top: 12px; border-top: 1.5px solid var(--hair); font-size: 15px; }
+
+/* How to play: section headings, and one icon tile style for every line (ink tile in light, cream tile in dark, like the menu) */
+#dlgHelp .hh { margin: 20px 0 8px; font-size: 13px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--muted); }
+#dlgHelp .goal + .hh { margin-top: 16px; }
+#dlgHelp .tips { margin: 0; }
+#dlgHelp .tip-go { margin: 6px 0 0; }
+#dlgHelp .tip-ic { width: 42px; height: 42px; border-radius: 13px; }
+.tip-ic.ti, .tip-ic.ti-n { display: grid; place-items: center; background: #3A1A12; color: #FFF4E6; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(58, 26, 18, .25); }
+:root[data-theme="dark"] .tip-ic.ti, :root[data-theme="dark"] .tip-ic.ti-n { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #3A1A12; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tip-ic.ti, :root:not([data-theme="light"]) .tip-ic.ti-n { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #3A1A12; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45); } }
+.tip-ic.ti-n { border-radius: 50% !important; font-weight: 800; font-size: 17px; }
+.tip-ic.ti svg { width: 24px; height: 24px; }
+.tip-ic.t-drip svg, .tip-ic.t-fire svg { width: 26px; height: 28px; }
+.tip-ic.t-stone::before { content: ""; width: 28px; height: 28px; background: var(--stone-img) center / contain no-repeat; }
+.ti-dots { display: inline-flex; gap: 3px; } .ti-dots i { width: 8px; height: 8px; border-radius: 50%; background: #2F80D1; box-shadow: 0 0 0 1.5px currentColor; } .ti-dots i.used { background: transparent; }
+.ti-lv { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; } .ti-lv i { width: 5px; border-radius: 2px; background: currentColor; } .ti-lv i:nth-child(1) { height: 7px; } .ti-lv i:nth-child(2) { height: 12px; } .ti-lv i:nth-child(3) { height: 18px; }
+.ti-ht { display: inline-flex; gap: 2px; } .ti-ht i { width: 8px; height: 18px; border-radius: 3px; } .ti-ht i:nth-child(1) { background: var(--h1); } .ti-ht i:nth-child(2) { background: var(--h5); } .ti-ht i:nth-child(3) { background: var(--h9); }
+.ti-ar { font-size: 15px; line-height: 1; }

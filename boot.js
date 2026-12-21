@@ -26,7 +26,7 @@
   function fit() {
     try {
       var W = window.innerWidth, H = window.innerHeight, z = 1;
-      if (W >= 600 && H > W * 1.12) z = Math.max(1, Math.min(W / 500, H / 880));
+      if (W >= 600 && H > W * 1.12) z = Math.max(1, Math.min(W / 500, H / 960));
       if (z > 1.04) { html.style.zoom = z.toFixed(3); html.classList.add('uiz'); } else { html.style.zoom = ''; html.classList.remove('uiz'); }
       var k = probe(); window.RUNNEL_K = k;
       html.style.setProperty('--vh100', (H / k).toFixed(1) + 'px');
