@@ -1,12 +1,13 @@
 // Offline cache. Bump VERSION on every release so players get the new files, and BUILD in core.js, app.js and index.html to match.
-const VERSION = 'runnel-v103';
+const VERSION = 'runnel-v104';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'boot.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
+const AVATARS = Array.from({ length: 40 }, (_, i) => 'icons/av/' + i + '.webp?v=2');
 const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png', 'icons/logo-dark.png', 'icons/logo-light-48.png', 'icons/logo-dark-48.png', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-any-192.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(async c => {
     await c.addAll(SHELL);                                       // the game must be complete to install
-    await Promise.all(OPTIONAL.map(f => c.add(f).catch(() => {}))); // a missing icon never blocks install
+    await Promise.all(OPTIONAL.concat(AVATARS).map(f => c.add(f).catch(() => {}))); // a missing icon never blocks install
   }).then(() => self.skipWaiting()));
 });
 
@@ -22,6 +23,11 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
+  // Pictures and fonts never change under the same address: answer from the cache at once, fetch only if missing.
+  if (u.pathname.startsWith('/icons/') || u.pathname.startsWith('/fonts/')) {
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); } return res; })));
+    return;
+  }
   e.respondWith((async () => {
     try {
       const res = await Promise.race([
