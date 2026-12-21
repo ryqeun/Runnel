@@ -3193,3 +3193,9 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 .ti-lv { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; } .ti-lv i { width: 5px; border-radius: 2px; background: currentColor; } .ti-lv i:nth-child(1) { height: 7px; } .ti-lv i:nth-child(2) { height: 12px; } .ti-lv i:nth-child(3) { height: 18px; }
 .ti-ht { display: inline-flex; gap: 2px; } .ti-ht i { width: 8px; height: 18px; border-radius: 3px; } .ti-ht i:nth-child(1) { background: var(--h1); } .ti-ht i:nth-child(2) { background: var(--h5); } .ti-ht i:nth-child(3) { background: var(--h9); }
 .ti-ar { font-size: 15px; line-height: 1; }
+/* Desktop: the map's chips fit on one line in the side column */
+@media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) {
+  .lvrow { gap: 6px; flex-wrap: nowrap; }
+  .lvp { height: 30px; padding: 0 10px 0 7px; font-size: 13.5px; gap: 5px; }
+  .lvp svg, .lvp .ficon { width: 17px; height: 17px; }
+}

@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 105;
+  var BUILD = 106;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -2167,7 +2167,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     g.textAlign = 'right'; g.fillText(SHARE_URL, 980, 1275); g.textAlign = 'left';
     return cv;
   }
-  var LOGO_IMG = new Image(); LOGO_IMG.crossOrigin = 'anonymous'; LOGO_IMG.src = 'icons/logo-light.png';   // so a copy served from a CDN can't block saving the picture
+  var LOGO_IMG = new Image(); LOGO_IMG.crossOrigin = 'anonymous'; LOGO_IMG.src = 'icons/logo-light.png?v=106';   // so a copy served from a CDN can't block saving the picture
   /* The Runnel logo, drawn for pictures: tile frame, 3x3 map, river */
   function drawLogo(g, x, y, s, frame) {
     var u = s / 48, rr = function (a, b, w, h, rad) { g.beginPath(); g.moveTo(a + rad, b); g.arcTo(a + w, b, a + w, b + h, rad); g.arcTo(a + w, b + h, a, b + h, rad); g.arcTo(a, b + h, a, b, rad); g.arcTo(a, b, a + w, b, rad); g.closePath(); };
