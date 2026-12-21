@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 104;
+  var BUILD = 105;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -84,7 +84,7 @@
     var k = diff + '|' + key;
     if (k === lvRowKey) return;
     lvRowKey = k; el.innerHTML = lvRowHtml(diff);
-    el.setAttribute('aria-label', 'On this map: ' + el.textContent.replace(/(\D)(?=\d)/g, '$1, ').trim());
+    el.setAttribute('aria-label', 'On this map: ' + Array.prototype.map.call(el.children, function (x) { return x.textContent; }).join(', '));
     el.setAttribute('role', 'note');
     el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein');
   }
@@ -3124,8 +3124,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     ['learnWelcome', 'learnCards', 'learnTry', 'learnEnd'].forEach(function (p) { $(p).hidden = p !== id; });
     var d = $('dlgLearn'), t = $('learnTitle'), inner = id !== 'learnWelcome';
     if (t.textContent !== LEARN_TITLES[id]) { t.textContent = LEARN_TITLES[id]; t.classList.remove('lsin'); void t.offsetWidth; t.classList.add('lsin'); }   // the title says where you are
-    $('learnBackBtn').hidden = !inner; d.classList.toggle('hasback', inner);
-    var gb = d.querySelector('.sback.abs'); if (gb && inner) gb.hidden = true;   // one Back at a time
+    var fromSheet = !!d.dataset.back, gb = d.querySelector('.sback.abs');
+    $('learnBackBtn').hidden = !(inner || fromSheet); d.classList.toggle('hasback', inner || fromSheet);
+    if (gb) gb.hidden = true;   // one Back, always in the header row next to the title
     $('lwSkip').hidden = !!store.get('learned', 0) || !!store.get('seenHelp', false);   // already playing today's maps: the X is the way back, no second exit
     if (id === 'learnEnd') {
       var back = !!store.get('learned', 0);
@@ -3202,6 +3203,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     miniBoard($('welcomeBoard'), [1], true, false, true);
     learnPanel('learnWelcome');
     pushDlg('dlgLearn');
+    learnPanel('learnWelcome');   // again once the sheet knows where it was opened from, so its Back sits in the header
   }
   /* The guided intro: pour, place a stone, pour again, then one more tiny map that shows water splitting.
      target: the square to tap (the spring means Pour), -1 = a message with a Next/Continue button. */
@@ -3351,6 +3353,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (st.last) { learn = null; learnPanel('learnEnd'); }
   });
   $('learnBackBtn').addEventListener('click', function () {   // Back inside the intro: a step back in the tutorial, else the welcome page
+    if (!$('learnWelcome').hidden) { sheetBack($('dlgLearn')); return; }   // on the welcome page: back to the sheet it was opened from
     if (learn && !learn.busy && learn.step > 0 && !$('learnTry').hidden) {
       var st = learn.step - 1; while (st > 0 && LEARN_STEPS[st].act === 'next') st--;   // land on a step you can do again
       if (LEARN_STEPS[st].map !== learn.map || st < learn.step) { learn.step = st; learnMap(LEARN_STEPS[st].map); if (st >= 2 && LEARN_STEPS[st].map === LEARN) learn.stones = [LEARN_STEPS[1].target]; learnShow(); return; }
