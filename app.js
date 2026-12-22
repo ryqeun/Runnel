@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 110;
+  var BUILD = 111;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -718,6 +718,12 @@
   function proSoon() { return 'From ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ', Pro gets ' + R.PRO.stones + ' stones and ' + R.PRO.flowers + ' fires'; }   // one wording everywhere
   var TAP = (window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches)) || 'ontouchstart' in window ? 'Tap' : 'Click';
   function tapWord() { return TAP; }   // decided once, so every screen uses the same word
+  function tapWords(t) { return TAP === 'Tap' ? t : String(t).replace(/\b([Tt])ap\b/g, function (m, c) { return c === 'T' ? 'Click' : 'click'; }); }
+  if (TAP !== 'Tap') ['dlgHelp', 'learnTray', 'dlgLearn'].forEach(function (id) {   // the written help says Click with a mouse, like the live tutorial lines
+    var el = document.getElementById(id); if (!el) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), n; while ((n = w.nextNode())) if (/\b[Tt]ap\b/.test(n.nodeValue)) n.nodeValue = tapWords(n.nodeValue);
+    el.querySelectorAll('[aria-label]').forEach(function (x) { x.setAttribute('aria-label', tapWords(x.getAttribute('aria-label'))); });
+  });
   var pourNote = '';   // what the last pour did, kept on screen until a stone moves
   function hint(msg) {
     var t = msg;
@@ -893,7 +899,7 @@
   function rushStep(m) { return m < 3 ? [5, 0] : m < 8 ? [7, 1] : m < 15 ? [7, 2] : m < 22 ? [8, 3] : [8, 4]; }   // Rush gets harder as the run goes on
   function rushTick() {
     if (!rush) return;
-    if (document.hidden) { rush.endAt = Date.now() + rush.left; return; }   // pause while the app is in the background
+    if (document.hidden || document.querySelector('dialog[open]:not(.closing)')) { rush.endAt = Date.now() + rush.left; return; }   // pause while the app is in the background or a sheet is open
     rush.left = Math.max(0, rush.endAt - Date.now());
     var s = Math.ceil(rush.left / 1000);
     if (s <= 10 && s > 0 && s !== rush.lastBeat && rush.endAtSet) { rush.lastBeat = s; if (settings.sound) tone(s <= 3 ? 988 : 784, 0, 0.07, 0.035); }   // the last ten seconds tick
@@ -1167,7 +1173,7 @@
       if (!practice && isDone()) {
         var ts = trailState(key);
         if (ts.state === 'playing' && nextMap()) hint(r.count >= P.par ? '' : 'Out of tries. See the answer, or go on to ' + DIFF[nextMap()].name + '.');
-        else { var go = function () { if (!opened) { opened = true; document.removeEventListener('pointerdown', go, true); afterPops(openDone); } }, opened = false;   // the win lands: results after 4 s, or sooner with a tap
+        else { var was = diff + key, go = function () { if (!opened) { opened = true; document.removeEventListener('pointerdown', go, true); if (!practice && diff + key === was) afterPops(openDone); } }, opened = false;   // the win lands: results after 4 s, or sooner with a tap
           setTimeout(function () { document.addEventListener('pointerdown', go, true); }, 900); setTimeout(go, 4000); }
       }
       else if (r.count >= P.par) hint(tipFor(r));
@@ -1941,7 +1947,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       html += '<button type="button" class="' + cls + '" data-says="' + dayName(k) + (k === today ? ' (today)' : '') + ': ' + says + '" aria-label="' + dayName(k) + ': ' + says + '">' + Number(k.slice(8)) + '</button>';
     }
     $('calGrid').innerHTML = html; $('lgShield').hidden = html.indexOf('w-shield') < 0; $('calTip').textContent = tapWord() + ' a day to see how it went.';
-    $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks';
+    $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks'; $('calGrid').setAttribute('aria-label', 'Days you played ' + (rows === 1 ? 'this week' : 'in the last ' + rows + ' weeks'));
     var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few; $('calTip').hidden = few;
   }
   function dayClears(k) { var n = 0; ['', ':b', ':p'].forEach(function (sfx) { var h = store.get('hist' + sfx, {})[k]; if (h && h.b >= h.p) n++; }); return n; }
@@ -2497,7 +2503,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!j || !j.ok || !j.top.length) return;
       var t = j.top[0], me = j.me, pct = me && j.total > 1 && me.below ? Math.floor(me.below / (j.total - 1) * 100) : 0;
       var tied = me ? (j.top || []).filter(function (x) { return x.rank === me.rank; }).length - 1 : 0;
-      $('doneLbText').innerHTML = me ? '<b>' + (tied > 0 ? 'Tied #' : '#') + me.rank + '</b> of ' + j.total + ' today' : 'Today\u2019s leaderboard';
+      $('doneLbText').innerHTML = me ? (j.total === 1 ? '<b>First</b> on today\u2019s board' : '<b>' + (tied > 0 ? 'Tied #' : '#') + me.rank + '</b> of ' + j.total + ' today') : 'Today\u2019s leaderboard';
       box.hidden = false;
       if (me && me.rank <= 10 && j.total >= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
       if (me && me.rank === 1 && j.total >= 3) { var hb = store.get('badges', {}); if (!hb.champion) { hb.champion = key; store.set('badges', hb); badgeToast('champion'); } }
@@ -2540,11 +2546,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       $('boardList').classList.remove('loading'); $('boardList').classList.remove('swap'); void $('boardList').offsetWidth; $('boardList').classList.add('swap');
       var mine = boardDiff === 't' ? null : store.get(dk(k, boardDiff), null), finished = boardDiff !== 't' && (boardDay < 0 || (mine && (mine.done || mine.reward || mine.closed)));
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
-        (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : 'No players yet';
+        (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : '';
       $('boardList').innerHTML = j.top.map(function (r, n) {
         var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
         return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
-      }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>Nobody here yet</b><span>Finish this level and you\u2019re first on the board.</span></li>';
+      }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>Nobody here yet</b><span>' + (boardDay === 'all' || boardDay === 'week' || boardDay < 0 || finished || (boardDiff === 't' && trailState(todayKey()).state !== 'playing') ? 'No scores on this board yet.' : 'Finish this level and you\u2019re first on the board.') + '</span></li>';
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + (rr2.pid ? ' (#' + rr2.pid + ')' : '') + ': ' + rr2.count + ' fires in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '. ' + tapWord() + ' a level above to watch their tries.'; return; }
@@ -3234,7 +3240,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function learnSayIt(what, act, warn) {
     var w = $('learnWhat'), d = $('learnDo');
     if (w.textContent !== what) { w.textContent = what; w.classList.remove('lsin'); void w.offsetWidth; w.classList.add('lsin'); }
-    act = String(act || '').replace(/^Tap\b/, tapWord());   // "Click" with a mouse
+    act = tapWords(act || '');   // "Click" with a mouse, everywhere in the line
     d.textContent = act; d.classList.toggle('warn', !!warn); d.classList.remove('lsin'); void d.offsetWidth; d.classList.add('lsin');
   }
   function learnShow(river, shown, what) {
@@ -3428,7 +3434,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
      the next score starts a fresh nickname. */
   $('menuForget').addEventListener('click', function () {
     var b = this;
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = tapWord() + ' to confirm'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Delete'; }, 4000); return; }
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = tapWord() + ' to confirm'; clearTimeout(b._t); b._t = setTimeout(function () { b.classList.remove('sure'); b.textContent = 'Delete'; }, 8000); return; }
     clearTimeout(b._t); b.classList.remove('sure'); b.textContent = 'Delete';
     var a = acct();
     if (!a || !a.uid || !a.token) { toast('Nothing of yours is on our server yet.'); return; }
@@ -3674,6 +3680,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         m.tries ? 'In progress: ' + (triesFor(d, k) - m.tries) + ' of ' + triesFor(d, k) + ' tries left' : blurb(d)) + (open && !m.tries ? '' : proNote);   // the Pro date shows on every Pro row until then
     });
     var rb = store.get('rushBest', 0);
+    setTimeout(function () { document.querySelectorAll('#dlgDiff .diffopt').forEach(function (x) { x.setAttribute('aria-pressed', String(x.classList.contains('current'))); }); }, 0);
     $('tstat-rush').textContent = '90 seconds, one pour per map' + (rb ? ' \u00B7 best ' + rb : '');
     document.querySelectorAll('[data-mode]').forEach(function (b) { var m = b.dataset.mode; b.classList.toggle('current', m === 'weekly' ? !practice && diff === 'w' : m === 'past' ? !!(practice && practice.past) : !!practice && !practice.past && (m === 'rush') === !!practice.rush); });
     var wk = mapInfo('w', weekNow());
@@ -3737,7 +3744,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   });
   document.querySelectorAll('dialog').forEach(function (d) {
     d.addEventListener('click', function (e) { if (e.target === d) closeDlg(d); });
-    d.addEventListener('cancel', function (e) { if (e.defaultPrevented) return; e.preventDefault(); closeDlg(d); });   // Esc slides it away too
+    d.addEventListener('cancel', function (e) { if (e.defaultPrevented) return; e.preventDefault(); if (d.dataset.back) sheetBack(d); else closeDlg(d); });   // Esc does what the sheet's Back does
   });
   var refreshSplash = function () {};   // set once the start screen exists
   function checkNewDay() {
@@ -3874,6 +3881,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     hideSplash(function () { if (trailState(todayKey()).state !== 'playing') openDone(); });
   });
   $('spHow').addEventListener('click', function () { hideSplash(function () { openHelp(); }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && splashOn && !$('splash').classList.contains('out') && !document.querySelector('dialog[open]')) { e.preventDefault(); hideSplash(); } });   // Esc steps past the start screen to the board
   $('spRush').addEventListener('click', function () { hideSplash(startRush); });
   (function greet() {
     var today = todayKey();
