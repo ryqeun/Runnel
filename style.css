@@ -3240,5 +3240,5 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 .nums .cell.stone .n { background: rgba(58, 26, 18, .62); border-radius: 5px; padding: 0 3px; line-height: 1.25; }
 
 /* Build 119: the tutorial stone holds still once you touch it */
-.lt-tray .tstone:active, .lt-tray .lt-stone:active { animation: none !important; }
+.lt-tray .tstone:active, .lt-tray .lt-stone:active, .lt-tray .tstone:hover, .lt-tray .lt-stone:hover { animation: none !important; }
 .nums .cell .n { z-index: 8; }   /* a square's height stays on top of smoke, logs and the river */

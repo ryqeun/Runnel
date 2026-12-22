@@ -929,6 +929,7 @@
     if (rush.left <= 0 && !anim) endRush();
   }
   function rushScored(r) {
+    if (!rush) return;   // the run already ended (a pour that lands after Rush was left)
     // 10 points a flower; watering every fire doubles it, adds time and builds a combo
     var perfectRiver = r.count >= P.par;
     rush.maps++;
@@ -1051,7 +1052,7 @@
     if (rush && rush.busy) return;
     if (anim) { finishAnim(); return; }
     if (perfect) { flipAnswer(false); return; }
-    if (isDone()) { var nx = !practice && diff !== 'w' ? ORDER[ORDER.indexOf(diff) + 1] : null; toast(practice ? 'This map is finished.' : diff === 'w' ? 'This week\u2019s map is finished. A new one comes on Monday.' : nx && mapOpen(nx, key) ? 'This map is finished. ' + DIFF[nx].name + ' is next: pick it from the level chip.' : 'Today\u2019s maps are done. ' + tapWord() + ' the level chip for Rush or Practice.'); return; }
+    if (isDone()) { var ts = !practice && diff !== 'w' ? trailState(key) : null; toast(practice ? 'This map is finished.' : diff === 'w' ? 'This week\u2019s map is finished. A new one comes on Monday.' : ts && ts.state === 'playing' && ts.at !== diff ? 'This map is finished. ' + DIFF[ts.at].name + ' is next: pick it from the level chip.' : 'Today\u2019s maps are done. ' + tapWord() + ' the level chip for Rush or Practice.'); return; }
     var at = day.stones.indexOf(i);
     if (i === P.spring) { toast('That\u2019s Drip: the water starts here. Place your stones, then press Pour.'); return; }   // a tap never uses a try
     if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there and it can\u2019t be moved.'); return; }
@@ -1639,7 +1640,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var toastQ = [], toastAt = 0;
   function toast(msg) {
     if (toastQ.indexOf(msg) >= 0 || ($('toast').classList.contains('on') && $('toast').textContent === msg)) return;
-    var busy = $('toast').classList.contains('on') && Date.now() - toastAt < 1400;
+    var busy = Date.now() - toastAt < 1400;   // busy from the moment a note is shown, so a second one waits its turn
     if (busy) { if (toastQ.length < 3) toastQ.push(msg); return; }
     showToast(msg);
   }
@@ -2669,7 +2670,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     diff = d; store.set('diff', d);
     settings.nums = numsPref(); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });
-    goToday(true);
+    loadDaily(true);
     if (announce) buzz(10);
   }
 
@@ -2885,7 +2886,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       (when ? '<small>Earned ' + (typeof when === 'string' ? when : '') + '</small>' : pr ? '<span class="bp-bar"><i style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></i></span><small>' + pr[0].toLocaleString('en-US') + ' of ' + pr[1].toLocaleString('en-US') + '</small>' : '<small>Not yet</small>') + '</span>';
     void pop.offsetWidth; pop.classList.add('on'); sel(id); buzz(8);
     var md = document.querySelector('.medal[data-badge="' + id + '"]');   // the card never covers the badge it describes
-    if (md) requestAnimationFrame(function () { var mr = md.getBoundingClientRect(), pr = pop.getBoundingClientRect(); if (mr.bottom > pr.top - 8) try { md.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
+    if (md) requestAnimationFrame(function () { var mr = md.getBoundingClientRect(), cardTop = innerHeight - 18 - pop.offsetHeight; if (mr.bottom > cardTop - 8) try { md.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
     pop._t = setTimeout(function () { pop.classList.remove('on'); sel(null); }, 3400);
   }
   function shareBadges() {
