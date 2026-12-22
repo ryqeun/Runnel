@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 114;
+  var BUILD = 115;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -622,7 +622,7 @@
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';
       var tl = Math.max(0, maxPours() - usedN);
       var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (allDone ? 'done' : 'map done') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? 'Done in ' + usedN + (usedN === 1 ? ' try' : ' tries') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
       $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
     }
     renderFoot(); renderLvRow();
@@ -1206,7 +1206,7 @@
     el.innerHTML = '<div class="wb-card"><i class="wb-badge"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="wb-ring" cx="24" cy="24" r="20"/><path class="wb-tick" d="M15 24.5l6.5 6.5L33.5 18"/></svg></i>' +
       '<b>All fires out!</b><span>' + (n === 1 ? 'First try' : 'In ' + n + ' tries') + '</span></div>';
     bd.appendChild(el);
-    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1450);
+    setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 380); }, 1100);   // short, so the finished river is on show
   }
   function replay(n) {
     var x = day.pours[n];
@@ -3843,7 +3843,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       (L.total && !L.set[k] && !L.set[yest] ? ' Welcome back!' : '');   // the streak line lives under the levels, once
     $('spTrail').innerHTML = ORDER.map(function (dd) {
       var m = mapInfo(dd, k), c = m.perfect ? 'perf' : m.won && m.closed ? 'won' : m.closed ? 'lost' : !mapOpen(dd, k) ? 'lock' : 'open';
-      return '<span class="' + c + '"><i>' + (m.perfect ? ICO.star : m.won && m.closed ? ICO.ok : m.closed ? ICO.no : !mapOpen(dd, k) ? ICO.lock : '') + '</i>' + DIFF[dd].name + '</span>';
+      return '<span class="' + c + ' lv-' + dd + '"><i><u class="lvic" aria-hidden="true"></u>' + (m.perfect ? '<em>' + ICO.star + '</em>' : m.won && m.closed ? '<em>' + ICO.ok + '</em>' : m.closed ? '<em>' + ICO.no + '</em>' : !mapOpen(dd, k) ? '<em>' + ICO.lock + '</em>' : '') + '</i>' + DIFF[dd].name + '</span>';   // each level keeps its own mark (sprout, sapling, pine); how it went sits in a small badge
     }).join('');
     var cur = mapInfo(ts.at, k), left = triesFor(ts.at, k) - cur.tries;
     if (ts.state === 'playing') {
