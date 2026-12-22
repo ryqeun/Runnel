@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 115;
+  var BUILD = 116;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -232,7 +232,7 @@
   function loadDaily(keep) {
     mapAsk++;   // today's maps win over any slower past or weekly file still on its way
     pauseMapClock();
-    if (rush) stopRush();
+    if (rush) leaveRush();
     practice = null;
     key = todayKey();
     applyShields();
@@ -269,7 +269,7 @@
     ensureWeekly(k, function () {
       if (ask !== mapAsk) return;
       pauseMapClock();
-      if (rush) stopRush();
+      if (rush) leaveRush();
       practice = null; key = k; diff = 'w'; missNote = 0;
       settings.nums = numsPref(); applySettings();
       P = puzzleFor(key, 'w'); W = P.w;
@@ -293,7 +293,7 @@
   function loadPractice(want, quiet) {
     mapAsk++;
     pauseMapClock();
-    if (rush) stopRush();
+    if (rush) leaveRush();
     var n = store.get('practiceN', 0) + 1, wins = store.get('practiceWins', 0);
     store.set('practiceN', n);
     var st = practiceStep(wins), size = want || st[0], tier = st[1];
@@ -330,7 +330,7 @@
     ensureMaps(k, function () {   // the ready-made month file first, so the page never freezes building one
       if (ask !== mapAsk) return;
       pauseMapClock();
-      if (rush) stopRush();
+      if (rush) leaveRush();
       practice = { past: k, pd: d, n: 0 };
       P = puzzleFor(k, d); missNote = 0; W = P.w;
       day = { pours: [], stones: [] };
@@ -699,7 +699,7 @@
     }
     if (practice && !practice.rush) {
       var pn = practice.past ? ORDER[ORDER.indexOf(practice.pd) + 1] : null;   // a won past-day level leads on to that day's next level
-      if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button><div class="nextrow one"><button class="cta alt" id="nextPast">More past days</button></div>' : '<button class="cta big" id="nextPast">More past days</button>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
+      if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button><div class="nextrow one"><button class="cta alt" id="nextPast">More past days</button></div>' : '<button class="cta big" id="nextPast">More past days</button><div class="nextrow one"><button class="cta alt" id="pastToday">Back to today</button></div>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
       else if (day.pours.length >= 2 && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
@@ -959,6 +959,14 @@
     if (!rush) return;
     clearInterval(rush.timer); rush = null; $('rushBar').hidden = true;
   }
+  function leaveRush() {   // switching to another mode mid-run keeps the score instead of dropping it
+    if (!rush) return;
+    var sc = rush.score, mp = rush.maps; stopRush();
+    if (!mp) return;
+    var best = store.get('rushBest', 0); store.set('rushLast', sc); store.set('rushRuns', store.get('rushRuns', 0) + 1);
+    if (sc > best) store.set('rushBest', sc);
+    toast('Rush ended: ' + sc + (sc === 1 ? ' point' : ' points') + (sc > best && best ? '. New best!' : '.'));
+  }
   function endRush() {
     if (!rush) return;
     var res = rush; stopRush();
@@ -1125,7 +1133,7 @@
   function pour(i) {
     clearSel();
     // pouring with no stones is allowed: it shows where the water runs on its own (a repeat still can't spend a try)
-    if (!practice && day.pours.some(function (x) { return sameStones(x.s, day.stones); })) {
+    if ((!practice || !practice.rush) && day.pours.some(function (x) { return sameStones(x.s, day.stones); })) {   // free on past days and practice too, as help says
       toast('You already tried that. Move a stone first.'); bump($('tray')); return;
     }
     var r = runPour(i, day.stones);
@@ -1631,7 +1639,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     liveHost(t);
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
     t.textContent = msg;   // the text is there before it slides in, so its width never jumps
-    var row = !document.querySelector('dialog[open]') && $('btnDiff'), rb = row && row.getBoundingClientRect();   // on the map, it sits under the level row, so it never hides the level, the fires or the tries it talks about
+    var row = !document.querySelector('dialog[open]:not(.closing)') && document.querySelector('.ctl-top .status'), rb = row && row.getBoundingClientRect();   // on the map, it sits under the level row, so it never hides the level, the fires or the tries it talks about
     t.style.setProperty('top', rb && rb.bottom > 0 && rb.bottom < innerHeight / 2 ? Math.round(rb.bottom / zk() + 8) + 'px' : '', 'important');
     var sr = $('srLive'); if (!sr) { sr = document.createElement('div'); sr.id = 'srLive'; sr.className = 'sr'; sr.setAttribute('role', 'status'); document.body.appendChild(sr); }
     sr.textContent = ''; setTimeout(function () { sr.textContent = msg; }, 30);   // screen readers hear it from a quiet live region
@@ -1843,7 +1851,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Sharing is rewarded once a day (small, never pushy). */
   var missNote = 0;
   /* "0 of 3 fires out"; narrow phones show "0/3" so the status row stays on one line (screen readers still hear the words) */
-  function parHtml(n) { return FIRE_ICON + ' <b>' + n + '</b><span class="parw"> of </span><span class="parn" aria-hidden="true">/</span>' + P.par + '<span class="parw"> fires out</span>'; }
+  function parHtml(n) { return '<span class="sr">' + n + ' of ' + P.par + ' fires out</span><span aria-hidden="true">' + FIRE_ICON + ' <b>' + n + '</b><span class="parw"> of </span><span class="parn">/</span>' + P.par + '<span class="parw"> fires out</span></span>'; }   // screen readers get one plain sentence
   function markShared() {
     if (practice || store.get('sharedDay', '') === todayKey()) return;
     store.set('sharedDay', todayKey());
@@ -3701,6 +3709,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'nextMap') moveOn();
     if (b.id === 'nextPractice') { modeFx = 1; loadPractice(undefined, true); }
     if (b.id === 'nextPast') openPast('More past days');
+    if (b.id === 'pastToday') { modeFx = 1; loadDaily(); }
     if (b.id === 'nextPastLvl' && practice && practice.past) { var nl = ORDER[ORDER.indexOf(practice.pd) + 1]; if (nl) { modeFx = 1; loadPast(practice.past, nl); } }
     if (b.id === 'chipResult') openDone();
     if (b.id === 'weeklyBoard') openBoard('w', 'week');
