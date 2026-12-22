@@ -3248,3 +3248,8 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
   #learnEnd .le-tips { display: none; }
   #learnEnd .le-badge, #learnEnd .le-badge .imap { width: 64px; height: 64px; }
 }
+@media (orientation: portrait) and (max-height: 760px) {   /* short phones: tighter rows under the map, so the stone tray and Undo stay in view */
+  .ctl-bot .lvrow { margin-top: 6px !important; margin-bottom: 0 !important; }
+  .ctl-bot .hint { margin-top: 4px !important; margin-bottom: 4px !important; min-height: 0 !important; }
+  .ctl-bot #pourGo, .ctl-bot .pourdock .cta.big { min-height: 48px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+}
