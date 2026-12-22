@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 116;
+  var BUILD = 117;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -68,9 +68,10 @@
       c(CHIP.tries, triesFor(d), triesFor(d) + ' tries') + '</span>';
   }
   /* The level's pieces, always under the map on every level: a few clear labelled chips (the level and tries are already shown above) */
-  function lvRowHtml(d) {
-    var sv = key ? savedMap(d, key) : null, pro = d === 'p' && key && key >= R.PRO_FROM;
-    var cf = key && key >= R.CURVE_FROM ? R.CURVE[d] : pro ? R.PRO : R.GARDEN[d];
+  function lvRowHtml(d, kk) {
+    kk = kk || key;
+    var sv = kk ? savedMap(d, kk) : null, pro = d === 'p' && kk && kk >= R.PRO_FROM;
+    var cf = kk && kk >= R.CURVE_FROM ? R.CURVE[d] : pro ? R.PRO : R.GARDEN[d];
     var f = sv && sv.fl ? sv.fl.length : cf.flowers, st = sv && sv.k ? sv.k : cf.stones;
     var c = function (ico, txt, cls) { return '<span class="lvp' + (cls ? ' ' + cls : '') + '">' + ico + '<span>' + txt + '</span></span>'; };
     return c(FIRE_ICON, f + ' fire' + (f === 1 ? '' : 's'), 'p-fire') + c(CHIP.stone, st + ' stone' + (st === 1 ? '' : 's'), 'p-stone') +
@@ -79,11 +80,12 @@
   var lvRowKey = '';
   function renderLvRow() {
     var el = $('lvRow'); if (!el) return;
-    var show = !practice && (diff === 'b' || diff === 'i' || diff === 'p') && !!DIFF[diff];
+    var ld = practice && practice.past ? practice.pd : diff, lk = practice && practice.past ? practice.past : key;   // past days get their own chips too
+    var show = (!practice || !!practice.past) && (ld === 'b' || ld === 'i' || ld === 'p') && !!DIFF[ld];
     el.hidden = !show; if (!show) { lvRowKey = ''; return; }
-    var k = diff + '|' + key;
+    var k = ld + '|' + lk;
     if (k === lvRowKey) return;
-    lvRowKey = k; el.innerHTML = lvRowHtml(diff);
+    lvRowKey = k; el.innerHTML = lvRowHtml(ld, lk);
     el.setAttribute('aria-label', 'On this map: ' + Array.prototype.map.call(el.children, function (x) { return x.textContent; }).join(', '));
     el.setAttribute('role', 'note');
     el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein');
@@ -616,10 +618,10 @@
     else if (!holdPar) $('diffName').textContent = DIFF[diff].name;   // one dot system on the row: the tries
     if (practice && practice.rush) $('poursBox').innerHTML = '<span class="combo' + (rush.combo > 1 ? ' on' : '') + '">' + (rush.combo > 1 ? 'combo x' + rush.combo : '') + '</span>';
     else if (practice) $('poursBox').innerHTML = '<span class="trypill">' + (practice.past && day.pours.length ? day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') : '<b aria-hidden="true">\u221E</b>Unlimited') + '</span>';
-    if (practice) $('poursBox').title = practice.rush ? 'Rush' : 'Unlimited tries';
+    if (practice) $('poursBox').title = practice.rush ? 'Rush' : practice.past && day.pours.length ? day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') + ' so far, unlimited' : 'Unlimited tries';   // the name follows the pill
     else {
       var dots = '', usedN = day.pours.length - (holdPar ? 1 : 0), doneNow = isDone() && !holdPar;   // while the water runs, the row still shows the try before it
-      for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';
+      for (var k = 0; k < (doneNow ? usedN : maxPours()); k++) dots += '<i class="' + (k < usedN && !doneNow ? 'used' : '') + '"></i>';   // once the map is done, one full dot per try it took
       var tl = Math.max(0, maxPours() - usedN);
       var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
       $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? 'Done in ' + usedN + (usedN === 1 ? ' try' : ' tries') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
@@ -708,7 +710,9 @@
     nbx.hidden = nbHide;
     var na = $('nextAnswer'); if (na) { na.textContent = perfect ? 'Show my try' : 'Show the answer'; na.setAttribute('aria-pressed', perfect); }   // the label changes in place, so the buttons never redraw
     if (beat) setTimeout(render, celebrateUntil - Date.now() + 20);
-    else if (next && !nbHide && !nbx._shown) { nbx._shown = true; nbx.classList.remove('slidein'); void nbx.offsetWidth; nbx.classList.add('slidein'); }
+    else if (next && !nbHide && !nbx._shown) { nbx._shown = true; nbx.classList.remove('slidein'); void nbx.offsetWidth; nbx.classList.add('slidein');
+      var ae = document.activeElement, fb = nbx.querySelector('button');   // keyboard users land on the next step, not past it
+      if (fb && !document.querySelector('dialog[open]') && (!ae || ae === document.body || !ae.offsetParent || ae.closest('#pourDock, .ctl-bot'))) try { fb.focus({ preventScroll: true }); } catch (e) {} }
     $('board').classList.toggle('wonglow', beat);
     var hd = practice && practice.past ? practice.pd : diff;   // a past day keeps its level's one hint
     if ((!practice && !isDone() || practice && practice.past && !wonMap) && DIFF[hd] && DIFF[hd].hints) {
