@@ -3214,7 +3214,7 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 /* Build 112: in Practice and past days the fire count uses the short 0/3 form, so it never runs into the tries pill */
 .status:has(.trypill) .parn { display: inline; }
 .status:has(.trypill) .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.status:has(.trypill) .par { min-width: 0; }
+.status:has(.trypill) .par { min-width: max-content; }   /* never squeezed under the pill: on a narrow column the pill moves to its own row */
 #poursBox:has(.trypill) { min-width: max-content; flex: none; }
 /* Build 113: the past-day level tiles draw their icon in the brand brown ink, so it reads on the pale tier colours (was white, about 2:1) */
 .pbtn i { background: #3A1A12; }

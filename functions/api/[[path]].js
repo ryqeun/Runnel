@@ -390,8 +390,9 @@ async function postName(env, request, body) {
     }
     catch (e) { return bad(e.message); }
   }
-  if (await limited(db, 'rename', player.uid) || await limited(db, 'player', player.uid)) return bad(SLOW, 429);
-  if (n.name && await nameTaken(db, n, player.uid)) return bad('That name is taken. Try another.');
+  if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
+  if (n.name && await nameTaken(db, n, player.uid)) return bad('That name is taken. Try another.');   // a taken name doesn't use up a rename
+  if (await limited(db, 'rename', player.uid)) return bad(SLOW, 429);
   try { await db.prepare('UPDATE players SET name = ?, name_lc = ? WHERE uid = ?').bind(n.name, n.lc || null, player.uid).run(); }
   catch (e) { return bad('That name is taken. Try another.'); }
   if (avOk(body.av)) await db.prepare('UPDATE players SET av = ? WHERE uid = ?').bind(body.av, player.uid).run();

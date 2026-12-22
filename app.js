@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 113;
+  var BUILD = 114;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -230,6 +230,7 @@
   function pauseMapClock() { if (mapOpenedAt && day && !day.ms) { day.acc = (day.acc || 0) + (Date.now() - mapOpenedAt); save(); } mapOpenedAt = 0; }
   document.addEventListener('visibilitychange', function () { if (document.hidden) pauseMapClock(); else startMapClock(); });
   function loadDaily(keep) {
+    mapAsk++;   // today's maps win over any slower past or weekly file still on its way
     pauseMapClock();
     if (rush) stopRush();
     practice = null;
@@ -262,9 +263,11 @@
       clearTimeout(timer); if (j && j[k] && j[k].st) savePacked(k, 'w', j[k]); viaWorker();
     }).catch(function () { clearTimeout(timer); viaWorker(); });
   }
+  var mapAsk = 0;   // the newest map the player asked for: a slow file that arrives later never swaps the board
   function loadWeekly() {
-    var k = weekNow();
+    var k = weekNow(), ask = ++mapAsk;
     ensureWeekly(k, function () {
+      if (ask !== mapAsk) return;
       pauseMapClock();
       if (rush) stopRush();
       practice = null; key = k; diff = 'w'; missNote = 0;
@@ -288,6 +291,7 @@
   function takeMap(id, seed, size, tier) { var m = made[id]; delete made[id]; return m || R.makePractice(seed, size, Math.min(tier, 3)); }   // the slowest tier is only used when it was made in the background
   function practiceStep(wins) { return wins < 2 ? [5, 0] : wins < 4 ? [7, 1] : wins < 7 ? [7, 2] : wins < 10 ? [8, 3] : [8, wins % 2 ? 4 : 3]; }   // a ladder that climbs with wins, not skips
   function loadPractice(want, quiet) {
+    mapAsk++;
     pauseMapClock();
     if (rush) stopRush();
     var n = store.get('practiceN', 0) + 1, wins = store.get('practiceWins', 0);
@@ -322,7 +326,9 @@
     pushDlg('dlgPast');
   }
   function loadPast(k, d) {
+    var ask = ++mapAsk;
     ensureMaps(k, function () {   // the ready-made month file first, so the page never freezes building one
+      if (ask !== mapAsk) return;
       pauseMapClock();
       if (rush) stopRush();
       practice = { past: k, pd: d, n: 0 };
@@ -469,7 +475,7 @@
     if ((i + 1) % w && on(i + 1) && (river.inc[i + 1] & 4)) arms |= 8;
     var best = null;   // corners: name, the two sides it touches, its centre in the square
     [['tr', 1 | 8, .8, .21], ['br', 2 | 8, .8, .79], ['bl', 2 | 4, .2, .79], ['tl', 1 | 4, .2, .21]].forEach(function (k) {
-      var hit = ((arms & k[1] & 3) ? 1 : 0) + ((arms & k[1] & 12) ? 1 : 0);
+      var hit = ((arms & k[1] & 3) ? 1 : 0) + ((arms & k[1] & 12) ? 1 : 0) + (k[0] === 'tl' ? .5 : 0);   // top left holds the height number: logs go there only if every other corner is worse
       if (!best || hit < best.h) best = { k: k, h: hit };
     });
     var k = best.k;
@@ -869,6 +875,7 @@
   /* ---------- River Rush: 90 seconds, as many rivers as you can ---------- */
   var rush = null, RUSH_MS = 90000, splashOn = false;
   function startRush() {
+    mapAsk++;
     pauseMapClock();
     document.querySelectorAll('dialog[open]').forEach(closeDlg);
     if (rush) stopRush();
@@ -3405,7 +3412,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'chipPerfect') { flipAnswer(); return; }
     if (b.id === 'chipResult') { openDone(); return; }
     if (b.id === 'chipHint') { useHint(); return; }
-    if (b.id === 'chipRushSkip') { if (rush && !rush.busy && !anim) { rush.endAt -= 5000; rush.combo = 0; floatText('\u22125s', 'miss'); rushTick(); if (rush && rush.left > 0) rushMap(); render(); } return; }
+    if (b.id === 'chipRushSkip') { if (rush && !rush.busy && !anim && Date.now() - (rush.skipAt || 0) > 450) { rush.skipAt = Date.now(); rush.endAt -= 5000; rush.combo = 0; floatText('\u22125s', 'miss'); rushTick(); if (rush && rush.left > 0) rushMap(); render(); } return; }
     if (b.id === 'chipNewPractice') { modeFx = 1; loadPractice(undefined, true); return; }
     if (b.id === 'chipNewBig') { modeFx = 1; loadPractice(7); return; }
     if (b.id === 'chipDaily') { modeFx = -1; loadDaily(); return; }
