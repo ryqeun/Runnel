@@ -3203,3 +3203,12 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 /* Build 109: sheets in dark mode use the deep ember page colour (#2E1510), like the early How to play sheet; cards inside stay a step lighter */
 :root[data-theme="dark"] dialog { background-color: #2E1510 !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) dialog { background-color: #2E1510 !important; } }
+
+/* Build 111 (Dec 22 re-test): small fixes the reviewers found */
+html { scrollbar-gutter: stable; }   /* the page no longer slides sideways when its scrollbar comes and goes */
+.howlink::before { content: "?" / ""; }   /* the round "?" is decoration: screen readers skip it */
+:root[data-theme="dark"] .dots i { border-color: #FFF4E6; }   /* an empty try stays visible on the dark page */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .dots i { border-color: #FFF4E6; } }
+.sp-row.zero .sp-track i { display: none; }   /* a count of 0 draws no bar at all */
+#statsSum b { white-space: nowrap; }   /* "12 of 12 maps" stays on one line */
+dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) transparent; }
