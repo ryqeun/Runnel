@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 111;
+  var BUILD = 112;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -928,7 +928,7 @@
     if (perfectRiver) buzz([30, 40, 30]);
     rush.busy = true;
     render(); rushTick();
-    setTimeout(function () { if (!rush) return; if (rush.left <= 0) endRush(); else rushMap(); }, perfectRiver ? 1100 : 1400);   // time to see where the water went
+    var run = rush; setTimeout(function () { if (rush !== run) return; if (rush.left <= 0) endRush(); else rushMap(); }, perfectRiver ? 1100 : 1400);   // time to see where the water went; a new run started meanwhile keeps its own map
   }
   var CLOCK_SVG = '<svg class="clk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l2.5 2M10 2h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
   function rushTop(s, pts) { return '<span class="rtop' + (s <= 10 ? ' hurry' : '') + '">' + CLOCK_SVG + '<b class="tnum">' + (s / 60 | 0) + ':' + ('0' + s % 60).slice(-2) + '</b><span class="rsep">\u00B7</span><b class="tnum">' + pts + '</b> pts' + (rush && rush.combo > 1 ? '<span class="rcombo">\u00D7' + rush.combo + '</span>' : '') + '</span>'; }
