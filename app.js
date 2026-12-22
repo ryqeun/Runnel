@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 109;
+  var BUILD = 110;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -3271,8 +3271,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce || !from.animate) { done(); return; }
     var a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), fly = document.createElement('i');
-    var K = zk(); fly.className = 'lt-fly'; fly.style.cssText = 'left:' + a.left / K + 'px;top:' + a.top / K + 'px;width:' + a.width / K + 'px;height:' + a.height / K + 'px';
+    var K = zk(); fly.className = 'lt-fly'; fly.style.cssText = 'left:0;top:0;width:' + a.width / K + 'px;height:' + a.height / K + 'px';
     document.getElementById('dlgLearn').appendChild(fly);
+    var o = ltOrigin(fly); fly.style.left = (a.left - o.x) / K + 'px'; fly.style.top = (a.top - o.y) / K + 'px';
     var dx = (b.left + b.width / 2 - (a.left + a.width / 2)) / K, dy = (b.top + b.height / 2 - (a.top + a.height / 2)) / K, sc = Math.min(b.width, b.height) * .62 / a.width;
     learn.busy = true; $('learnTray').classList.remove('on');
     var an = fly.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: 'translate(' + dx * .5 + 'px,' + (dy * .5 - 40) + 'px) scale(' + (1 + sc) / 2 * 1.15 + ')', offset: .55 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')' }], { duration: 520, easing: 'cubic-bezier(.45, 0, .3, 1)' });
@@ -3280,6 +3281,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   /* The tutorial's stone works exactly like the game's: drag it onto the glowing square, or tap it and then tap the square. */
   var ltDrag = null;
+  /* The sheet is a transformed box, so 'position: fixed' inside it is measured from the sheet, not the screen.
+     Find where (0,0) of a fixed child really lands, so a stone drawn under the finger stays under the finger. */
+  function ltOrigin(el) { var t = el.style.transform; el.style.transform = 'none'; var r = el.getBoundingClientRect(), cs = getComputedStyle(el); el.style.transform = t; return { x: r.left - (parseFloat(cs.left) || 0) * zk(), y: r.top - (parseFloat(cs.top) || 0) * zk() }; }
   function ltCellAt(x, y) { var el = document.elementFromPoint(x, y), c = el && el.closest && el.closest('#learnBoard .cell'); return c ? +c.dataset.i : -1; }
   function ltPlace(i) { learn.busy = false; learn.stones = [i]; learn.step++; buzz(12); thock(); $('learnStone').classList.remove('armed'); learnShow(); var to = learn.list[i]; to.classList.add('settle'); setTimeout(function () { to.classList.remove('settle'); }, 420); }
   $('learnStone').addEventListener('pointerdown', function (e) {
@@ -3293,12 +3297,14 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!ltDrag.moved && Math.abs(e.clientX - ltDrag.x) + Math.abs(e.clientY - ltDrag.y) < 8) return;
     if (!ltDrag.moved) {
       ltDrag.moved = true; this.classList.remove('armed');
-      var cw = learn.list[0] ? learn.list[0].offsetWidth : 60; ltDrag.gs = Math.round(Math.max(40, Math.min(70, cw * .8)));
-      ltDrag.ghost = document.createElement('i'); ltDrag.ghost.className = 'lt-fly lt-drag';
+      var cw = learn.list[0] ? learn.list[0].offsetWidth : 40; ltDrag.gs = Math.round(Math.max(36, Math.min(72, cw * 1.12)));   // same size as the stone in your hand in the game
+      ltDrag.ghost = document.createElement('div'); ltDrag.ghost.className = 'ghoststone lt-drag';
       ltDrag.ghost.style.width = ltDrag.ghost.style.height = ltDrag.gs + 'px';
       $('dlgLearn').appendChild(ltDrag.ghost); this.classList.add('dragging');
+      ltDrag.o = ltOrigin(ltDrag.ghost);
     }
-    ltDrag.ghost.style.left = (e.clientX / zk() - ltDrag.gs / 2) + 'px'; ltDrag.ghost.style.top = (e.clientY / zk() - ltDrag.gs / 2 - 10) + 'px';
+    var K = zk();
+    ltDrag.ghost.style.transform = 'translate(' + ((e.clientX - ltDrag.o.x) / K - ltDrag.gs / 2) + 'px,' + ((e.clientY - ltDrag.o.y) / K - ltDrag.gs / 2 - 8) + 'px)';
     var i = ltCellAt(e.clientX, e.clientY);
     if (i !== ltDrag.over) { if (ltDrag.over >= 0 && learn.list[ltDrag.over]) learn.list[ltDrag.over].classList.remove('drop'); ltDrag.over = i; if (i >= 0) learn.list[i].classList.add('drop'); }
     e.preventDefault();
@@ -3708,7 +3714,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (window.innerWidth > 600 || e.touches.length !== 1) return;
       var body = d.querySelector('.dlg-body'), onHead = !!e.target.closest('.dlg-head');
       if (!onHead && body && body.scrollTop > 0) return;
-      if (e.target.closest('input, textarea, .avpick, .board, .mini, .replay')) return;
+      if (e.target.closest('input, textarea, .avpick, .board, .mini, .replay, .tstone, .lt-tray')) return;   // a finger on a stone drags the stone, never the sheet
       y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
     }, { passive: true });
     d.addEventListener('touchmove', function (e) {
