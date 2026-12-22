@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 122;
+  var BUILD = 123;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -186,7 +186,7 @@
     var nx = nextMap();
     if (!isDone()) { day.closed = true; save(); }
     if (!day.reward) awardDay();
-    if (!practice && diff !== 'w' && !devOffset && todayKey() !== key) { clearPops(); closeDlg($('dlgDone')); ensureMaps(todayKey(), function () { loadDaily(); }); toast('It\u2019s a new day, so here are today\u2019s maps.'); return; }   // midnight passed mid-map: go to the new day, not a level of the old one
+    if (!practice && diff !== 'w' && !devOffset && todayKey() !== key) { clearPops(); closeDlg($('dlgDone')); var ask = ++mapAsk; ensureMaps(todayKey(), function () { if (ask === mapAsk) loadDaily(); }); toast('It\u2019s a new day, so here are today\u2019s maps.'); return; }   // midnight passed mid-map: go to the new day, not a level of the old one
     if (nx) { clearPops(); setDiff(nx, true); }
     else afterPops(openDone);
   }
@@ -268,13 +268,14 @@
     };
     var timer = setTimeout(viaWorker, 4000);
     fetch('maps/weekly.json?v=' + BUILD).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      clearTimeout(timer); if (j && j[k] && j[k].st) savePacked(k, 'w', j[k]); viaWorker();
+      clearTimeout(timer); if (j && packedOk(j[k])) savePacked(k, 'w', j[k]); viaWorker();
     }).catch(function () { clearTimeout(timer); viaWorker(); });
   }
   var mapAsk = 0;   // the newest map the player asked for: a slow file that arrives later never swaps the board
-  function loadWeekly() {
+  function loadWeekly(then) {
     var k = weekNow(), ask = ++mapAsk;
     ensureWeekly(k, function () {
+      if (then) then();
       if (ask !== mapAsk) return;
       pauseMapClock();
       if (rush) leaveRush();
@@ -686,7 +687,7 @@
       dirs = day.stones.length ? null : Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });   // once a stone is down the old arrows would be wrong, and new ones would give the answer away
     }
     curDirs = dirs;
-    var ps = perfectSol || { pour: P.pour, stones: P.stones };
+    var ps = perfect ? perfectSol || { pour: P.pour, stones: answerOf(P) } : null;   // the answer is worked out only when it is shown
     if (perfect) paint(cells, W, flipRiver ? null : runPour(ps.pour, ps.stones), ps.stones, null, true);   // switching: start dry, the water then flows in
     else if (preview) paint(cells, W, preview, day.stones, preview.peek, false, dirs);
     else if (!anim) paint(cells, W, flipRiver ? null : view, showStones, null, false, dirs);
@@ -842,7 +843,7 @@
     stopAnim(); clearSel(); perfectSol = null;
     perfect = to === undefined ? !perfect : to;
     var river = null;
-    if (perfect) river = runPour(P.pour, P.stones); else river = view;
+    if (perfect) river = runPour(P.pour, answerOf(P)); else river = view;
     flipRiver = river;
     render();
     flipRiver = null;
@@ -1028,7 +1029,7 @@
     api('board?diff=t&date=' + todayKey() + (a ? '&uid=' + a.uid : '')).then(function (j) {
       if (!j || !j.ok) throw 0;
       $('sdTop').innerHTML = j.top.length ? j.top.slice(0, 10).map(function (r) {
-        return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + r.rank + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</li>';
+        return '<li class="' + (r.me ? 'me' : '') + '"><span class="lbn">' + numHtml(r.rank) + '</span><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</li>';
       }).join('') : '<li class="sd-empty">Nobody has played yet today. The top spot is yours!</li>';
       if (j.top.length) $('sdTop').insertAdjacentHTML('beforeend', '<li class="sd-empty">Most fires out first, then fewest tries.</li>');
     }).catch(function () { $('sdTop').innerHTML = '<li class="sd-empty">The leaderboard is down right now. Your scores are saved on this device.</li>'; });
@@ -1628,8 +1629,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + Y.w + ', minmax(0, 1fr))';
     el.classList.add('perfect');
     Array.prototype.forEach.call(Y.heights, function (v, i) { var c = makeCell(v, i, Y.w, Y.heights.feat, Y); c.tabIndex = -1; el.appendChild(c); list.push(c); });
-    var r = R.simulate(Y.heights, Y.w, Y.w, Y.pour, Y.stones); r.pour = Y.pour;
-    paint(list, Y.w, r, Y.stones, null, true);
+    var ys = answerOf(Y), r = R.simulate(Y.heights, Y.w, Y.w, Y.pour, ys); r.pour = Y.pour;   // yesterday's answer, worked out here
+    paint(list, Y.w, r, ys, null, true);
     pushDlg('dlgYday');
   }
   var toastTimer = 0;
@@ -1852,7 +1853,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       requestAnimationFrame(segSlide);
       if (which === 'mine') { mountReplay($('doneReplay'), P, b); $('doneRvText').textContent = 'Your best try, step by step.'; }
       else {
-        var x = sol || { pour: P.pour, stones: P.stones, count: P.par };
+        var x = sol || { pour: P.pour, stones: answerOf(P), count: P.par };
         mountReplay($('doneReplay'), P, { p: x.pour, s: x.stones, c: x.count });
         $('doneRvText').textContent = 'The answer: stones on these squares send water to every fire.';
       }
@@ -2277,7 +2278,16 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function pzKey(d, k) { return (k >= R.GEN_FROM ? 'pz:v6:' : k >= R.CURVE_FROM ? 'pz:v5:' : 'pz:v4:') + d + k; }   // v6: the hardest-of-several maps
   function savePacked(k, d, m) {
     var u = R.unpackMap(m);
-    store.set(pzKey(d, k), { w: u.w, h: Array.prototype.slice.call(u.heights), par: u.par, pour: u.spring, stones: u.stones, fl: u.flowers, k: u.stoneMax, f: u.heights.feat || null });
+    store.set(pzKey(d, k), { w: u.w, h: Array.prototype.slice.call(u.heights), par: u.par, pour: u.spring, fl: u.flowers, k: u.stoneMax, f: u.heights.feat || null });
+  }
+  /* A downloaded map worth keeping: the right size and something to win (the files carry no answer since build 123). */
+  function packedOk(m) { return !!(m && typeof m.h === 'string' && m.w > 0 && m.h.length === m.w * m.w && Array.isArray(m.flowers) && m.flowers.length && m.par > 0); }
+  /* The stones that win this map. Maps no longer carry their answer, so it is worked out here, on this phone, the first
+     time a hint or the answer is needed (no server needed, so a copy with no leaderboard still has hints), then kept on the map. */
+  function answerOf(p) {
+    if (!p) return [];
+    if (!Array.isArray(p.stones)) p.stones = R.solveMap(p) || [];
+    return p.stones;
   }
   /* A map saved on this phone, unless it is an older Pro map for a day that now has the harder Pro map. */
   function savedMap(d, k) {
@@ -2302,7 +2312,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var timer = setTimeout(viaWorker, 4000);
     fetch('maps/' + k.slice(0, 7) + '.json?v=' + BUILD).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       clearTimeout(timer);
-      if (j && j[k]) missingMaps(k).forEach(function (d) { if (j[k][d] && j[k][d].st) savePacked(k, d, j[k][d]); });
+      if (j && j[k]) missingMaps(k).forEach(function (d) { if (packedOk(j[k][d])) savePacked(k, d, j[k][d]); });
       viaWorker();
     }).catch(function () { clearTimeout(timer); viaWorker(); });
   }
@@ -2312,11 +2322,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (puzCache[c]) return puzCache[c];
     var saved = savedMap(d, k), p;
     if (saved && saved.h && saved.h.length === saved.w * saved.w) {
-      p = { key: k, number: d === 'w' ? 0 : R.puzzleNumber(k), diff: d, w: saved.w, h: saved.w, heights: Int8Array.from(saved.h), par: saved.par, pour: saved.pour, spring: saved.pour, stones: saved.stones, flowers: saved.fl, stoneMax: saved.k };
+      p = { key: k, number: d === 'w' ? 0 : R.puzzleNumber(k), diff: d, w: saved.w, h: saved.w, heights: Int8Array.from(saved.h), par: saved.par, pour: saved.pour, spring: saved.pour, flowers: saved.fl, stoneMax: saved.k };   // no stones: answerOf works them out when needed
       if (saved.f) p.heights.feat = saved.f;
     } else {
       p = d === 'w' ? R.makeWeekly(k) : R.makeDaily(k, d);
-      store.set(pzKey(d, k), { w: p.w, h: Array.prototype.slice.call(p.heights), par: p.par, pour: p.pour, stones: p.stones, fl: p.flowers, k: p.stoneMax, f: p.heights.feat || null });
+      store.set(pzKey(d, k), { w: p.w, h: Array.prototype.slice.call(p.heights), par: p.par, pour: p.pour, fl: p.flowers, k: p.stoneMax, f: p.heights.feat || null });   // the answer is never stored
     }
     return (puzCache[c] = p);
   }
@@ -2471,14 +2481,20 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (fresh || !a || !a.uid || !a.token) { a = { uid: hex(8), token: hex(16), name: fresh ? null : (a && a.name) || null }; store.set('acct', a); }
     return a;
   }
+  var API_MS = 8000;   // a request that hangs longer is given up (a hung one would leave scores waiting forever)
   function api(path, body) {
     if (apiDown) return Promise.reject(new Error('down'));
-    return fetch(API + path, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {})
-      .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { if (r.status === 503 || r.status === 404 && !j.error) { apiDown = true; setTimeout(function () { apiDown = false; }, 60000); } if (r.status >= 500) j = { ok: false }; j.status = r.status; return j; }); })
-      .catch(function (e) { throw e; });   // a dropped connection is not a dead server: try again later
+    var ctl = typeof AbortController === 'function' ? new AbortController() : null, tm = 0;
+    var opts = body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : {};
+    if (ctl) opts.signal = ctl.signal;
+    var req = fetch(API + path, opts)
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { if (!j || typeof j !== 'object') j = { ok: false }; if (r.status === 503 || r.status === 404 && !j.error) { apiDown = true; setTimeout(function () { apiDown = false; }, 60000); } if (r.status >= 500) j = { ok: false }; j.status = r.status; return j; }); });
+    // the timer gives up even where AbortController is missing (the request then just finishes unheard)
+    var limit = new Promise(function (_, no) { tm = setTimeout(function () { if (ctl) try { ctl.abort(); } catch (e) {} no(new Error('timeout')); }, API_MS); });
+    return Promise.race([req, limit]).then(function (j) { clearTimeout(tm); return j; }, function (e) { clearTimeout(tm); throw e; });   // a dropped connection is not a dead server: try again later
   }
   /* Scores go through a saved outbox, in order, so a bad connection or a closed tab never loses a try. */
-  var flushing = false, rotating = false;
+  var flushing = false, rotating = false, forgetting = false;   // forgetting: a Delete is on its way, so nothing else is sent meanwhile
   function submitScore(r) {
     var box = store.get('outbox', []);
     if (store.get('offBoard', '') === key && diff !== 'w') return;   // they deleted their data today: today's maps stay off the board (the server can't see the earlier maps any more)
@@ -2488,7 +2504,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   function rotateKey() {
     var a = acct();
-    if (!a || !a.uid || !a.token || store.get('keyRotated', 0) || flushing) return;
+    if (!a || !a.uid || !a.token || store.get('keyRotated', 0) || flushing || forgetting) return;
     rotating = true;   // scores wait, so none is sent with the old key mid-swap
     var next = a.pending || hex(16);
     a.pending = next; store.set('acct', a);   // saved before asking, so a lost reply can't strand this phone
@@ -2508,7 +2524,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }, 6000);
   function flushScores() {
     var box = store.get('outbox', []);
-    if (flushing || rotating || apiDown || !box.length) return;
+    if (flushing || rotating || forgetting || apiDown || !box.length) return;
     var x = box[0], a = myAcct();
     flushing = true;
     api('score', { uid: a.uid, token: a.token, diff: x.diff, date: x.date, pour: 0, stones: x.stones, t: x.t }).then(function (j) {
@@ -2520,6 +2536,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         if (a1 && a1.pending && a1.pending !== a1.token) { store.set('acct', { uid: a1.uid, token: a1.pending, name: a1.name || null }); flushScores(); return; }   // a key swap whose reply was lost
         myAcct(true); toast('Your leaderboard name moved to another phone. This phone has a new nickname now.'); flushScores(); return;
       }
+      if (j && j.status === 410 && j.gone) { var a2 = acct(); if (a2 && a2.uid === a.uid) { myAcct(true); renderName(); } }   // this id was deleted: it never comes back, so the score is dropped below and the next one starts a new nickname
+      if (j && j.closed && !flushScores.toldLate) { flushScores.toldLate = true; toast('A score from ' + (x.diff === 'w' ? 'an earlier week' : x.date) + ' arrived after that map closed, so it isn\u2019t on the leaderboard. It\u2019s still saved on this phone.'); }   // dropped below: say so once, never silently
       if (j && j.status === 429) { retryFlush(); return; }   // too busy: keep the score and send it later
       if (j && (j.ok || (j.error && !apiDown))) { var b = store.get('outbox', []), sx = JSON.stringify(x), at = -1; for (var q = 0; q < b.length; q++) if (JSON.stringify(b[q]) === sx) { at = q; break; } if (at >= 0) b.splice(at, 1); store.set('outbox', b); flushScores(); }   // remove the score this request sent (another tab may have sent it already)   // sent, or refused for good (a 4xx)
       else retryFlush();   // a server hiccup: keep the score and try again later
@@ -2535,7 +2553,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!j || !j.ok || !j.top.length) return;
       var t = j.top[0], me = j.me, pct = me && j.total > 1 && me.below ? Math.floor(me.below / (j.total - 1) * 100) : 0;
       var tied = me ? (j.top || []).filter(function (x) { return x.rank === me.rank; }).length - 1 : 0;
-      $('doneLbText').innerHTML = me ? (j.total === 1 ? '<b>First</b> on today\u2019s board' : '<b>' + (tied > 0 ? 'Tied #' : '#') + me.rank + '</b> of ' + j.total + ' today') : 'Today\u2019s leaderboard';
+      $('doneLbText').innerHTML = me ? (j.total === 1 ? '<b>First</b> on today\u2019s board' : '<b>' + (tied > 0 ? 'Tied #' : '#') + numHtml(me.rank) + '</b> of ' + numHtml(j.total) + ' today') : 'Today\u2019s leaderboard';
       box.hidden = false;
       if (me && me.rank <= 10 && j.total >= 10) { var hv = store.get('badges', {}); if (!hv.top10) { hv.top10 = key; store.set('badges', hv); badgeToast('top10'); } }
       if (me && me.rank === 1 && j.total >= 3) { var hb = store.get('badges', {}); if (!hb.champion) { hb.champion = key; store.set('badges', hb); badgeToast('champion'); } }
@@ -2579,10 +2597,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var mine = boardDiff === 't' ? null : store.get(dk(k, boardDiff), null), finished = boardDiff !== 't' && (boardDay < 0 || (mine && (mine.done || mine.reward || mine.closed)));
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
         (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : '';
-      if (k === todayKey() && store.get('offBoard', '') === k) $('boardInfo').textContent = 'You deleted your data today, so your scores for today stay off this board. From tomorrow they count again.' + ($('boardInfo').textContent ? ' \u00B7 ' + $('boardInfo').textContent : '');
+      if (k === todayKey() && boardDiff !== 'w' && store.get('offBoard', '') === k) $('boardInfo').textContent = 'You deleted your data today, so your scores for today stay off this board. From tomorrow they count again.' + ($('boardInfo').textContent ? ' \u00B7 ' + $('boardInfo').textContent : '');
       $('boardList').innerHTML = j.top.map(function (r, n) {
         var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
-        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
+        return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + numHtml(r.rank) : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + numHtml(r.rank) + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
       }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>Nobody here yet</b><span>' + (boardDay === 'all' || boardDay === 'week' || boardDay < 0 || finished || (boardDiff === 't' && trailState(todayKey()).state !== 'playing') ? 'No scores on this board yet.' : 'Finish this level and you\u2019re first on the board.') + '</span></li>';
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
@@ -2600,8 +2618,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
   function lbScore(r) {
-    return '<b class="lbs"><em class="fnum">' + r.count + '</em> <small>' + (r.count === 1 ? 'fire' : 'fires') + '</small>' + (r.tries ? ' <small>\u00B7</small> <em class="fnum">' + r.tries + '</em> <small>' + (r.tries === 1 ? 'try' : 'tries') + '</small>' : '') + '</b>';   // both numbers in one size and style
+    return '<b class="lbs"><em class="fnum">' + numHtml(r.count) + '</em> <small>' + (r.count === 1 ? 'fire' : 'fires') + '</small>' + (r.tries ? ' <small>\u00B7</small> <em class="fnum">' + numHtml(r.tries) + '</em> <small>' + (r.tries === 1 ? 'try' : 'tries') + '</small>' : '') + '</b>';   // both numbers in one size and style
   }
+  /* A number from the server, made safe to put in the page: always a plain whole number, never markup. */
+  function numHtml(x) { var n = Number(x); return isFinite(n) ? String(Math.round(n)) : '0'; }
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   /* Same nickname the server gives a player with no name (functions/api aliasFor). */
   var NICK_A = ["Amber", "Ancient", "Autumn", "Bold", "Brave", "Breezy", "Bright", "Brisk", "Calm", "Clever", "Cloudy", "Cosmic", "Cozy", "Crisp", "Curious", "Daring", "Dewy", "Dusty", "Eager", "Early", "Earthy", "Fancy", "Fiery", "Fizzy", "Fluffy", "Foggy", "Frosty", "Gentle", "Gilded", "Glad", "Glowing", "Golden", "Grand", "Happy", "Hardy", "Hasty", "Hidden", "Humble", "Icy", "Jolly", "Keen", "Kind", "Lively", "Lucky", "Lunar", "Mellow", "Merry", "Mighty", "Misty", "Mossy", "Nimble", "Noble", "Olive", "Pebbly", "Peppy", "Plucky", "Polar", "Proud", "Quick", "Quiet", "Rainy", "Rapid", "Rosy", "Royal", "Rusty", "Sandy", "Shady", "Shiny", "Silent", "Silver", "Sleepy", "Smooth", "Snowy", "Solar", "Sparky", "Speedy", "Steady", "Stormy", "Sunny", "Swift", "Tidy", "Tiny", "Velvet", "Vivid", "Warm", "Wavy", "Wild", "Windy", "Wise", "Witty", "Woolly", "Zesty", "Zippy", "Cheery", "Dreamy", "Mild", "Lofty", "Sturdy", "Spotty", "Hushed"];
@@ -2682,12 +2702,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (practice && !practice.past || used >= DIFF[hd].hints || isDone()) return;
     day.hints = used + 1; save();
     // keep the stones that belong to the answer, then place the next answer stone the water actually reaches
-    var keep = day.stones.filter(function (x) { return P.stones.indexOf(x) >= 0; }), add = null;
-    for (var q = 0; q < P.stones.length && add === null; q++) {
-      var c = P.stones[q]; if (keep.indexOf(c) >= 0) continue;
+    var ans = answerOf(P), keep = day.stones.filter(function (x) { return ans.indexOf(x) >= 0; }), add = null;
+    for (var q = 0; q < ans.length && add === null; q++) {
+      var c = ans[q]; if (keep.indexOf(c) >= 0) continue;
       if (R.simulate(P.heights, W, W, P.spring, keep).wet[c]) add = c;
     }
-    if (add === null) add = P.stones.filter(function (x) { return keep.indexOf(x) < 0; })[0];
+    if (add === null) add = ans.filter(function (x) { return keep.indexOf(x) < 0; })[0];
     hintCells = add === undefined ? [] : [add];
     if (P.stoneMax === 1 && add !== undefined) {
       // Map 1 has one stone, so don't hand it over: glow the square where the water has to change direction
@@ -3473,12 +3493,20 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     clearTimeout(b._t); b.classList.remove('sure'); b.textContent = 'Delete';
     var a = acct();
     if (!a || !a.uid || !a.token) { toast('Nothing of yours is on our server yet.'); return; }
+    if (forgetting) return;
     b.disabled = true;
-    api('forget', { uid: a.uid, token: a.token }).then(function (j) {
-      b.disabled = false;
-      if (j && j.ok) { store.set('outbox', []); store.set('hasRecords', false); store.set('offBoard', todayKey()); $('rowForget').hidden = true; myAcct(true); renderName(); toast('Deleted from our server. Today\u2019s maps stay off the leaderboard; from tomorrow your scores count again.'); }
-      else toast(j && j.error ? j.error : 'Couldn\u2019t delete right now. Try again in a minute.');
-    }, function () { b.disabled = false; toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
+    forgetting = true; clearTimeout(retryFlush.t);   // no score or key swap goes out from now on, and a waiting resend is called off
+    var waited = 0;
+    (function go() {   // a score or key swap already on its way finishes first (each gives up within API_MS), so none lands after the delete
+      if ((flushing || rotating) && waited < API_MS + 2000) { waited += 200; setTimeout(go, 200); return; }
+      var a1 = acct() || a;   // the key may have just been swapped
+      api('forget', { uid: a1.uid, token: a1.token }).then(function (j) {
+        b.disabled = false;
+        if (j && j.ok) { forgetting = false; clearTimeout(retryFlush.t); store.set('outbox', []); store.set('hasRecords', false); store.set('offBoard', todayKey()); $('rowForget').hidden = true; myAcct(true); renderName(); toast('Deleted from our server. Today\u2019s maps stay off the leaderboard; from tomorrow your scores count again.'); return; }
+        forgetting = false; flushScores();
+        toast(j && j.error ? j.error : 'Couldn\u2019t delete right now. Try again in a minute.');
+      }, function () { b.disabled = false; forgetting = false; flushScores(); toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
+    })();
   });
   /* The Delete row shows only for players who have something on our server (a score or a chosen name). */
   function showForget() {
@@ -3785,25 +3813,27 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     d.addEventListener('cancel', function (e) { if (e.defaultPrevented) return; e.preventDefault(); if (d.dataset.back) sheetBack(d); else closeDlg(d); });   // Esc does what the sheet's Back does
   });
   var refreshSplash = function () {};   // set once the start screen exists
+  /* Mid-map, watching the water or reading results: a new day (or week) waits until they finish. Daily and Weekly share it. */
+  function newDayBusy() { return !!(anim || Date.now() < celebrateUntil || (day.stones.length && !isDone() && !splashOn) || document.querySelector('#dlgDone[open]')); }
   function checkNewDay() {
     if (!day || !key) return;   // still starting up
-    if (!practice && diff !== 'w' && !devOffset && todayKey() !== key) {
-      var busy = anim || Date.now() < celebrateUntil || (day.stones.length && !isDone() && !splashOn) || !!document.querySelector('#dlgDone[open]');
-      if (busy) {   // mid-map or reading results: let them finish first
-        if (!checkNewDay.told) { checkNewDay.told = true; toast('New maps are ready. They open when you finish this map.'); }
-        clearTimeout(checkNewDay.t); checkNewDay.t = setTimeout(checkNewDay, 20000); return;
-      }
-      checkNewDay.told = false;
-      ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
-      ensureMaps(todayKey(), function () { loadDaily(); if (splashOn) refreshSplash(); });   // a start screen left open overnight shows the new day
-      toast('A new map is here.');
+    if (Date.now() - (checkNewDay.going || 0) < 20000) return;   // already moving to the new maps (coming back fires both visibilitychange and focus)
+    var weekly = diff === 'w';
+    // A daily map left open past midnight, or a Weekly map left open past Sunday (that week's board has closed)
+    if (practice || devOffset || (weekly ? weekNow() === key : todayKey() === key)) return;
+    if (newDayBusy()) {   // let them finish first
+      if (!checkNewDay.told) { checkNewDay.told = true; toast(weekly ? 'This week\u2019s Weekly map is ready. It opens when you finish this try.' : 'New maps are ready. They open when you finish this map.'); }
+      clearTimeout(checkNewDay.t); checkNewDay.t = setTimeout(checkNewDay, 20000); return;
     }
-    // A Weekly map left open past Sunday: the week's board has closed, so move to this week's map once the try in hand is done
-    if (!practice && diff === 'w' && !devOffset && weekNow() !== key) {
-      if (anim || (day.stones.length && !isDone())) { clearTimeout(checkNewDay.t); checkNewDay.t = setTimeout(checkNewDay, 20000); return; }
-      ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
-      loadWeekly(); toast('A new week, so here\u2019s this week\u2019s Weekly map.');
-    }
+    checkNewDay.told = false; clearTimeout(checkNewDay.t);
+    clearPops();
+    ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
+    checkNewDay.going = Date.now();
+    var over = function () { checkNewDay.going = 0; };
+    if (weekly) { loadWeekly(over); toast('A new week, so here\u2019s this week\u2019s Weekly map.'); return; }
+    var ask = ++mapAsk;   // a Weekly or Practice map opened while today's maps load wins
+    ensureMaps(todayKey(), function () { over(); if (ask !== mapAsk) return; loadDaily(); if (splashOn) refreshSplash(); });   // a start screen left open overnight shows the new day
+    toast('A new map is here.');
   }
   var midnightTimer = 0;
   function armMidnight() {
@@ -3962,6 +3992,21 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
   }
+  /* Saved maps pile up (three a day, plus the weekly one). Once at start: drop the ones older than 60 days that were never
+     played (a played day keeps its map, so the River Atlas never has to build one on the spot), and take out the answer that
+     builds before 123 saved with each map (answerOf works it out when needed). */
+  (function tidySavedMaps() {
+    try {
+      var cut = dayStep(todayKey(), -60), keys = Object.keys(localStorage);
+      keys.forEach(function (lk) {
+        var m = /^runnel:v1:pz:(?:v\d:)?([bipw]?)(\d{4}-\d\d-\d\d)$/.exec(lk); if (!m) return;
+        var played = (m[1] ? [m[1]] : ['b', 'i', 'p']).some(function (d) { return localStorage.getItem('runnel:v1:' + dk(m[2], d)) !== null; });
+        if (m[2] < cut && !played) { localStorage.removeItem(lk); return; }
+        var v = localStorage.getItem(lk);
+        if (v && v.indexOf('"stones"') >= 0) { var o = JSON.parse(v); if (o && typeof o === 'object') { delete o.stones; localStorage.setItem(lk, JSON.stringify(o)); } }
+      });
+    } catch (e) {}
+  })();
   $('boardLoading') && ($('boardLoading').hidden = false);
   ensureMaps(todayKey(), function () { if ($('boardLoading')) $('boardLoading').hidden = true; startApp(); });
 })();

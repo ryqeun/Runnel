@@ -250,8 +250,41 @@ t('garden maps survive packing for the server', () => {
   assert.strictEqual(u.spring, p.spring);
   assert.deepStrictEqual(u.flowers, p.flowers);
   assert.strictEqual(u.stoneMax, p.stoneMax);
-  assert.deepStrictEqual(u.stones, p.stones);
+  assert.ok(!('st' in R.packMap(p)) && u.stones === undefined, 'a packed map carries no answer');
   assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, p.stones), u.flowers), u.par);
+  const sol = R.solveMap(u);
+  assert.ok(sol && sol.length <= u.stoneMax && !sol.includes(u.spring), 'solveMap finds a legal answer');
+  assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, sol), u.flowers), u.par);
+});
+t('published map files carry no answer, and every map can still be solved on the phone quickly', () => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'maps');
+  let n = 0, worst = 0;
+  fs.readdirSync(dir).filter(f => f.endsWith('.json')).forEach(f => {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.ok(!/"st"\s*:/.test(text), 'no answer in ' + f);
+    const j = JSON.parse(text);
+    Object.keys(j).forEach(k => (f === 'weekly.json' ? [j[k]] : Object.values(j[k])).forEach(pm => {
+      const m = R.unpackMap(pm), t0 = Date.now(), sol = R.solveMap(m); worst = Math.max(worst, Date.now() - t0); n++;
+      assert.ok(sol && sol.length <= m.stoneMax, 'answer exists ' + f + ' ' + k);
+      assert.ok(!sol.includes(m.spring) && !((m.heights.feat || {}).rock || []).some(r => sol.includes(r)), 'legal answer ' + f + ' ' + k);
+      assert.ok(R.wateredCount(R.simulate(m.heights, m.w, m.w, m.spring, sol), m.flowers) >= m.par, 'answer reaches par ' + f + ' ' + k);
+    }));
+  });
+  assert.ok(n > 2000, 'checked every map');
+  assert.ok(worst < 200, 'solving a map is fast enough for a phone (' + worst + ' ms)');
+});
+t('the game never reads or stores a map\u2019s answer: it works it out when needed (answerOf)', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.ok(!/\b(P|Y|pz|saved|u)\.stones\b/.test(app), 'no stored answer is read');
+  assert.ok(!/pzKey\([^)]*\), \{[^}]*stones/.test(app), 'no answer is saved with a map');
+  assert.ok(!/\.st\)/.test(app) && !/\]\.st\b/.test(app), 'a downloaded map is not checked for an answer');
+});
+t('solveMap: the answer it gives for a generated map wins it', () => {
+  ['b', 'i', 'p'].forEach(d => {
+    const p = R.makeDaily('2027-05-05', d), sol = R.solveMap(p);
+    assert.strictEqual(R.wateredCount(R.simulate(p.heights, p.w, p.w, p.spring, sol), p.flowers), p.par, d);
+  });
+  assert.strictEqual(R.solveMap({}), null);
 });
 t('practice gardens are solvable too', () => {
   for (let i = 0; i < 6; i++) [5, 7].forEach(n => {

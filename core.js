@@ -724,12 +724,37 @@
     var f = par > 0 ? score / par : 0;
     return f >= 1 ? 'S' : f >= 0.85 ? 'A' : f >= 0.65 ? 'B' : f >= 0.4 ? 'C' : 'D';
   }
-  /* Compact map form for the published daily-map files (used by the leaderboard server to check scores). */
-  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax, st: p.stones }; }
+  /* Compact map form for the published daily-map files (used by the leaderboard server to check scores).
+     No answer inside (build 123): the files are public, so the stones that win are worked out only when needed (solveMap). */
+  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax }; }
   function unpackMap(m) {
     var h = Int8Array.from(m.h.split('').map(Number));
     if ((m.rock && m.rock.length) || (m.sink && m.sink.length)) h.feat = { rock: m.rock || [], sink: m.sink || [] };
-    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k, stones: m.st };
+    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k };
+  }
+  /* The answer to a map, worked out on demand (a hint, the perfect river after a map is finished, a replay).
+     Honest note: this only raises the bar. Before build 123 anyone could read the answer straight out of
+     maps/YYYY-MM.json; now they have to write code (this solver, like the map maker, is public). That is all a
+     game with no server-only maps and an offline copy can do, and it is enough to stop the casual peek.
+     Searches only stone sets that change the water (as riverSets does), stopping at the first one that waters
+     par fires: about 0.1 ms per map on a phone, a few ms at worst. Stones sorted, or null if none reaches par. */
+  function solveMap(m) {
+    var h = m.heights, w = m.w, s = m.spring, fl = m.flowers || [], max = m.stoneMax || 0, par = m.par, seen = new Map(), found = null;
+    if (!h || !w || par == null) return null;
+    (function grow(st) {
+      var wt = wetOf(h, w, w, s, st), got = 0;
+      for (var f = 0; f < fl.length; f++) if (wt[fl[f]]) got++;
+      if (got >= par) { found = st; return; }
+      if (st.length >= max) return;
+      for (var c = 0; c < w * w && !found; c++) {
+        if (!wt[c] || c === s || st.indexOf(c) >= 0) continue;
+        var s2 = st.concat(c).sort(function (a, b) { return a - b; }), k = 0;
+        for (var i = 0; i < s2.length; i++) k = k * 97 + s2[i] + 1;
+        if (seen.has(k)) continue;
+        seen.set(k, 1); grow(s2);
+      }
+    })([]);
+    return found;
   }
   var RANKS = [
     { name: 'Delta', min: 1 }, { name: 'River', min: 0.85 }, { name: 'Stream', min: 0.65 },
@@ -849,7 +874,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 122, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 123, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };

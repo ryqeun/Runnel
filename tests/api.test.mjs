@@ -3,12 +3,14 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createRequire } from 'node:module';
-import { onRequest, migrateNames } from '../functions/api/[[path]].js';
+import { onRequest, migrateNames, nameBlocked, NICK_A, NICK_B } from '../functions/api/[[path]].js';
 const R = createRequire(import.meta.url)('../core.js');
 
 const sql = new DatabaseSync(':memory:');
+const seenQ = [];   // every query text, so a test can count database reads
 const DB = {
   prepare(q) {
+    seenQ.push(q);
     let args = [];
     const st = {
       bind(...a) { args = a; return st; },
@@ -176,6 +178,24 @@ await t('spam limits: one connection can\u2019t make endless players', async () 
   const rows = sql.prepare("SELECT k FROM hits").all();
   assert.ok(rows.every(r => !r.k.includes('203.0.113.9')), 'addresses are stored scrambled');
 });
+await t('the name filter: slurs, sexual words and hate names in any disguise, but not harmless words that contain them', async () => {
+  const bad = ['Hitler', 'h1tl3r', 'H I T L E R', 'hiiitler', 'phuck you', 'Fuuuck', 'f.u.c.k', 'x_fuck_x', 'Fucker99', 'fvck', 'fcuk', 'phuk',
+    'sh1t', 'SHlT', 'B1tch', 'Bltch', 'N1gg3r', 'Nlgger', 'n i g g a', 'Fag', 'f4gg0t', 'Rape', 'rapist', 'Nazi', 'n4zi', 'neo nazi', 'Heil Hitler',
+    'Sieg Heil', 'Goebbels', 'kkk', 'K K K', '1488', '14 88', 'pussy', 'p0rn', 'dickhead', 'asshole', 'Big Ass', 'a55', 'assss', 'Cock', 'c0ck',
+    'whore', 'Cunt', 'Scunt', 'motherfker', 'dick', 'tits', 'cum', 'sex', 'sexy girl', 'xxx', 'kys', 'Twat', 'wanker', 'paki', 'spic', 'coon',
+    'chink', 'retard', 'k1k3'];
+  const fine = ['Scunthorpe', 'Penistone', 'Grapes', 'Drapes', 'Therapist', 'Cockburn', 'Hancock', 'Peacock', 'Dickens', 'Dickson', 'Classic Bass',
+    'Assassin', 'Glass', 'Sussex', 'Essex', 'Analyst', 'Cumin', 'Titan', 'Title', 'Pakistan', 'Spice Girl', 'Raccoon', 'Niger', 'Nigeria',
+    'Shitake', 'Matsushita', 'Swank', 'Retardant', 'Torpedo', 'Pedometer', 'Speedo', 'Clitheroe', 'Nazir', 'Japan', 'Janus', 'Cocktail',
+    'Button', 'Arsenal', 'Sniggers', 'Niggle', 'Grass', 'Brass', 'Basset', 'Cumulus', 'Shuttlecock', 'Sextant', 'Hitchcock', 'Lass', 'Phil',
+    'Tilt', 'Hilt', 'Holly', 'Kitten', 'Cockatoo', 'Assam', 'Mississippi', 'Sexton', 'Buttercup', 'Paul Otter'];
+  assert.deepStrictEqual(bad.filter(n => !nameBlocked(n)), [], 'every bad name is blocked');
+  assert.deepStrictEqual(fine.filter(n => nameBlocked(n)), [], 'no harmless name is blocked');
+  for (const a of NICK_A) for (const b of NICK_B) assert.ok(!nameBlocked(a + ' ' + b), 'nickname ' + a + ' ' + b);   // every stand-in nickname passes
+  const [, x] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
+  for (const n of ['Hitler', 'phuck you', 'N1gg3r']) assert.strictEqual((await call('POST', '/api/name', { uid: x.uid, token: x.token, name: n }))[0], 400, n);
+  assert.strictEqual((await call('POST', '/api/name', { uid: x.uid, token: x.token, name: 'Scunthorpe' }))[0], 200);
+});
 await t('lookalike names count as taken, and nobody can pass as the game', async () => {
   const mk = async () => (await call('POST', '/api/score', { diff: 'b', date: today, stones: [] }))[1];
   const x = await mk(), y = await mk();
@@ -281,6 +301,24 @@ await t('a phone can delete its player, and only its own', async () => {
   assert.strictEqual((await call('POST', '/api/name', { uid: 'feedfacecafe0005', token, name: 'Leaver' }))[0], 200);   // the name is free again
   assert.deepStrictEqual((await call('POST', '/api/forget', { uid: 'feedfacecafe0006', token }))[1].gone, true);   // unknown phone: nothing to delete
 });
+await t('a deleted player stays deleted: a late score or name with the old keys can\u2019t bring them back', async () => {
+  const uid = 'feedfacecafe0009', token = '9'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/forget', { uid, token }))[0], 200);
+  const [s1, r1] = await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  assert.strictEqual(s1, 410); assert.ok(r1.gone && r1.error);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Comeback' }))[0], 410);
+  assert.ok(!sql.prepare('SELECT 1 FROM players WHERE uid = ?').get(uid), 'not made again');
+  assert.ok(!sql.prepare('SELECT 1 FROM gscores WHERE uid = ?').get(uid), 'no score kept');
+  const row = sql.prepare('SELECT uid_hash FROM gone').all();
+  assert.ok(row.length && row.every(r => /^[0-9a-f]{64}$/.test(r.uid_hash) && r.uid_hash !== uid), 'only a scrambled id is kept');
+  // a delete that reaches the server before the phone's first score: that score can't make the player either
+  const u2 = 'feedfacecafe000a';
+  assert.strictEqual((await call('POST', '/api/forget', { uid: u2, token }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/score', { uid: u2, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 410);
+  // a new id from the same phone starts over normally
+  assert.strictEqual((await call('POST', '/api/score', { uid: 'feedfacecafe000b', token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+});
 await t('only the game can post: no plain-text bodies, no other sites', async () => {
   const body = JSON.stringify({ diff: 'b', date: today, stones: [] });
   const plain = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', body }) });
@@ -291,10 +329,36 @@ await t('only the game can post: no plain-text bodies, no other sites', async ()
   assert.notStrictEqual(same.status, 403);
   const put = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'PUT' }) });
   assert.strictEqual(put.status, 405);
+  // a body that says it is too big is turned away unread; one that is too big without saying so is read only up to the limit
+  const said = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '999999' }, body }) });
+  assert.strictEqual(said.status, 413);
+  const huge = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diff: 'b', pad: 'x'.repeat(5000) }) }) });
+  assert.strictEqual(huge.status, 413);
+  // a score for a map that has closed says so, so the phone can tell the player instead of dropping it silently
+  const [cs, cr] = await call('POST', '/api/score', { diff: 'b', date: '2020-01-01', stones: [] });
+  assert.strictEqual(cs, 400); assert.strictEqual(cr.closed, true);
+});
+
+await t('lists are cached: a new score doesn\u2019t re-read every score for all time, and ranks need no query per player', async () => {
+  const allQ = () => seenQ.filter(q => q.includes('COUNT(DISTINCT s.date) AS days')).length;
+  const [, me] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
+  await call('GET', '/api/board?diff=t&date=all&uid=' + me.uid);
+  const before = allQ();
+  await call('POST', '/api/score', { uid: me.uid, token: me.token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  const [, again] = await call('GET', '/api/board?diff=t&date=all&uid=' + me.uid);
+  assert.strictEqual(allQ(), before, 'the all-time list was not read again');
+  assert.ok(again.ok && again.total >= 1);
+  const [, b1] = await call('GET', '/api/board?diff=b&date=' + today + '&uid=' + me.uid);
+  const n0 = seenQ.length;
+  const [, b2] = await call('GET', '/api/board?diff=b&date=' + today + '&uid=' + a.uid);
+  assert.ok(b1.me && b2.me && b1.total === b2.total, 'both players get a rank from the same cached list');
+  assert.ok(!seenQ.slice(n0).some(q => q.includes('FROM gscores') && !q.includes('COUNT(DISTINCT date)')), 'no score query for the second player\u2019s rank');
+  assert.strictEqual(b1.me.count, P.par);
 });
 
 await t('weekly challenge: scored on the week map under its Monday, 3 tries, kept out of the daily total', async () => {
   const wk = R.weekKey(today), WP = R.unpackMap(JSON.parse(fs.readFileSync('maps/weekly.json', 'utf8'))[wk]);
+  WP.stones = R.solveMap(WP);   // the file carries no answer: work it out, as the phone does
   const [s0] = await call('POST', '/api/score', { diff: 'w', date: today === wk ? R.weekKey('2026-01-07') : today, stones: [], uid: a.uid, token: a.token });
   assert.strictEqual(s0, 400);   // only the week's Monday is a weekly date
   const [s1, r1] = await call('POST', '/api/score', { diff: 'w', date: wk, stones: WP.stones, uid: a.uid, token: a.token, t: 1 });
