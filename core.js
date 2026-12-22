@@ -310,8 +310,10 @@
      arrows; Intermediate 2 stones, no arrows, 7x7, dry fires away from the bare water (no "nudge it
      over" wins) and the first stone you'd think of never wins; Pro the same with 3 stones, holes,
      exactly one answer and at most 1 fire wet at the start. Days before keep their maps. */
-  function curveDaily(key, diff) {
+  function curveDaily(key, diff, easy) {
     var cfg = CURVE[diff], d = DIFFS[diff], p = null, base = 'runnel-curve-' + diff + ':' + key;
+    var tough = !easy && key >= TOUGH_FROM && TOUGH[diff];   // from TOUGH_FROM the early levels need one idea: a stone the bare water never reaches
+    if (tough) { var tc = {}; for (var tx in cfg) tc[tx] = cfg[tx]; for (tx in TOUGH[diff]) tc[tx] = TOUGH[diff][tx]; cfg = tc; }
     if (diff === 'p' && key >= HOLE_FROM) { var hc = {}; for (var hx in cfg) hc[hx] = cfg[hx]; hc.holeTrap = true; if (key <= DEEP_TO) { hc.hidden = 2; hc.forks = 2; } cfg = hc; }
     var ladder = cfg.maxGuess ? [{ maxGuess: cfg.maxGuess }, { maxGuess: 0.2 }, { maxGuess: 0, flowers: 2 }]
                               : cfg.forks ? [{ deep: 6 }, { deep: 4 }, { deep: 0 }, { deep: 0, forks: 1 }, { deep: 0, forks: 0, hidden: 0 }, { deep: 0, forks: 0, hidden: 0, holeTrap: false }, { deep: 0, forks: 0, hidden: 0, antiGreedy: false, holeTrap: false }]
@@ -329,6 +331,7 @@
       var c2 = {}; for (var x in cfg) c2[x] = cfg[x]; for (x in ladder[g]) c2[x] = ladder[g][x];
       try { p = makeGarden(base + (r ? '~' + r : ''), d.n, c2, d.min, d.max, d.ratio, d.rocks, d.sinks); } catch (e) { }
     }
+    if (!p && tough) return curveDaily(key, diff, true);   // a day with no such map keeps the gentler kind
     if (!p) throw new Error('no curve map for ' + key + diff);
     p.key = key; p.number = puzzleNumber(key); p.diff = diff;
     return p;
@@ -396,6 +399,8 @@
   var CURVE = { b: { flowers: 3, stones: 2, maxSol: 2, maxGuess: 0.12, deep: 4, quick: true },
                 i: { flowers: 3, stones: 2, maxSol: 2, deep: 6, antiGreedy: true, pruned: true, far: 2, quick: true },
                 p: { flowers: 4, stones: 3, maxSol: 1, deep: 6, antiGreedy: true, pruned: true, far: 2, dryMax: 1, quick: true } };
+  var TOUGH_FROM = '2026-12-23';   // first day of the tougher Beginner and Intermediate (maps/ rebuilt from here; days before keep their maps)
+  var TOUGH = { b: { antiGreedy: true, dryMax: 1 }, i: { dryMax: 1 } };   // at most one fire wet before any stone (as on Pro), and for Beginner "block what you see" never wins
   var GEN_FROM = '2026-12-17', GEN_TO = '2028-12-31';   // days whose maps are the hardest of several (pickHardest); maps/ is built to match
   var GEN = { b: { want: 16, budget: 2500 }, i: { want: 10, budget: 2500 }, p: { want: 8, budget: 4000 } };
   var AG_TO = '2028-12-31';   // last day whose ready-made Intermediate map was built with the anti-shortcut rule (maps/ runs to 2028-12; extend both together)
@@ -843,7 +848,7 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 114, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 115, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr };
