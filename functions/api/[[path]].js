@@ -116,10 +116,12 @@ async function limited(db, what, who) {
 }
 // First gate, before the database: Cloudflare's own counter (the RL binding), free and kept in memory.
 // A flood is turned away here without a single database read or write. Without the binding, everything still works.
-async function edgeLimited(env, key) {
-  if (!env.RL || typeof env.RL.limit !== 'function') return false;
-  try { return !(await env.RL.limit({ key })).success; } catch (e) { return false; }
+async function edgeLimited(env, key, rl) {
+  rl = rl || env.RL;
+  if (!rl || typeof rl.limit !== 'function') return false;
+  try { return !(await rl.limit({ key })).success; } catch (e) { return false; }
 }
+const hasEdge = rl => !!(rl && typeof rl.limit === 'function');
 async function connKey(env, request) {
   const ip = (request.headers && request.headers.get('cf-connecting-ip')) || 'none';
   return (await sha('runnel-rl|' + (env.RL_SALT || '') + '|' + ip)).slice(0, 20);
@@ -466,7 +468,10 @@ export async function onRequest(context) {
       try { body = JSON.parse(text || '{}'); } catch (e) { return bad('Bad JSON.'); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return bad('Bad request.');
       if (!['score', 'name', 'transfer', 'claim', 'rotate', 'check', 'forget', 'push'].includes(route)) return bad('Not found.', 404);
-      if (await limited(env.DB, 'ip', await connKey(env, request))) return bad(SLOW, 429);
+      // Writes get a tighter gate, also counted in Cloudflare's memory (RLW), so even a steady trickle of junk posts
+      // costs no database writes. Only where that binding is missing (local dev) does the database count them.
+      const ck = await connKey(env, request);
+      if (hasEdge(env.RLW) ? await edgeLimited(env, ck, env.RLW) : await limited(env.DB, 'ip', ck)) return bad(SLOW, 429);
       if (route === 'score') return await postScore(env, request, body);
       if (route === 'transfer') return await postTransfer(env, request, body);
       if (route === 'claim') return await postClaim(env, request, body);

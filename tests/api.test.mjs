@@ -225,6 +225,15 @@ await t('Cloudflare’s own counter turns a flood away before the database', asy
   const broken = { async limit() { throw new Error('down'); } };
   assert.strictEqual((await onRequest({ env: { DB, ASSETS, RL: broken }, request: new Request(`https://x/api/board?diff=b&date=${today}`) })).status, 200);
 });
+await t('posts are counted by Cloudflare (RLW), not with database writes', async () => {
+  let calls = 0, writes = 0;
+  const RLW = { async limit() { calls++; return { success: calls <= 2 }; } };
+  const spyDB = { prepare(q) { if (/INTO hits/.test(q)) writes++; return DB.prepare(q); } };
+  const post = () => onRequest({ env: { DB: spyDB, ASSETS, RLW }, request: new Request('https://x/api/check', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '192.0.2.9' }, body: JSON.stringify({ uid: 'x', token: 'y' }) }) });
+  for (let q = 0; q < 2; q++) assert.notStrictEqual((await post()).status, 429);
+  assert.strictEqual((await post()).status, 429);
+  assert.strictEqual(writes, 0, 'no spam-counter rows written when the edge gate is there');
+});
 await t('a move code works once, expires, and never carries the secret key', async () => {
   const uid = 'feedfacecafe0001', token = 'f'.repeat(32);
   assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Mover' }))[0], 200);
