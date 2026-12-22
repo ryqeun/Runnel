@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 112;
+  var BUILD = 113;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -692,7 +692,8 @@
       }
     }
     if (practice && !practice.rush) {
-      if (wonMap) next = practice.past ? '<button class="cta big" id="nextPast">More past days</button>' : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
+      var pn = practice.past ? ORDER[ORDER.indexOf(practice.pd) + 1] : null;   // a won past-day level leads on to that day's next level
+      if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button><div class="nextrow one"><button class="cta alt" id="nextPast">More past days</button></div>' : '<button class="cta big" id="nextPast">More past days</button>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
       else if (day.pours.length >= 2 && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
@@ -703,11 +704,12 @@
     if (beat) setTimeout(render, celebrateUntil - Date.now() + 20);
     else if (next && !nbHide && !nbx._shown) { nbx._shown = true; nbx.classList.remove('slidein'); void nbx.offsetWidth; nbx.classList.add('slidein'); }
     $('board').classList.toggle('wonglow', beat);
-    if (!practice && !isDone() && DIFF[diff].hints) {
-      var left = DIFF[diff].hints - (day.hints || 0);
+    var hd = practice && practice.past ? practice.pd : diff;   // a past day keeps its level's one hint
+    if ((!practice && !isDone() || practice && practice.past && !wonMap) && DIFF[hd] && DIFF[hd].hints) {
+      var left = DIFF[hd].hints - (day.hints || 0);
       chips += '<button class="chip hintbtn" id="chipHint"' + (left ? '' : ' disabled') + '>Hint (' + left + ' left)</button>';
     }
-    if (practice && !practice.rush && !wonMap) chips += (practice.past ? '<button class="chip" id="chipPast">Other days</button>' : '<button class="chip" id="chipNewPractice">Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';
+    if (practice && !practice.rush && !wonMap) chips += (practice.past ? '<button class="chip" id="chipPast">Past days</button>' : '<button class="chip" id="chipNewPractice">Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';
 
     if (practice && practice.rush) chips = rush && !rush.busy && !anim && rush.endAtSet ? '<button class="chip" id="chipRushSkip">Skip this map (\u22125s)</button>' : '';   // stuck on a map? swap it for a little time
     $('chips').innerHTML = chips;
@@ -2645,8 +2647,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
 
   /* ---------- Hints (Beginner): first the best place to pour, then a helpful stone ---------- */
   function useHint() {
-    var used = day.hints || 0;
-    if (used >= DIFF[diff].hints || isDone()) return;
+    var used = day.hints || 0, hd = practice && practice.past ? practice.pd : diff;
+    if (practice && !practice.past || used >= DIFF[hd].hints || isDone()) return;
     day.hints = used + 1; save();
     // keep the stones that belong to the answer, then place the next answer stone the water actually reaches
     var keep = day.stones.filter(function (x) { return P.stones.indexOf(x) >= 0; }), add = null;
@@ -3407,7 +3409,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'chipNewPractice') { modeFx = 1; loadPractice(undefined, true); return; }
     if (b.id === 'chipNewBig') { modeFx = 1; loadPractice(7); return; }
     if (b.id === 'chipDaily') { modeFx = -1; loadDaily(); return; }
-    if (b.id === 'chipPast') { openPast('Other days'); return; }
+    if (b.id === 'chipPast') { openPast('Past days'); return; }
     if (b.id === 'chipRush') { startRush(); return; }
     replay(+b.dataset.pour);
   });
@@ -3692,6 +3694,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'nextMap') moveOn();
     if (b.id === 'nextPractice') { modeFx = 1; loadPractice(undefined, true); }
     if (b.id === 'nextPast') openPast('More past days');
+    if (b.id === 'nextPastLvl' && practice && practice.past) { var nl = ORDER[ORDER.indexOf(practice.pd) + 1]; if (nl) { modeFx = 1; loadPast(practice.past, nl); } }
     if (b.id === 'chipResult') openDone();
     if (b.id === 'weeklyBoard') openBoard('w', 'week');
     if (b.id === 'nextShare') share();
