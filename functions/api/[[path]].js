@@ -98,7 +98,8 @@ function cleanName(raw) {
   const squashed = lc.replace(/[^a-z]/g, ''), words = lc.split(/[^a-z0-9]+/), key = nameKey(name);
   const ANY = ['fuck', 'shit', 'bitch', 'cunt', 'nigg'], WHOLE = ['fag', 'rape', 'nazi', 'admin', 'runnel', 'spry'];
   if (ANY.some(w => squashed.includes(w) || key.includes(nameKey(w))) ||
-      WHOLE.some(w => words.includes(w) || words.some(x => nameKey(x) === nameKey(w)) || key === nameKey(w))) return { error: 'Please choose a different name.' };
+      WHOLE.some(w => words.includes(w) || words.some(x => nameKey(x) === nameKey(w)) || key === nameKey(w)) ||
+      ['admin', 'runnel', 'spry'].some(w => key.startsWith(nameKey(w)))) return { error: 'Please choose a different name.' };
   return { name, lc: key, plain: lc };
 }
 

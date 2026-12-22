@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 118;
+  var BUILD = 119;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -231,6 +231,12 @@
   function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone() && !splashOn && !document.querySelector('dialog[open]') && !document.hidden) ? Date.now() : 0; }
   function pauseMapClock() { if (mapOpenedAt && day && !day.ms) { day.acc = (day.acc || 0) + (Date.now() - mapOpenedAt); save(); } mapOpenedAt = 0; }
   document.addEventListener('visibilitychange', function () { if (document.hidden) pauseMapClock(); else startMapClock(); });
+  function goToday(keep) {   // fetch today's ready-made maps first, so switching to today never freezes the page building one
+    var tk = todayKey();
+    if (!missingMaps(tk).length) return loadDaily(keep);
+    var ask = ++mapAsk;
+    ensureMaps(tk, function () { if (ask === mapAsk) loadDaily(keep); });
+  }
   function loadDaily(keep) {
     mapAsk++;   // today's maps win over any slower past or weekly file still on its way
     pauseMapClock();
@@ -337,10 +343,11 @@
       P = puzzleFor(k, d); missNote = 0; W = P.w;
       day = { pours: [], stones: [] };
       startBoard();
-      if (onceThisVisit('past')) { toast('Replay any day you missed. Unlimited tries, and it won\u2019t touch your score or streak.'); }   // said once, not every time
+      if (!store.get('toldPast', 0) && onceThisVisit('past')) { store.set('toldPast', 1); toast('Replay any day you missed. Unlimited tries, and it won\u2019t touch your score or streak.'); }   // said once, not every time
     });
   }
   function startBoard() {
+    if (window.scrollY > 0) try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }   // a new map starts with the header in view
     stoneHist = []; pourNote = '';
     var hu = $('headsup'); if (hu) { clearTimeout(hu._t); hu.classList.remove('on'); }   // a tip about the last map never lingers over the next one   // undo never reaches back into another map
     startMapClock();
@@ -757,6 +764,7 @@
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows. Read the numbers, place stones, Pour.' : 'Water rolls downhill. Stones turn it. Reach every fire!');
+      else if (day.pours.some(function (x) { return sameStones(x.s, day.stones); })) t = 'You already tried these stones. Move one, then Pour.';   // Undo can land on a layout already poured
       else if (placed < sm) t = (sm - placed === 1 && sm > 1 ? 'One stone left, or Pour now.' : 'Pour to test it' + (practice ? '.' : ' (uses a try).'));
       else t = 'All stones down. Pour!';
     }
@@ -977,6 +985,7 @@
     var best = store.get('rushBest', 0), isBest = res.score > best; store.set('rushLast', res.score);
     if (isBest) store.set('rushBest', res.score);
     store.set('rushRuns', store.get('rushRuns', 0) + 1);
+    $('rushShare').hidden = !res.score;   // nothing to share at 0 points
     countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushMapsW').textContent = res.maps === 1 ? 'map' : 'maps'; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
     $('rushTitle').textContent = isBest && best ? 'New best!' : 'Time’s up!';
     $('rushLine').textContent = res.maps === 0 ? 'Place a stone, then Pour. Each fire you put out scores.' :
@@ -986,7 +995,7 @@
     var hv = store.get('badges', {}), got = [];
     [['rush100', res.score >= 600], ['rush200', res.score >= 1200], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
     store.set('badges', hv);
-    loadDaily();
+    goToday();
     openDlg('dlgRush');
     if (isBest && res.score > 0) confetti(true);
     if (got.length) setTimeout(function () { badgeToast(got); }, 600);
@@ -1042,7 +1051,7 @@
     if (rush && rush.busy) return;
     if (anim) { finishAnim(); return; }
     if (perfect) { flipAnswer(false); return; }
-    if (isDone()) { toast('Today\u2019s maps are done. Tap the level name at the top for Rush or Practice.'); return; }
+    if (isDone()) { var nx = !practice && diff !== 'w' ? ORDER[ORDER.indexOf(diff) + 1] : null; toast(practice ? 'This map is finished.' : diff === 'w' ? 'This week\u2019s map is finished. A new one comes on Monday.' : nx && mapOpen(nx, key) ? 'This map is finished. ' + DIFF[nx].name + ' is next: pick it from the level chip.' : 'Today\u2019s maps are done. ' + tapWord() + ' the level chip for Rush or Practice.'); return; }
     var at = day.stones.indexOf(i);
     if (i === P.spring) { toast('That\u2019s Drip: the water starts here. Place your stones, then press Pour.'); return; }   // a tap never uses a try
     if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there and it can\u2019t be moved.'); return; }
@@ -1175,12 +1184,12 @@
       if (practice && practice.rush) { rushScored(r); return; }
       if (practice && practice.past && r.count >= P.par && !practice.won) {   // a replayed day: its own moment, but no ladder or score
         practice.won = true; var pwn = store.get('pastWins', {}); pwn[practice.pd + practice.past] = 1; store.set('pastWins', pwn);
-        setTimeout(function () { winBanner(day.pours.length, 0); confetti(false); }, 250);
+        var wonDay = day; setTimeout(function () { if (day !== wonDay) return; winBanner(day.pours.length, 0); confetti(false); }, 250);
         render(); buzz([40, 60, 40]); return;
       }
       if (practice && r.count >= P.par && !practice.won) {   // a practice win counts toward the ladder and gets its moment
         practice.won = true; var pw = store.get('practiceWins', 0) + 1; store.set('practiceWins', pw);
-        setTimeout(function () { winBanner(day.pours.length, 0); confetti(false); }, 250);
+        var wonDay = day; setTimeout(function () { if (day !== wonDay) return; winBanner(day.pours.length, 0); confetti(false); }, 250);
         var up = practiceStep(pw)[1] > practiceStep(pw - 1)[1];
         hint('Practice win ' + pw + '.' + (up ? ' Next maps step up: ' + ['', 'full size', 'rocks', 'big maps with holes', 'Pro-style maps'][practiceStep(pw)[1]] + '.' : pw === 3 ? ' No more arrows from here: read the heights.' : ''));
         render(); buzz([40, 60, 40]); return;
@@ -1917,7 +1926,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var ts = trailState(key), perfectDay = ts.state === 'cleared' && ORDER.every(function (d) { return mapInfo(d, key).tries === 1; });
     var stk = lifeStats().streak;
     var badge = perfectDay ? ' ✨' : tot >= all ? ' 💧' : '';
-    var text = 'Runnel #' + R.puzzleNumber(key) + ' · 🔥 ' + tot + '/' + all + badge + '\n\n' + lines.join('\n') + '\n' + (stk > 1 ? '\n' + stk + '-day streak 🔥' : '') + '\n' + SHARE_LINK + '?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
+    var text = 'Runnel #' + R.puzzleNumber(key) + ' · 🔥 ' + tot + '/' + all + ' fires out' + badge + '\n\n' + lines.join('\n') + '\n' + (stk > 1 ? '\n' + stk + '-day streak 🔥' : '') + '\n' + SHARE_LINK + '?' + R.puzzleNumber(key);   // a new address each day, so chat apps fetch a fresh preview
     shareText(text, 'Share today');
   }
 
@@ -2402,7 +2411,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && !NOT_IN_CODE[k]) localStorage.removeItem(k); });   // this phone's account and unsent scores stay unless a name moves here
       keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
       closeDlg($('dlgIO')); diff = store.get('diff', 'i'); loadSettings(); applyTheme(); applyCosmetics();
-      applySettings(); loadDaily(); helpIcon();   // a restored history can put How to play into the menu right away
+      applySettings(); goToday(); helpIcon();   // a restored history can put How to play into the menu right away
       var pic = typeof data._av === 'number' && data._av >= 0 && data._av < AV_COUNT ? data._av : -1;
       var setPic = function () { var a = acct(); if (pic < 0 || !a || !a.uid) return; a.av = pic; store.set('acct', a); renderName(); };   // only onto a real account
       setPic();
@@ -2660,7 +2669,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     diff = d; store.set('diff', d);
     settings.nums = numsPref(); applySettings();
     ['dlgDone'].forEach(function (id) { closeDlg($(id)); });
-    loadDaily(true);
+    goToday(true);
     if (announce) buzz(10);
   }
 
@@ -2875,6 +2884,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     pop.innerHTML = '<span class="bp-disc"><svg viewBox="0 0 24 24" aria-hidden="true">' + BADGE_ICON[id] + '</svg></span><span class="bp-t"><em>' + RNAME[r] + '</em><b>' + b.name + '</b><span>' + b.d + '</span>' +
       (when ? '<small>Earned ' + (typeof when === 'string' ? when : '') + '</small>' : pr ? '<span class="bp-bar"><i style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></i></span><small>' + pr[0].toLocaleString('en-US') + ' of ' + pr[1].toLocaleString('en-US') + '</small>' : '<small>Not yet</small>') + '</span>';
     void pop.offsetWidth; pop.classList.add('on'); sel(id); buzz(8);
+    var md = document.querySelector('.medal[data-badge="' + id + '"]');   // the card never covers the badge it describes
+    if (md) requestAnimationFrame(function () { var mr = md.getBoundingClientRect(), pr = pop.getBoundingClientRect(); if (mr.bottom > pr.top - 8) try { md.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {} });
     pop._t = setTimeout(function () { pop.classList.remove('on'); sel(null); }, 3400);
   }
   function shareBadges() {
@@ -3427,7 +3438,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'chipRushSkip') { if (rush && !rush.busy && !anim && Date.now() - (rush.skipAt || 0) > 450) { rush.skipAt = Date.now(); rush.endAt -= 5000; rush.combo = 0; floatText('\u22125s', 'miss'); rushTick(); if (rush && rush.left > 0) rushMap(); render(); } return; }
     if (b.id === 'chipNewPractice') { modeFx = 1; loadPractice(undefined, true); return; }
     if (b.id === 'chipNewBig') { modeFx = 1; loadPractice(7); return; }
-    if (b.id === 'chipDaily') { modeFx = -1; loadDaily(); return; }
+    if (b.id === 'chipDaily') { modeFx = -1; goToday(); return; }
     if (b.id === 'chipPast') { openPast('Past days'); return; }
     if (b.id === 'chipRush') { startRush(); return; }
     replay(+b.dataset.pour);
@@ -3507,7 +3518,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
     var sc = Number(store.get('rushLast', 0)) || Number($('rushScore').textContent) || 0, cb = $('rushCombo').textContent;
-    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' pts\n\n\u23F1\uFE0F 90 s \u00B7 ' + $('rushMaps').textContent + ' maps' + (+$('rushPerf').textContent ? '\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' : '') + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
+    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' pts\n\n\u23F1\uFE0F ' + $('rushMaps').textContent + ($('rushMaps').textContent === '1' ? ' map' : ' maps') + ' in one Rush' + (+$('rushPerf').textContent ? '\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' : '') + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff, diff === 'w' ? 'week' : 0); });
   $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card
@@ -3571,6 +3582,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     pushDlg('dlgAbout');
   }
   $('btnAbout').addEventListener('click', openAbout);
+  $('menuAbout').addEventListener('click', openAbout);
   $('abContact').addEventListener('click', function () { var pk = $('abPick'); pk.hidden = !pk.hidden; this.classList.toggle('open', !pk.hidden); });
   $('abPick').addEventListener('click', function (e) {
     var a = e.target.closest('[data-mail]'); if (!a) return; e.preventDefault();
@@ -3713,7 +3725,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'nextMap') moveOn();
     if (b.id === 'nextPractice') { modeFx = 1; loadPractice(undefined, true); }
     if (b.id === 'nextPast') openPast('More past days');
-    if (b.id === 'pastToday') { modeFx = 1; loadDaily(); }
+    if (b.id === 'pastToday') { modeFx = 1; goToday(); }
     if (b.id === 'nextPastLvl' && practice && practice.past) { var nl = ORDER[ORDER.indexOf(practice.pd) + 1]; if (nl) { modeFx = 1; loadPast(practice.past, nl); } }
     if (b.id === 'chipResult') openDone();
     if (b.id === 'weeklyBoard') openBoard('w', 'week');
