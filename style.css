@@ -18,14 +18,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #2E1510; --card: #3A1A14; --ink: #FFF4E6; --muted: #E8D2C4; --line: #140806;
-    --accent: #731D27; --water: #2F80D1; --water-deep: #1B5E9E; --link: #8EC3F5; --stone: #9C8F86; --title: #F5A623; --tray: #22100C;
+    --bg: #220B0F; --card: #2A0E13; --ink: #FFF4E6; --muted: #E8D2C4; --line: #0F0406;
+    --accent: #731D27; --water: #2F80D1; --water-deep: #1B5E9E; --link: #8EC3F5; --stone: #9C8F86; --title: #F5A623; --tray: #19080B;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #2E1510; --card: #3A1A14; --ink: #FFF4E6; --muted: #E8D2C4; --line: #0C0403;
-  --accent: #731D27; --water: #2F80D1; --water-deep: #1B5E9E; --link: #8EC3F5; --stone: #9C8F86; --title: #F5A623; --tray: #22100C;
+  --bg: #220B0F; --card: #2A0E13; --ink: #FFF4E6; --muted: #E8D2C4; --line: #090203;
+  --accent: #731D27; --water: #2F80D1; --water-deep: #1B5E9E; --link: #8EC3F5; --stone: #9C8F86; --title: #F5A623; --tray: #19080B;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -973,8 +973,8 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .winline { display: grid; gap: 2px; text-align: center; animation: slidein .35s cubic-bezier(.2,1.2,.4,1); }
 .winline b { font-size: 24px; color: var(--title); font-weight: 800; letter-spacing: .2px; }
 .winline small { font-size: 15px; color: var(--muted); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line: #140806; --ctl: #B39184; } }
-:root[data-theme="dark"] { --line: #140806; --ctl: #B39184; }   /* --ctl: outlines of switches and lists, 3:1 against the dark card */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line: #0F0406; --ctl: #B39184; } }
+:root[data-theme="dark"] { --line: #0F0406; --ctl: #B39184; }   /* --ctl: outlines of switches and lists, 3:1 against the dark card */
 .cell .flw .fx-steam { transform-box: fill-box; }
 .cell.bloom .flw .fx-steam circle { r: 7; }
 .cal .w-before { visibility: visible !important; opacity: .35; border-style: dotted !important; background: transparent; }
@@ -1059,8 +1059,8 @@ html.large .srow-t small, html.large .mrow-t small, html.large .small, html.larg
 .segs button[aria-pressed="true"]:focus-visible { outline: 3px solid var(--gold); outline-offset: -7px; }
 .switch[aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
 .toast[popover] { pointer-events: none; }
-:root[data-theme="dark"] { --bar: #5E2C21; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar: #5E2C21; } }
+:root[data-theme="dark"] { --bar: #45171E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bar: #45171E; } }
 /* Round 3: brighter dark-theme edges on the main screen too, bigger targets, larger text on the game screen */
 .icon, .levelchip, .diffopt, .seg, .tmap, #nameInput, .rp-ctl button { border-color: var(--ctl, var(--line)); }
 .switch i { border-color: var(--ctl, var(--line)); }
@@ -1291,9 +1291,9 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 @keyframes wbin { 0% { opacity: 0; transform: translateY(14px) scale(.7); } 100% { opacity: 1; transform: none; } }
 @keyframes wbout { to { opacity: 0; transform: translateY(-16px) scale(.94); } }
 .board.celebrate { animation: glow .9s ease-out 1; }
-:root[data-theme="dark"] .winban .wb-card { background: #24110C; border-color: #E8D2C4; box-shadow: 0 6px 0 #140806, 0 18px 40px rgba(0,0,0,.5); }
+:root[data-theme="dark"] .winban .wb-card { background: #1A080B; border-color: #E8D2C4; box-shadow: 0 6px 0 #0F0406, 0 18px 40px rgba(0,0,0,.5); }
 :root[data-theme="dark"] .winban b { color: #FFF4E6 !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban .wb-card { background: #24110C; border-color: #E8D2C4; box-shadow: 0 6px 0 #140806, 0 18px 40px rgba(0,0,0,.5); } :root:not([data-theme="light"]) .winban b { color: #FFF4E6 !important; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban .wb-card { background: #1A080B; border-color: #E8D2C4; box-shadow: 0 6px 0 #0F0406, 0 18px 40px rgba(0,0,0,.5); } :root:not([data-theme="light"]) .winban b { color: #FFF4E6 !important; } }
 @media (prefers-reduced-motion: reduce) { .winban .wb-card, .winban.out .wb-card { animation: none; } }
 
 /* Toasts: at the bottom during play (never over the header controls), at the top only while a bottom sheet is open */
@@ -1365,7 +1365,7 @@ dialog:not([open])::backdrop { background-color: rgba(30, 15, 12, 0); }
 .mname { font-size: 13px; font-weight: 600; text-align: center; line-height: 1.15; color: var(--muted); }
 .medal.on .mname { color: var(--ink); }
 .mbar { width: 54px; height: 5px; border-radius: 3px; background: rgba(122, 90, 78, .15); overflow: hidden; } .mbar i { display: block; height: 100%; background: var(--water-deep); border-radius: 3px; }
-:root[data-theme="dark"] .medal.on .mdisc { border-color: #140806; box-shadow: 0 3px 0 #140806; }
+:root[data-theme="dark"] .medal.on .mdisc { border-color: #0F0406; box-shadow: 0 3px 0 #0F0406; }
 /* The height number always sits on top: fires, holes and Drip never hide it */
 .board .cell .n { z-index: 9; }
 .board .cell.flower .n, .board .cell.sink .n, .board .cell.spring .n { text-shadow: 0 0 2px #FFF4E6, 0 0 4px #FFF4E6, 0 0 6px #FFF4E6; }
@@ -1459,12 +1459,12 @@ body.rush #par, #par .rtop { font-size: 22px; }
 .board .winban span { margin-top: 4px; padding: 3px 12px; font-size: 14px !important; font-weight: 700; letter-spacing: .2px; color: #7A4A12;
   background: rgba(244, 185, 66, .22); box-shadow: inset 0 0 0 1px rgba(196, 132, 24, .28); }
 :root[data-theme="dark"] .board .winban::before { background: radial-gradient(closest-side, rgba(20, 8, 6, .62), rgba(20, 8, 6, .3)); }
-:root[data-theme="dark"] .board .winban .wb-card { background: linear-gradient(180deg, #3A1A14, #24110C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 34px -6px rgba(0, 0, 0, .7); }
+:root[data-theme="dark"] .board .winban .wb-card { background: linear-gradient(180deg, #2A0E13, #1A080B); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 34px -6px rgba(0, 0, 0, .7); }
 :root[data-theme="dark"] .board .winban b { color: #FFF4E6 !important; }
 :root[data-theme="dark"] .board .winban span { color: #F6C978; background: rgba(244, 185, 66, .14); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .board .winban::before { background: radial-gradient(closest-side, rgba(20, 8, 6, .62), rgba(20, 8, 6, .3)); }
-  :root:not([data-theme="light"]) .board .winban .wb-card { background: linear-gradient(180deg, #3A1A14, #24110C); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 34px -6px rgba(0, 0, 0, .7); }
+  :root:not([data-theme="light"]) .board .winban .wb-card { background: linear-gradient(180deg, #2A0E13, #1A080B); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 0 1px rgba(255, 255, 255, .06), 0 14px 34px -6px rgba(0, 0, 0, .7); }
   :root:not([data-theme="light"]) .board .winban b { color: #FFF4E6 !important; }
   :root:not([data-theme="light"]) .board .winban span { color: #F6C978; background: rgba(244, 185, 66, .14); } }
 @media (prefers-reduced-motion: reduce) { .board .winban::before, .board .winban .wb-card, .winban .wb-badge, .board.celebrate { animation: none !important; } .winban .wb-tick { animation: none; stroke-dashoffset: 0; } }
@@ -1653,8 +1653,8 @@ dialog:not([open])::backdrop { background-color: rgba(26, 12, 9, 0) !important; 
 #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: var(--ink) !important; }
 #dlgBoard .fmts .seg-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 10px; background: var(--card); box-shadow: 0 1px 2px rgba(40, 18, 12, .12), 0 3px 10px -3px rgba(40, 18, 12, .18); pointer-events: none; }
 #dlgBoard.segready .fmts .seg-ind { transition: transform .38s var(--ease-spring), width .38s var(--ease-spring); }
-:root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: #3A1A12; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { background: #3A1A12; } }
+:root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: #2A0C11; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { background: #2A0C11; } }
 
 /* Leaderboard list: steady height, the old list dims while the new one loads, rows rise in */
 .board-list { min-height: 228px; transition: opacity .18s; padding: 0; }
@@ -1709,9 +1709,9 @@ dialog:not([open])::backdrop { background-color: rgba(26, 12, 9, 0) !important; 
 .splash { animation: none !important; background: radial-gradient(120% 80% at 50% 30%, #FFF4E6 0%, #F7E7D0 70%, #F1DCC0 100%) !important; }
 .splash::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .5;
   background: repeating-radial-gradient(circle at 70% 18%, transparent 0 22px, rgba(115, 29, 39, .05) 22px 23px), repeating-radial-gradient(circle at 18% 88%, transparent 0 26px, rgba(47, 107, 58, .06) 26px 27px); }
-:root[data-theme="dark"] .splash { background: radial-gradient(120% 80% at 50% 30%, #3D1B15 0%, #2E1510 60%, #241009 100%) !important; }
+:root[data-theme="dark"] .splash { background: radial-gradient(120% 80% at 50% 30%, #2D0E13 0%, #220B0F 60%, #1A060A 100%) !important; }
 :root[data-theme="dark"] .splash::before { opacity: .9; background: repeating-radial-gradient(circle at 70% 18%, transparent 0 22px, rgba(255, 220, 190, .035) 22px 23px), repeating-radial-gradient(circle at 18% 88%, transparent 0 26px, rgba(140, 200, 140, .035) 26px 27px); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .splash { background: radial-gradient(120% 80% at 50% 30%, #3D1B15 0%, #2E1510 60%, #241009 100%) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .splash { background: radial-gradient(120% 80% at 50% 30%, #2D0E13 0%, #220B0F 60%, #1A060A 100%) !important; }
   :root:not([data-theme="light"]) .splash::before { opacity: .9; background: repeating-radial-gradient(circle at 70% 18%, transparent 0 22px, rgba(255, 220, 190, .035) 22px 23px), repeating-radial-gradient(circle at 18% 88%, transparent 0 26px, rgba(140, 200, 140, .035) 26px 27px); } }
 .sp-in { position: relative; z-index: 1; }
 .sp-in > * { animation: spup .55s var(--ease-out) both; }
@@ -1939,8 +1939,8 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .spry { color: #FFF4E6; background: #731D27; padding: 0 6px 1px; border-radius: 6px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 0 rgba(0, 0, 0, .4); } }
 /* Menu icons: white on a dark tile in light mode, black on a cream tile in dark mode */
 .mrow-ic { background: linear-gradient(180deg, #3A1A12, #24140F) !important; color: #FFFFFF !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .3), 0 6px 10px -6px rgba(0, 0, 0, .5); }
-:root[data-theme="dark"] .mrow-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mrow-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); } }
+:root[data-theme="dark"] .mrow-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .mrow-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); } }
 .mp-av { flex: none; width: 44px; height: 44px; border-radius: 50%; background: #FFF4E6; box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--hair), 0 4px 8px -4px rgba(0, 0, 0, .35); }
 .mprofile .mrow-t b { font-size: 16px; } .mprofile .mrow-t small { font-variant-numeric: tabular-nums; }
 /* Profile hero */
@@ -1973,12 +1973,12 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 /* Stones sit in dishes on a carved tray, instead of floating */
 .plates { display: inline-flex; gap: 8px; padding: 6px; border-radius: 22px;
   background: linear-gradient(180deg, #CDB898, #B39A76); box-shadow: inset 0 2px 3px rgba(60, 35, 20, .35), inset 0 -1px 0 rgba(255, 255, 255, .35), 0 1px 0 rgba(255, 255, 255, .6); }
-:root[data-theme="dark"] .plates { background: linear-gradient(180deg, #3A1A12, #24110C); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .05); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plates { background: linear-gradient(180deg, #3A1A12, #24110C); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .05); } }
+:root[data-theme="dark"] .plates { background: linear-gradient(180deg, #2A0C11, #1A080B); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .05); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plates { background: linear-gradient(180deg, #2A0C11, #1A080B); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .05); } }
 .plate { position: relative; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
   background: radial-gradient(circle at 50% 42%, #A88C68 0 52%, #8E7352 70%, #C9B391 100%); box-shadow: inset 0 3px 5px rgba(50, 28, 14, .45), inset 0 -2px 2px rgba(255, 255, 255, .25); }
-:root[data-theme="dark"] .plate { background: radial-gradient(circle at 50% 42%, #140806 0 52%, #140806 70%, #4A2219 100%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .7), inset 0 -2px 2px rgba(255, 255, 255, .06); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plate { background: radial-gradient(circle at 50% 42%, #140806 0 52%, #140806 70%, #4A2219 100%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .7), inset 0 -2px 2px rgba(255, 255, 255, .06); } }
+:root[data-theme="dark"] .plate { background: radial-gradient(circle at 50% 42%, #0F0406 0 52%, #0F0406 70%, #361117 100%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .7), inset 0 -2px 2px rgba(255, 255, 255, .06); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .plate { background: radial-gradient(circle at 50% 42%, #0F0406 0 52%, #0F0406 70%, #361117 100%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .7), inset 0 -2px 2px rgba(255, 255, 255, .06); } }
 .plate .tstone { width: 46px !important; height: 46px !important; background-position: 50% 50% !important; filter: drop-shadow(0 3px 2px rgba(40, 20, 10, .35)); transition: transform .2s cubic-bezier(.2, 1.4, .4, 1); }
 .plate .tstone:active { transform: translateY(-3px) scale(1.06); }
 .plate.empty::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: rgba(50, 28, 14, .18); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .3); }
@@ -2015,8 +2015,8 @@ dialog.snapback { transition: transform .35s cubic-bezier(.2, 1.25, .35, 1) !imp
 :root[data-theme="dark"] #dlgBoard .fmts { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #dlgBoard .fmts { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; } }
 #dlgBoard .fmts .seg-ind { background: linear-gradient(180deg, #FFFDF8, #F6EADB) !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(40, 18, 12, .18), 0 6px 12px -6px rgba(40, 18, 12, .4) !important; }
-:root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: linear-gradient(180deg, #4A2219, #3A1A14) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8) !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { background: linear-gradient(180deg, #4A2219, #3A1A14) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8) !important; } }
+:root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: linear-gradient(180deg, #361117, #2A0E13) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { background: linear-gradient(180deg, #361117, #2A0E13) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8) !important; } }
 /* Same groove-and-key depth for the Settings segmented buttons, sheet cards and menu groups */
 .segs { box-shadow: inset 0 2px 4px rgba(40, 18, 12, .2) !important; border: 0 !important; }
 .sgroup, .mlist, .tip, .doc, .contact, .daysbox, .goal { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 1px 0 rgba(255, 255, 255, .04), 0 2px 0 rgba(0, 0, 0, .12), 0 8px 16px -10px rgba(0, 0, 0, .35) !important; }
@@ -2098,10 +2098,10 @@ dialog, dialog .dlg-body { overflow-x: hidden; }
   transition: transform .38s var(--ease-spring, cubic-bezier(.3, 1.3, .5, 1)), width .38s var(--ease-spring, cubic-bezier(.3, 1.3, .5, 1)); }
 .rivers .pillseg { margin-bottom: 10px; }
 :root[data-theme="dark"] .pillseg { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
-:root[data-theme="dark"] .pillseg .seg-ind { background: linear-gradient(180deg, #4A2219, #3A1A14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
+:root[data-theme="dark"] .pillseg .seg-ind { background: linear-gradient(180deg, #361117, #2A0E13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .pillseg { background: rgba(0, 0, 0, .28) !important; box-shadow: inset 0 2px 5px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 255, 255, .05) !important; }
-  :root:not([data-theme="light"]) .pillseg .seg-ind { background: linear-gradient(180deg, #4A2219, #3A1A14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
+  :root:not([data-theme="light"]) .pillseg .seg-ind { background: linear-gradient(180deg, #361117, #2A0E13); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .1), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 12px -6px rgba(0, 0, 0, .8); }
 }
 
 /* Back buttons on sheets opened from the menu */
@@ -2140,8 +2140,8 @@ dialog.closing.swap::backdrop, dialog.closing.pop::backdrop { animation: none !i
 /* Stats: one calm palette that follows light and dark; only the numbers stand out */
 .stat, .st-blue, .st-green, .st-gold, .st-grey, .st-fire, .st-purple { --t1: var(--ink) !important; background: var(--track) !important; box-shadow: none !important; }
 .st-ic { background: linear-gradient(180deg, #3A1A12, #24140F) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .25) !important; }
-:root[data-theme="dark"] .st-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; } }
+:root[data-theme="dark"] .st-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .st-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; } }
 .stat span { white-space: normal !important; line-height: 1.25; }
 .stat b { padding-right: 34px; }
 
@@ -2207,7 +2207,7 @@ html.themevt::view-transition-new(root) { animation: vtcircle .55s cubic-bezier(
 #dlgDiff .diffopt::before { background: linear-gradient(180deg, #3A1A12, #24140F) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .25) !important; border-radius: 11px !important; width: 38px !important; height: 38px !important; margin-top: -19px !important; left: 14px !important; }
 #dlgDiff .diffopt::after { background: #fff !important; filter: none !important; width: 22px !important; height: 22px !important; margin-top: -11px !important; left: 22px !important; }
 :root[data-theme="dark"] #dlgDiff .diffopt::before { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
-:root[data-theme="dark"] #dlgDiff .diffopt::after { background: #3A1A12 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt::after { background: #2A0C11 !important; }
 #dlgDiff .diffopt b { color: var(--title) !important; background: none !important; -webkit-background-clip: border-box !important; background-clip: border-box !important; font-size: 17px; }
 #dlgDiff .diffopt .tstat { color: var(--muted); font-weight: 600; }
 #dlgDiff .diffopt.current, #dlgDiff .diffopt[aria-pressed="true"], #dlgDiff .diffopt.on { box-shadow: 0 0 0 2px var(--water-deep), 0 2px 0 rgba(40, 18, 12, .06) !important; }
@@ -2242,12 +2242,12 @@ header .icon { border: 0 !important; background: var(--track) !important; color:
 header .icon:active { transform: scale(.92); }
 /* Social links: outline icons on the same ink tile as the menu, one family */
 .soc-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(180deg, #3A1A12, #24140F); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .3), 0 6px 10px -6px rgba(0, 0, 0, .5); }
-:root[data-theme="dark"] .soc-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #3A1A12; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); }
+:root[data-theme="dark"] .soc-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #2A0C11; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7); }
 .soc .soc-ic svg, .soc-ig .soc-ic svg, .soc-yt .soc-ic svg { width: 22px !important; height: 22px !important; fill: none !important; }
 .soc .soc-ic svg circle[fill="currentColor"] { fill: currentColor !important; }
 .soc { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .06), 0 2px 0 rgba(0, 0, 0, .08), 0 8px 16px -10px rgba(0, 0, 0, .35) !important; }
 .doc-ic, .cr-ic { background: linear-gradient(180deg, #3A1A12, #24140F) !important; color: #fff !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .3), 0 6px 10px -6px rgba(0, 0, 0, .5) !important; }
-:root[data-theme="dark"] .doc-ic, :root[data-theme="dark"] .cr-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] .doc-ic, :root[data-theme="dark"] .cr-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .5) !important; }
 .doc-ic svg, .cr-ic svg { stroke-width: 2.2 !important; }
 
 /* A Back added to sheets that have no header row of their own sits top-left, opposite Close */
@@ -2262,7 +2262,7 @@ body #btnDiff::before { content: ""; width: 8px; height: 8px; border-radius: 50%
 body[data-tier="b"] #btnDiff { --mdot: #9DB8A4; } body[data-tier="i"] #btnDiff { --mdot: #6FA9E6; } body[data-tier="p"] #btnDiff { --mdot: #E3B866; }
 body[data-tier="pr"] #btnDiff { --mdot: #8CC4A2; } body[data-tier="r"] #btnDiff { --mdot: #A99AE8; }
 body #btnDiff:active { transform: scale(.96); }
-:root[data-theme="dark"] body #btnDiff { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A14 !important;
+:root[data-theme="dark"] body #btnDiff { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0E13 !important;
   box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(0, 0, 0, .4), 0 10px 22px -10px rgba(0, 0, 0, .8) !important; }
 :root[data-theme="dark"] body[data-tier="b"] #btnDiff { --mdot: #6E9A7B; } :root[data-theme="dark"] body[data-tier="i"] #btnDiff { --mdot: #3F86CF; }
 :root[data-theme="dark"] body[data-tier="p"] #btnDiff { --mdot: #C8922E; } :root[data-theme="dark"] body[data-tier="pr"] #btnDiff { --mdot: #4E9A6E; }
@@ -2340,10 +2340,10 @@ dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit
   background: linear-gradient(180deg, #3A1A12, #24140F) !important; color: #FFF4E6 !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(0, 0, 0, .25), 0 6px 10px -6px rgba(0, 0, 0, .45) !important; }
 :root[data-theme="dark"] .t-day, :root[data-theme="dark"] .stepn, :root[data-theme="dark"] body .lvc.lvn, :root[data-theme="dark"] body[data-tier] .lvc.lvn {
-  background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important;
+  background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important;
   box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45), 0 6px 10px -6px rgba(0, 0, 0, .6) !important; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .t-day, :root:not([data-theme="light"]) .stepn, :root:not([data-theme="light"]) body .lvc.lvn {
-  background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #3A1A12 !important; } }
+  background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important; } }
 .t-day svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .t-day svg path:last-child { fill: var(--water); stroke: none; }
 
@@ -2496,9 +2496,9 @@ body[data-tier="i"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http
 body[data-tier="p"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21.5v-2.7M12 2.6 7.6 8.4h2.5l-4.3 5.3h2.9L4.6 18.8h14.8l-4.1-5.1h2.9l-4.3-5.3h2.5z'/%3E%3C/svg%3E"); }
 body[data-tier="pr"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-3-6.7'/%3E%3Cpath d='M21 4v5h-5'/%3E%3C/svg%3E"); }
 body[data-tier="r"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='13' r='8'/%3E%3Cpath d='M12 9v4l2.5 2M10 2h4'/%3E%3C/svg%3E"); }
-:root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: #3A1A14 !important; color: #FFF4E6 !important;
-  border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #0C0403 !important; }
-:root[data-theme="dark"] body #btnDiff:active { box-shadow: 0 1px 0 #140806 !important; }
+:root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: #2A0E13 !important; color: #FFF4E6 !important;
+  border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #090203 !important; }
+:root[data-theme="dark"] body #btnDiff:active { box-shadow: 0 1px 0 #0F0406 !important; }
 @media (prefers-reduced-motion: reduce) { body #btnDiff { transform: none; } }
 
 /* The small print rows sit flush like Email us (the old generic details padding doubled them up) */
@@ -2728,7 +2728,7 @@ dialog.snapback { transition: transform .42s var(--spring) !important; }
 @keyframes imFade { from { opacity: 0; } }
 @keyframes imSpark { from { opacity: 0; transform: scale(0) rotate(-60deg); } }
 @keyframes imTwinkle { 0%, 70%, 100% { transform: scale(1) rotate(0); } 82% { transform: scale(1.25) rotate(20deg); } }
-:root[data-theme="dark"] .imap .im-frame { fill: #24110C; }
+:root[data-theme="dark"] .imap .im-frame { fill: #1A080B; }
 #learnEnd .le-badge svg.imap { fill: initial; stroke: none; stroke-width: 1; stroke-dasharray: none; stroke-dashoffset: 0; }
 
 /* ===== Build 81: depth and a fresher finish =====
@@ -2945,8 +2945,8 @@ dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !
 /* The header buttons (menu, help) wear the same outfit as the level chip beside them: card colour, ink outline, a firm lip */
 header .icon { background: var(--card) !important; color: #3A1A12 !important; border: 2px solid #3A1A12 !important; border-radius: 14px !important; box-shadow: 0 3px 0 #3A1A12 !important; transition: transform .2s var(--soft-out), box-shadow .2s var(--soft-out) !important; }
 header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0 #3A1A12 !important; }
-:root[data-theme="dark"] header .icon { background: #3A1A14 !important; color: #FFF4E6 !important; border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #140806 !important; }
-:root[data-theme="dark"] header .icon:active { box-shadow: 0 1px 0 #140806 !important; }
+:root[data-theme="dark"] header .icon { background: #2A0E13 !important; color: #FFF4E6 !important; border-color: #FFF4E6 !important; box-shadow: 0 3px 0 #0F0406 !important; }
+:root[data-theme="dark"] header .icon:active { box-shadow: 0 1px 0 #0F0406 !important; }
 
 
 /* Tutorial on short screens (Samsung Internet's two toolbars, 360x640 phones): Pour is pinned to the bottom of the sheet,
@@ -2968,38 +2968,38 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
    it is a little lighter than what it sits on, it catches a bright rim on its top edge, and its lip underneath is a lit tone (not black). */
 :root[data-theme="dark"] {
   --rim: rgba(255, 236, 220, .16);
-  --lip: #140806;
+  --lip: #0F0406;
   --lift-hi: inset 0 1px 0 rgba(255, 244, 230, .18), inset 0 -1px 0 rgba(0, 0, 0, .28);
-  --lift-1: 0 0 0 1px rgba(255, 236, 220, .07), 0 3px 0 #140806, 0 12px 20px -10px rgba(0, 0, 0, .9);
-  --lift-2: 0 0 0 1px rgba(255, 236, 220, .1), 0 4px 0 #140806, 0 20px 30px -14px rgba(0, 0, 0, .95);
+  --lift-1: 0 0 0 1px rgba(255, 236, 220, .07), 0 3px 0 #0F0406, 0 12px 20px -10px rgba(0, 0, 0, .9);
+  --lift-2: 0 0 0 1px rgba(255, 236, 220, .1), 0 4px 0 #0F0406, 0 20px 30px -14px rgba(0, 0, 0, .95);
   --card-grad: linear-gradient(180deg, rgba(255, 244, 230, .10), rgba(255, 244, 230, .02) 70%);
-  --d1: inset 0 1px 0 rgba(255, 244, 230, .16), 0 0 0 1px rgba(255, 236, 220, .06), 0 3px 0 #140806, 0 10px 18px -8px rgba(0, 0, 0, .85);
-  --d2: inset 0 1px 0 rgba(255, 244, 230, .18), 0 0 0 1px rgba(255, 236, 220, .08), 0 4px 0 #140806, 0 16px 26px -10px rgba(0, 0, 0, .9);
+  --d1: inset 0 1px 0 rgba(255, 244, 230, .16), 0 0 0 1px rgba(255, 236, 220, .06), 0 3px 0 #0F0406, 0 10px 18px -8px rgba(0, 0, 0, .85);
+  --d2: inset 0 1px 0 rgba(255, 244, 230, .18), 0 0 0 1px rgba(255, 236, 220, .08), 0 4px 0 #0F0406, 0 16px 26px -10px rgba(0, 0, 0, .9);
   --d3: inset 0 1px 0 rgba(255, 244, 230, .2), 0 0 0 1px rgba(255, 236, 220, .1), 0 24px 44px -12px rgba(0, 0, 0, .95), 0 48px 90px -28px rgba(0, 0, 0, .9);
   --sheen: linear-gradient(180deg, rgba(255, 244, 230, .08), rgba(255, 244, 230, 0) 160px);
   --sheet-shadow: inset 0 1px 0 rgba(255, 244, 230, .16), 0 -18px 50px -8px rgba(0, 0, 0, .85);
 }
 /* Header buttons (menu, help): cream outline and a cream-toned lip, like light mode's ink outline and ink lip */
-:root[data-theme="dark"] header .icon { background: linear-gradient(180deg, #3F1C16, #3A1A14) !important; border-color: #FFF4E6 !important;
+:root[data-theme="dark"] header .icon { background: linear-gradient(180deg, #2E0F14, #2A0E13) !important; border-color: #FFF4E6 !important;
   box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), 0 3px 0 #C9AA9C, 0 12px 16px -8px rgba(0, 0, 0, .85) !important; }
 :root[data-theme="dark"] header .icon:active { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .16), 0 1px 0 #C9AA9C, 0 4px 8px -6px rgba(0, 0, 0, .8) !important; }
 /* Level chip, board frame, stone tray and the Hint / action chips */
-:root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: linear-gradient(180deg, #3F1C16, #3A1A14) !important;
+:root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: linear-gradient(180deg, #2E0F14, #2A0E13) !important;
   box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), 0 3px 0 #C9AA9C, 0 12px 16px -8px rgba(0, 0, 0, .85) !important; }
 :root[data-theme="dark"] body #btnDiff:active { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .16), 0 1px 0 #C9AA9C, 0 4px 8px -6px rgba(0, 0, 0, .8) !important; }
-:root[data-theme="dark"] .board { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .16), inset 0 0 0 1px rgba(0, 0, 0, .25), 0 0 0 1px rgba(255, 236, 220, .08), 0 4px 0 #140806, 0 26px 40px -18px rgba(0, 0, 0, .95) !important; }
-:root[data-theme="dark"] .plates { background: linear-gradient(180deg, #4A2219, #3A1A14); box-shadow: inset 0 1px 0 rgba(255, 244, 230, .18), 0 0 0 1px rgba(255, 236, 220, .07), 0 3px 0 #140806, 0 12px 18px -10px rgba(0, 0, 0, .9); }
-:root[data-theme="dark"] .plate { background: radial-gradient(circle at 50% 42%, #140806 0 52%, #140806 72%, #55271D 100%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 244, 230, .16); }
+:root[data-theme="dark"] .board { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .16), inset 0 0 0 1px rgba(0, 0, 0, .25), 0 0 0 1px rgba(255, 236, 220, .08), 0 4px 0 #0F0406, 0 26px 40px -18px rgba(0, 0, 0, .95) !important; }
+:root[data-theme="dark"] .plates { background: linear-gradient(180deg, #361117, #2A0E13); box-shadow: inset 0 1px 0 rgba(255, 244, 230, .18), 0 0 0 1px rgba(255, 236, 220, .07), 0 3px 0 #0F0406, 0 12px 18px -10px rgba(0, 0, 0, .9); }
+:root[data-theme="dark"] .plate { background: radial-gradient(circle at 50% 42%, #0F0406 0 52%, #0F0406 72%, #3E141B 100%); box-shadow: inset 0 3px 6px rgba(0, 0, 0, .75), 0 1px 0 rgba(255, 244, 230, .16); }
 :root[data-theme="dark"] .plate .tstone { filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .6)); }
 :root[data-theme="dark"] #chips:not(:empty) { background: rgba(255, 236, 220, .06); box-shadow: inset 0 2px 5px rgba(0, 0, 0, .45), 0 1px 0 rgba(255, 244, 230, .1); }
-:root[data-theme="dark"] #chips:not(:empty) .chip { background: linear-gradient(180deg, #3F1C16, #3A1A14) !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .2), 0 3px 0 #140806, 0 10px 14px -8px rgba(0, 0, 0, .85); }
-:root[data-theme="dark"] #chips:not(:empty) .chip:active { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .14), 0 1px 0 #140806; }
-:root[data-theme="dark"] .cta.alt, :root[data-theme="dark"] .sbtn, :root[data-theme="dark"] .chip { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .18), 0 3px 0 #140806, 0 10px 14px -8px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] #chips:not(:empty) .chip { background: linear-gradient(180deg, #2E0F14, #2A0E13) !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .2), 0 3px 0 #0F0406, 0 10px 14px -8px rgba(0, 0, 0, .85); }
+:root[data-theme="dark"] #chips:not(:empty) .chip:active { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .14), 0 1px 0 #0F0406; }
+:root[data-theme="dark"] .cta.alt, :root[data-theme="dark"] .sbtn, :root[data-theme="dark"] .chip { box-shadow: inset 0 1px 0 rgba(255, 244, 230, .18), 0 3px 0 #0F0406, 0 10px 14px -8px rgba(0, 0, 0, .85) !important; }
 /* The chosen level / stone / colour keeps its cream outline in dark (the dark card shadow below used to hide it) */
 :root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2.5px var(--ink), var(--lift-hi), var(--lift-2) !important; }
 :root[data-theme="dark"] .stat.on, :root[data-theme="dark"] .skin.on { box-shadow: 0 0 0 2.5px var(--ink), var(--lift-hi), var(--lift-2) !important; }
 :root[data-theme="dark"] .cta:not(.alt):not(.linkbtn):disabled { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 3px 0 #0C1A2E !important; }
-:root[data-theme="dark"] .lt-box { background: linear-gradient(180deg, #3F1C16, #3A1A14); box-shadow: inset 0 1px 0 rgba(255, 244, 230, .2), 0 3px 0 #140806, 0 10px 14px -8px rgba(0, 0, 0, .85); }
+:root[data-theme="dark"] .lt-box { background: linear-gradient(180deg, #2E0F14, #2A0E13); box-shadow: inset 0 1px 0 rgba(255, 244, 230, .2), 0 3px 0 #0F0406, 0 10px 14px -8px rgba(0, 0, 0, .85); }
 
 /* ===== Brand pass (Dec 17): interface colour is Spry, not blue. =====
    Light = maroon on cream; dark = cream on warm brown. Water blue stays on the river, Drip and the water art only. */
@@ -3035,8 +3035,8 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
 .w-good { background: var(--ui); }
 /* Win moment: maroon (light) / gold (dark) badge and words */
 .winban b, :root[data-theme="dark"] .winban b { color: var(--ui); text-shadow: 0 3px 0 var(--card), 0 6px 14px var(--ui-soft); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban b { color: var(--ui); text-shadow: 0 3px 0 #140806; } }
-:root[data-theme="dark"] .winban b { text-shadow: 0 3px 0 #140806; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .winban b { color: var(--ui); text-shadow: 0 3px 0 #0F0406; } }
+:root[data-theme="dark"] .winban b { text-shadow: 0 3px 0 #0F0406; }
 .winban .wb-badge, #learnEnd .le-badge, .stepn { background: linear-gradient(180deg, color-mix(in srgb, var(--ui) 82%, #fff), var(--ui)); box-shadow: 0 4px 10px -2px var(--ui-shade), inset 0 1px 0 rgba(255, 255, 255, .35); }
 .stepn { color: var(--on-ui); box-shadow: 0 3px 0 var(--ui-shade), 0 5px 10px -4px var(--ui-shade); }
 .winban .wb-badge svg, #learnEnd .le-badge svg { stroke: var(--on-ui); }
@@ -3053,23 +3053,23 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
    A cream track would swallow a cream ring, so the knob keeps a dark ring against it, exactly as light's cream knob keeps an ink ring on its maroon track. */
 :root[data-theme="dark"] .switch { border-color: #FFF4E6; }
 :root[data-theme="dark"] .switch i { border-color: #FFF4E6; }
-:root[data-theme="dark"] .switch[aria-checked="true"] i { border-color: #140806; background: #731D27; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { border-color: #0F0406; background: #731D27; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .switch { border-color: #FFF4E6; }
   :root:not([data-theme="light"]) .switch i { border-color: #FFF4E6; }
-  :root:not([data-theme="light"]) .switch[aria-checked="true"] i { border-color: #140806; background: #731D27; }
+  :root:not([data-theme="light"]) .switch[aria-checked="true"] i { border-color: #0F0406; background: #731D27; }
 }
 /* Selected pill in dark: a firm dark lip and a dark drop, like light's maroon pill, not a cream glow */
-:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #140806, 0 4px 0 #140806, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pillseg .seg-ind, :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #140806, 0 4px 0 #140806, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; } }
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #0F0406, 0 4px 0 #0F0406, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pillseg .seg-ind, :root:not([data-theme="light"]) #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 2px #0F0406, 0 4px 0 #0F0406, 0 8px 12px -6px rgba(0, 0, 0, .8) !important; } }
 
 /* Done sheet: the chosen level tile is outlined in the interface colour (maroon / cream), not water blue; rank pills get real depth */
 #dlgDone .tmap.on { box-shadow: 0 0 0 2.5px var(--ui), var(--d2) !important; }
 .bchip:not(.more) { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 80%, #fff), var(--gold)) !important; color: #3A1A12;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #3A1A12, 0 4px 0 #3A1A12, 0 10px 14px -6px rgba(58, 26, 18, .45) !important;
   margin-bottom: 4px; }
-:root[data-theme="dark"] .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #140806, 0 4px 0 #140806, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #140806, 0 4px 0 #140806, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; } }
+:root[data-theme="dark"] .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #0F0406, 0 4px 0 #0F0406, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bchip:not(.more) { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 -2px 0 rgba(138, 90, 6, .25), 0 0 0 2px #0F0406, 0 4px 0 #0F0406, 0 10px 14px -6px rgba(0, 0, 0, .8) !important; } }
 
 /* Replay: switching between your try and the answer moves the burnt logs at once, no glide */
 .rp-board.nolerp .cell .flw { transition: none !important; }
@@ -3136,11 +3136,11 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 /* Dark mode, brand-exact: the page is the brand maroon and every light text is the brand cream.
    Sheets and cards are deeper maroons made from maroon + night, outlines are night, so depth reads like light mode. */
 :root[data-theme="dark"] {
-  --bg: #2E1510; --card: #3A1A14; --ink: #FFF4E6; --muted: #FFF4E6; --title: #FFF4E6; --line: #140806; --ctl: #FFF4E6; --tray: #22100C;
+  --bg: #220B0F; --card: #2A0E13; --ink: #FFF4E6; --muted: #FFF4E6; --title: #FFF4E6; --line: #0F0406; --ctl: #FFF4E6; --tray: #19080B;
   --hair: rgba(255, 244, 230, .14); --track: rgba(255, 244, 230, .08); --link: #FFF4E6;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #2E1510; --card: #3A1A14; --ink: #FFF4E6; --muted: #FFF4E6; --title: #FFF4E6; --line: #140806; --ctl: #FFF4E6; --tray: #22100C;
+  --bg: #220B0F; --card: #2A0E13; --ink: #FFF4E6; --muted: #FFF4E6; --title: #FFF4E6; --line: #0F0406; --ctl: #FFF4E6; --tray: #19080B;
   --hair: rgba(255, 244, 230, .14); --track: rgba(255, 244, 230, .08); --link: #FFF4E6; } }
 /* Profile pictures: a soft round placeholder sits there until the picture is in, so nothing pops */
 .lbav, .avopt img, #mpAv, #pfAv, .lbempty img, .mrow img[src*="icons/av/"] { background: radial-gradient(circle at 50% 38%, rgba(58, 26, 18, .10) 0 22%, transparent 23%), radial-gradient(ellipse 40% 26% at 50% 92%, rgba(58, 26, 18, .10) 0 98%, transparent 100%), #F3E6D3; border-radius: 50%; }
@@ -3153,8 +3153,8 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
   background: var(--card); background-image: var(--card-grad, none); box-shadow: inset 0 0 0 1.5px var(--hair), 0 2px 0 rgba(58, 26, 18, .08), 0 6px 12px -8px rgba(58, 26, 18, .35); }
 .lvp svg, .lvp .ficon { width: 20px; height: 20px; flex: none; }
 .lvp.p-arrow svg { color: var(--ink); }
-:root[data-theme="dark"] .lvp { box-shadow: inset 0 0 0 1.5px rgba(255, 244, 230, .16), 0 2px 0 #140806, 0 8px 14px -8px rgba(0, 0, 0, .7); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lvp { box-shadow: inset 0 0 0 1.5px rgba(255, 244, 230, .16), 0 2px 0 #140806, 0 8px 14px -8px rgba(0, 0, 0, .7); } }
+:root[data-theme="dark"] .lvp { box-shadow: inset 0 0 0 1.5px rgba(255, 244, 230, .16), 0 2px 0 #0F0406, 0 8px 14px -8px rgba(0, 0, 0, .7); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .lvp { box-shadow: inset 0 0 0 1.5px rgba(255, 244, 230, .16), 0 2px 0 #0F0406, 0 8px 14px -8px rgba(0, 0, 0, .7); } }
 .lvrow.fadein .lvp { animation: lvpIn .45s var(--soft-out, ease-out) both; }
 .lvrow.fadein .lvp:nth-child(2) { animation-delay: .05s; } .lvrow.fadein .lvp:nth-child(3) { animation-delay: .1s; } .lvrow.fadein .lvp:nth-child(4) { animation-delay: .15s; }
 @keyframes lvpIn { from { opacity: 0; transform: translateY(6px) scale(.96); } }
@@ -3183,8 +3183,8 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 #dlgHelp .tip-go { margin: 6px 0 0; }
 #dlgHelp .tip-ic { width: 42px; height: 42px; border-radius: 13px; }
 .tip-ic.ti, .tip-ic.ti-n { display: grid; place-items: center; background: #3A1A12; color: #FFF4E6; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 2px 0 rgba(58, 26, 18, .25); }
-:root[data-theme="dark"] .tip-ic.ti, :root[data-theme="dark"] .tip-ic.ti-n { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #3A1A12; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tip-ic.ti, :root:not([data-theme="light"]) .tip-ic.ti-n { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #3A1A12; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45); } }
+:root[data-theme="dark"] .tip-ic.ti, :root[data-theme="dark"] .tip-ic.ti-n { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #2A0C11; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tip-ic.ti, :root:not([data-theme="light"]) .tip-ic.ti-n { background: linear-gradient(180deg, #FFF4E6, #EAD9C2); color: #2A0C11; box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0, 0, 0, .45); } }
 .tip-ic.ti-n { border-radius: 50% !important; font-weight: 800; font-size: 17px; }
 .tip-ic.ti svg { width: 24px; height: 24px; }
 .tip-ic.t-drip svg, .tip-ic.t-fire svg { width: 26px; height: 28px; }
@@ -3200,9 +3200,9 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
   .lvp svg, .lvp .ficon { width: 17px; height: 17px; }
 }
 
-/* Build 109: sheets in dark mode use the deep ember page colour (#2E1510), like the early How to play sheet; cards inside stay a step lighter */
-:root[data-theme="dark"] dialog { background-color: #2E1510 !important; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) dialog { background-color: #2E1510 !important; } }
+/* Build 109: sheets in dark mode use the deep page colour (now #220B0F, near black with maroon), like the early How to play sheet; cards inside stay a step lighter */
+:root[data-theme="dark"] dialog { background-color: #220B0F !important; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) dialog { background-color: #220B0F !important; } }
 
 /* Build 111 (Dec 22 re-test): small fixes the reviewers found */
 .howlink::before { content: "?" / ""; }   /* the round "?" is decoration: screen readers skip it */
@@ -3252,4 +3252,11 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
   .ctl-bot .lvrow { margin-top: 6px !important; margin-bottom: 0 !important; }
   .ctl-bot .hint { margin-top: 4px !important; margin-bottom: 4px !important; min-height: 0 !important; }
   .ctl-bot #pourGo, .ctl-bot .pourdock .cta.big { min-height: 48px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+}
+
+/* Build 121: on narrow phones the Past days row stays one line (the pill shows just the infinity sign), and the tutorial keeps Pour still while the water runs */
+@media (max-width: 420px) { .trypill .tp-w { display: none; } .trypill { padding: 6px 9px; } }
+@media (max-height: 760px) {
+  #learnTry .learn-say { min-height: 102px; }
+  #learnEnd .le-cta { position: static; margin: 10px 0 0; padding: 0; background: none; }
 }
