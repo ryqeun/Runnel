@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 121;
+  var BUILD = 122;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -2481,6 +2481,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var flushing = false, rotating = false;
   function submitScore(r) {
     var box = store.get('outbox', []);
+    if (store.get('offBoard', '') === key && diff !== 'w') return;   // they deleted their data today: today's maps stay off the board (the server can't see the earlier maps any more)
     box.push({ diff: diff, date: key, stones: r.stones.slice(), t: day.pours.length });   // t = which try this is, so a resend never counts twice
     store.set('outbox', box.slice(-100));   // a whole week of tries fits
     flushScores();
@@ -2578,6 +2579,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var mine = boardDiff === 't' ? null : store.get(dk(k, boardDiff), null), finished = boardDiff !== 't' && (boardDay < 0 || (mine && (mine.done || mine.reward || mine.closed)));
       $('boardInfo').textContent = j.total ? j.total + (j.total === 1 ? ' player' : ' players') + (j.me ? ' \u00B7 you are #' + j.me.rank : '') +
         (boardDiff === 't' ? ' \u00B7 most fires out first, then fewest tries' : finished ? ' \u00B7 press a name to see how they did it' : ' \u00B7 finish this map to see how others did it') : '';
+      if (k === todayKey() && store.get('offBoard', '') === k) $('boardInfo').textContent = 'You deleted your data today, so your scores for today stay off this board. From tomorrow they count again.' + ($('boardInfo').textContent ? ' \u00B7 ' + $('boardInfo').textContent : '');
       $('boardList').innerHTML = j.top.map(function (r, n) {
         var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
         return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + r.rank : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + r.rank + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
@@ -3474,7 +3476,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.disabled = true;
     api('forget', { uid: a.uid, token: a.token }).then(function (j) {
       b.disabled = false;
-      if (j && j.ok) { store.set('outbox', []); store.set('hasRecords', false); $('rowForget').hidden = true; myAcct(true); renderName(); toast('Deleted from our server. Your progress on this phone stays.'); }
+      if (j && j.ok) { store.set('outbox', []); store.set('hasRecords', false); store.set('offBoard', todayKey()); $('rowForget').hidden = true; myAcct(true); renderName(); toast('Deleted from our server. Today\u2019s maps stay off the leaderboard; from tomorrow your scores count again.'); }
       else toast(j && j.error ? j.error : 'Couldn\u2019t delete right now. Try again in a minute.');
     }, function () { b.disabled = false; toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
   });
@@ -3795,6 +3797,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
       ensureMaps(todayKey(), function () { loadDaily(); if (splashOn) refreshSplash(); });   // a start screen left open overnight shows the new day
       toast('A new map is here.');
+    }
+    // A Weekly map left open past Sunday: the week's board has closed, so move to this week's map once the try in hand is done
+    if (!practice && diff === 'w' && !devOffset && weekNow() !== key) {
+      if (anim || (day.stones.length && !isDone())) { clearTimeout(checkNewDay.t); checkNewDay.t = setTimeout(checkNewDay, 20000); return; }
+      ['dlgDone', 'dlgMenu'].forEach(function (id) { closeDlg($(id)); });
+      loadWeekly(); toast('A new week, so here\u2019s this week\u2019s Weekly map.');
     }
   }
   var midnightTimer = 0;
