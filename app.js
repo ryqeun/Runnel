@@ -709,7 +709,7 @@
       var left = DIFF[hd].hints - (day.hints || 0);
       chips += '<button class="chip hintbtn" id="chipHint"' + (left ? '' : ' disabled') + '>Hint (' + left + ' left)</button>';
     }
-    if (practice && !practice.rush && !wonMap) chips += (practice.past ? '<button class="chip" id="chipPast">Other days</button>' : '<button class="chip" id="chipNewPractice">Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';
+    if (practice && !practice.rush && !wonMap) chips += (practice.past ? '<button class="chip" id="chipPast">Past days</button>' : '<button class="chip" id="chipNewPractice">Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';
 
     if (practice && practice.rush) chips = rush && !rush.busy && !anim && rush.endAtSet ? '<button class="chip" id="chipRushSkip">Skip this map (\u22125s)</button>' : '';   // stuck on a map? swap it for a little time
     $('chips').innerHTML = chips;

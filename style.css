@@ -3216,3 +3216,5 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 .status:has(.trypill) .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .status:has(.trypill) .par { min-width: 0; }
 #poursBox:has(.trypill) { min-width: max-content; flex: none; }
+/* Build 113: the past-day level tiles draw their icon in the brand brown ink, so it reads on the pale tier colours (was white, about 2:1) */
+.pbtn i { background: #3A1A12; }
