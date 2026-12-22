@@ -3409,7 +3409,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (b.id === 'chipNewPractice') { modeFx = 1; loadPractice(undefined, true); return; }
     if (b.id === 'chipNewBig') { modeFx = 1; loadPractice(7); return; }
     if (b.id === 'chipDaily') { modeFx = -1; loadDaily(); return; }
-    if (b.id === 'chipPast') { openPast('Other days'); return; }
+    if (b.id === 'chipPast') { openPast('Past days'); return; }
     if (b.id === 'chipRush') { startRush(); return; }
     replay(+b.dataset.pour);
   });
