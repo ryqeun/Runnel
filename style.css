@@ -3238,3 +3238,7 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 /* Build 117: earned badges keep their rarity colour in the calm matte style; a stone never hides its square's height */
 .medal.on .mdisc { background: radial-gradient(circle at 35% 30%, var(--rl), color-mix(in srgb, var(--rc) 62%, var(--rl)) 80%) !important; color: color-mix(in srgb, var(--rc2) 70%, #1A0C08) !important; }
 .nums .cell.stone .n { background: rgba(58, 26, 18, .62); border-radius: 5px; padding: 0 3px; line-height: 1.25; }
+
+/* Build 119: the tutorial stone holds still once you touch it */
+.lt-tray .tstone:active, .lt-tray .lt-stone:active, .lt-tray .tstone:hover, .lt-tray .lt-stone:hover { animation: none !important; }
+.nums .cell .n { z-index: 8; }   /* a square's height stays on top of smoke, logs and the river */
