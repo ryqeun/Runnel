@@ -874,9 +874,38 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 123, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  /* One tally of the daily maps, built from the per-map records, so every Stats number, the calendar and the tries chart
+     agree. hist: { b, i, p } maps of day -> { b: best fires, p: fires on the map, h: hints }; rec(d, k): that map's saved
+     record (its pours) or null; today: 'YYYY-MM-DD'; tries(d, k): tries the map allows. A map counts once it is finished
+     (every fire out, or out of tries, or its day is over); today's unfinished maps show only as "so far" on their day. */
+  function mapTally(hist, rec, today, tries) {
+    var out = { maps: 0, won: 0, lost: 0, first: 0, hinted: 0, spread: { 1: 0, 2: 0, 3: 0, 4: 0, x: 0 }, known: 0, days: {}, allClear: 0 };
+    ['b', 'i', 'p'].forEach(function (d) {
+      var h = (hist && hist[d]) || {};
+      Object.keys(h).forEach(function (k) {
+        var e = h[k]; if (!e || typeof e !== 'object') return;
+        var r = rec(d, k) || {}, ps = Array.isArray(r.pours) ? r.pours : [], par = +e.p || 0, won = (+e.b || 0) >= par;
+        var at = 0; for (var j = 0; j < ps.length; j++) if (ps[j] && (+ps[j].c || 0) >= par) { at = j + 1; break; }
+        var over = won || !!r.closed || (ps.length > 0 && ps.length >= tries(d, k)) || k < today;
+        var day = out.days[k] || (out.days[k] = { played: 0, cleared: 0, open: 0 });
+        day.played++;
+        if (won) day.cleared++; else if (!over) day.open++;
+        if (!over) return;
+        out.maps++;
+        if (+r.hints || +e.h) out.hinted++;
+        if (won) {
+          out.won++;
+          if (at) { out.known++; out.spread[Math.min(4, at)]++; if (at === 1) out.first++; }   // a very old map kept no pours: it counts as won, its tries are unknown
+        } else { out.lost++; out.known++; out.spread.x++; }
+      });
+    });
+    out.allClear = Object.keys(out.days).filter(function (k) { return out.days[k].cleared >= 3; }).length;
+    return out;
+  }
+
+  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 124, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
-    mulberry32: mulberry32, hashStr: hashStr };
+    mulberry32: mulberry32, hashStr: hashStr, mapTally: mapTally };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;
 })(this);

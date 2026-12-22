@@ -335,4 +335,25 @@ t('maps pack and unpack identically; grades and the win line', () => {
   assert.strictEqual(R.winAt(20), 13);
   assert.deepStrictEqual([20, 17, 13, 8, 2].map(x => R.grade(x, 20)), ['S', 'A', 'B', 'C', 'D']);
 });
+t('stats tally: maps, wins, first tries, the tries chart and each day all come from the same records', () => {
+  const hist = {
+    b: { '2026-12-20': { b: 2, p: 2 }, '2026-12-21': { b: 1, p: 2 }, '2026-12-22': { b: 0, p: 2 } },
+    i: { '2026-12-20': { b: 3, p: 3, h: 1 }, '2026-12-21': { b: 3, p: 3 } },
+    p: { '2026-12-20': { b: 4, p: 4 } }
+  };
+  const pours = {
+    'b:2026-12-20': [{ c: 2 }], 'b:2026-12-21': [{ c: 1 }, { c: 0 }], 'b:2026-12-22': [{ c: 0 }],
+    'i:2026-12-20': [{ c: 1 }, { c: 3 }], 'i:2026-12-21': [{ c: 2 }, { c: 1 }, { c: 3 }], 'p:2026-12-20': [{ c: 2 }, { c: 2 }, { c: 2 }, { c: 4 }]
+  };
+  const T = R.mapTally(hist, (d, k) => pours[d + ':' + k] ? { pours: pours[d + ':' + k], hints: hist[d][k].h || 0 } : null, '2026-12-22', () => 4);
+  assert.strictEqual(T.maps, 5, 'today\'s unfinished Beginner is not counted yet');
+  assert.strictEqual(T.won, 4); assert.strictEqual(T.lost, 1); assert.strictEqual(T.first, 1); assert.strictEqual(T.hinted, 1);
+  assert.deepStrictEqual(T.spread, { 1: 1, 2: 1, 3: 1, 4: 1, x: 1 });
+  const cleared = Object.keys(T.days).reduce((a, k) => a + T.days[k].cleared, 0);
+  assert.strictEqual(cleared, T.won, 'the days add up to the wins');
+  assert.strictEqual(T.spread[1] + T.spread[2] + T.spread[3] + T.spread[4] + T.spread.x, T.maps, 'the chart adds up to the maps');
+  assert.deepStrictEqual(T.days['2026-12-21'], { played: 2, cleared: 1, open: 0 });   // a lost map on a past day is finished, not open
+  assert.deepStrictEqual(T.days['2026-12-22'], { played: 1, cleared: 0, open: 1 });   // today's map still in play
+  assert.strictEqual(T.allClear, 1);
+});
 console.log(pass, 'tests passed');
