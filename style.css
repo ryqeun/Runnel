@@ -913,7 +913,7 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: max(min(100%, calc(100svh - 330px)), min(100%, 280px)); } .board.board-8 { width: max(min(100%, calc(100svh - 330px)), min(100%, 320px)); } }
+@media (orientation: portrait) { .board { width: max(min(100%, calc(100svh - 400px)), min(100%, 280px)); } .board.board-8 { width: max(min(100%, calc(100svh - 400px)), min(100%, 300px)); } }   /* room for Pour and the stone tray under the map */
 @media (orientation: portrait) and (max-height: 640px) { .board.board-8 { width: max(min(100%, calc(100svh - 330px)), min(100%, 264px)); } }   /* very short phones: keep the stone tray in view; svh is sized for when the browser bars show */
 @media (orientation: portrait) and (max-height: 700px) { #pourDock { position: sticky; bottom: 8px; z-index: 6; } }   /* short phones: Pour stays in reach even if the page scrolls */
 .parn { display: none; }
@@ -2955,7 +2955,7 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
   background: linear-gradient(to bottom, color-mix(in srgb, var(--card) 0%, transparent), var(--card) 16px); }
 #learnTry .lt-go #learnPour { margin-top: 0; width: 100%; }
 @media (max-height: 760px) {
-  #learnBoard { width: min(100%, max(232px, calc(100svh - 400px))); margin-inline: auto; }
+  #learnBoard { width: min(100%, max(200px, calc(100svh - 460px))); margin-inline: auto; }
   #learnTry .learn-say { min-height: 84px; margin: 8px 0 0; }
   #learnTry .lt-tray { height: 52px; margin: 2px 0 4px; }
 }
@@ -3242,3 +3242,14 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 /* Build 119: the tutorial stone holds still once you touch it */
 .lt-tray .tstone:active, .lt-tray .lt-stone:active, .lt-tray .tstone:hover, .lt-tray .lt-stone:hover { animation: none !important; }
 .nums .cell .n { z-index: 8; }   /* a square's height stays on top of smoke, logs and the river */
+
+/* Build 120: on a short phone screen (Safari with its bars) the whole play area fits: the tutorial's end screen drops its tips (the help has them) */
+@media (max-width: 700px) and (max-height: 760px) {
+  #learnEnd .le-tips { display: none; }
+  #learnEnd .le-badge, #learnEnd .le-badge .imap { width: 64px; height: 64px; }
+}
+@media (orientation: portrait) and (max-height: 760px) {   /* short phones: tighter rows under the map, so the stone tray and Undo stay in view */
+  .ctl-bot .lvrow { margin-top: 6px !important; margin-bottom: 0 !important; }
+  .ctl-bot .hint { margin-top: 4px !important; margin-bottom: 4px !important; min-height: 0 !important; }
+  .ctl-bot #pourGo, .ctl-bot .pourdock .cta.big { min-height: 48px !important; padding-top: 8px !important; padding-bottom: 8px !important; }
+}
