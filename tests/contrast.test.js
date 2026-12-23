@@ -35,4 +35,15 @@ let pass = 0;
     pass++;
   });
 });
+// Fixed colours set outside the tokens (Build 135): [what, text, surface]
+const FIXED = [
+  ['light locked collection card text', '#6B4C42', '#F1E3D3'],
+  ['dark locked collection card text', '#CDB4AE', '#2F0A0E'],
+  ['dark Hint and Undo count', '#FFF4E6', '#551820'],
+];
+FIXED.forEach(([what, fg, bg]) => {
+  const r = ratio(fg, bg);
+  assert(r >= 4.5, `${what}: ${fg} on ${bg} is ${r.toFixed(2)}:1, needs 4.5:1`);
+  pass++;
+});
 console.log(`ok ${pass} contrast pairs`);

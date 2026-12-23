@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Runnel: a daily water puzzle</title>
-<meta name="description" content="Put out every fire. Place stones so the water rolls downhill to each one. 3 new maps every day, free.">
+<meta name="description" content="Put out every fire. Place stones so the water rolls downhill to each one. Three new maps every day, free.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#170306" media="(prefers-color-scheme: dark)">
 <script src="boot.js"></script>
@@ -17,16 +17,16 @@
 <meta property="og:site_name" content="Runnel">
 <meta property="og:url" content="https://runnel.ryqeun.workers.dev/">
 <meta property="og:title" content="Runnel: put out every fire">
-<meta property="og:description" content="A daily water puzzle. Place stones so the water rolls downhill to every fire. 3 new maps every day, free.">
+<meta property="og:description" content="A daily water puzzle. Place stones so the water rolls downhill to every fire. Three new maps every day, free.">
 <meta property="og:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=5">
 <meta property="og:image:secure_url" content="https://runnel.ryqeun.workers.dev/og.jpg?v=5">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Runnel: a stream of water from Drip, a little water drop, runs past a stone and puts out two campfires on a puzzle board.">
+<meta property="og:image:alt" content="Runnel: a stream of water from Drip, a little water drop, runs past a stone and puts out two fires on a puzzle board.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Runnel: put out every fire">
-<meta name="twitter:description" content="A daily water puzzle. 3 new maps every day, free.">
+<meta name="twitter:description" content="A daily water puzzle. Three new maps every day, free.">
 <meta name="twitter:image" content="https://runnel.ryqeun.workers.dev/og.jpg?v=5">
 <style>
 #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 42%,#FFFBF5,#FFF4E6 70%);transition:opacity .5s ease,visibility .5s}
@@ -56,7 +56,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="134">
+<meta name="runnel-build" content="135">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -76,10 +76,10 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 </div>
 <main class="app">
   <header>
-    <button class="brandbtn" id="btnAbout" aria-label="About Runnel, terms and our socials"><img class="logo logo-l" src="icons/logo-light.png?v=106" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png?v=106" alt="" width="34" height="34">
+    <button class="brandbtn" id="btnAbout" aria-label="About Runnel, terms and privacy"><img class="logo logo-l" src="icons/logo-light.png?v=106" alt="" width="34" height="34"><img class="logo logo-d" src="icons/logo-dark.png?v=106" alt="" width="34" height="34">
     <h1 class="mark">Runnel</h1></button>
     <span class="num" id="num"></span>
-    <button class="icon" id="btnHelp" aria-label="How to play: watch or try the tutorial again"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.9 6.6a4.2 4.2 0 0 1 8.3.9c0 2.7-4.2 3-4.2 5.7" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="17.3" r="1.95" fill="currentColor"/></svg></button>
+    <button class="icon" id="btnHelp" aria-label="How to play"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.9 6.6a4.2 4.2 0 0 1 8.3.9c0 2.7-4.2 3-4.2 5.7" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10" cy="17.3" r="1.95" fill="currentColor"/></svg></button>
     <button class="icon" id="btnMenu" aria-label="Menu" aria-haspopup="dialog"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
   </header>
 
@@ -89,7 +89,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
       <p class="sd-count">New maps in <b id="sdCount">--:--:--</b></p>
     </section>
     <section class="sd-sec sd-grow">
-      <h3 id="sdTopTitle">Today's best</h3>
+      <h3 id="sdTopTitle">Today’s best players</h3>
       <ol class="sd-top" id="sdTop"></ol>
       <button class="linkbtn" id="sdAll">See full leaderboard</button>
     </section>
@@ -106,7 +106,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <div class="vsbar" id="vsBar" hidden><span id="vsText"></span><button class="vsx" id="vsClose" aria-label="Hide challenge"></button></div>
   <div class="rushbar" id="rushBar" hidden><i id="rushFill"></i></div>
   </div>
-  <div class="board" id="board" role="group" aria-label="Terrain map. Arrow keys move between squares."></div>
+  <div class="board" id="board" role="group" aria-label="Puzzle map. Use the arrow keys to move between squares."></div>
   <div class="ctl ctl-bot">
   <div class="lvrow" id="lvRow"></div>
   <p class="hint" id="hint" aria-live="polite"></p>
@@ -118,7 +118,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 
   <div class="tray" id="trayBox">
     <div class="tray-stones" id="tray"></div>
-    <p class="tray-lbl" id="trayLbl">Tap a square to put a stone there</p>
+    <p class="tray-lbl" id="trayLbl">Tap a square to place a stone</p>
   </div>
   <button class="bonus" id="bonusLine" hidden></button>
   <div class="row" id="chips"></div>
@@ -141,38 +141,38 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 <dialog id="dlgHelp">
   <button class="close" data-close aria-label="Close"></button>
   <h2>How to play</h2>
-  <div class="goal"><span class="goal-ic" aria-hidden="true">🔥</span><span><b>Your goal</b>Get the water to every campfire on the map. Water that touches a fire puts it out.</span></div>
+  <div class="goal"><span class="goal-ic" aria-hidden="true"><svg class="ficon" viewBox="0 0 40 44"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg></span><span><b>Your goal</b>Get the water to every fire on the map. Water that touches a fire puts it out.</span></div>
   <h3 class="hh">The basics</h3>
-  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and moves to the lowest square next to it, never uphill. If every square next to it is higher, it stops. The number on a square is its height: 1 is low, 9 is high.</p></div>
-  <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>Stones turn it</b>Drag a stone from your tray onto a square, or tap a square. The water has to go around it. Tap a stone on the map to take it back.</p></div>
-  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Ties split it</b>If two squares are equally low, the water goes both ways. Flat is fine, uphill never.</p></div>
-  <div class="tip tip-go"><span class="tip-ic ti-n" aria-hidden="true">4</span><span><b>Press Pour</b>Watch the water run. Every fire it reaches goes out.</span></div>
+  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and moves to the lowest square next to it, never uphill. If every square next to it is higher, water stops there. The number on a square is its height: 1 is low, 9 is high.</p></div>
+  <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>Stones turn it</b>Drag a stone from your tray onto a square, or tap a square. The water has to go around it. Tap a stone on the map to pick it up.</p></div>
+  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Equal squares split it</b>If two squares are equally low, the water goes both ways. Flat is fine, uphill never.</p></div>
+  <div class="demo step"><div class="mini pourdemo" aria-hidden="true"><span class="pd-btn">Pour</span></div><p><i class="stepn">4</i><b>Tap Pour</b>Watch the water run. Every fire it reaches goes out.</p></div>
   <h3 class="hh">On the map</h3>
   <div class="tips">
     <div class="tip"><span class="tip-ic ti t-drip" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M20 3C14 14 6 22 6 31a14 14 0 0 0 28 0C34 22 26 14 20 3z" fill="#2F80D1" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span><b>Drip</b>The little water drop. The water starts here.</span></div>
-    <div class="tip"><span class="tip-ic ti t-fire" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg></span><span><b>Fires</b>Put out every fire in one pour to clear the level.</span></div>
+    <div class="tip"><span class="tip-ic ti t-fire" aria-hidden="true"><svg viewBox="0 0 40 44"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg></span><span><b>Fires</b>Put out every fire in one pour to clear the map.</span></div>
     <div class="tip"><span class="tip-ic ti t-stone" aria-hidden="true"></span><span><b>Stones</b>Yours to place. Not on Drip, a fire or a rock.</span></div>
-    <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can’t pass, and stones can’t go on them.</span></div>
-    <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>On Pro, Weekly and harder Rush and Practice maps. Water that falls in stops there.</span></div>
-    <div class="tip"><span class="tip-ic ti t-ht" aria-hidden="true"><span class="ti-ht"><i></i><i></i><i></i></span></span><span><b>Colours</b>Dark green is low ground, sandy is high ground.</span></div>
-    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, after your first pour, arrows show which way the water runs from each square.</span></div>
+    <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can’t pass them, and stones can’t go on them.</span></div>
+    <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>On Pro, the Weekly map and harder Rush and Practice maps. Water that reaches a hole falls in and stops there. A stone covers a hole, so water can’t fall in.</span></div>
+    <div class="tip"><span class="tip-ic ti t-ht" aria-hidden="true"><span class="ti-ht"><i></i><i></i><i></i></span></span><span><b>Colours</b>Dark green is low ground, sandy is high ground. <span id="holdTip">Press and hold</span> a square to see its height.</span></div>
+    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, and on early Rush and Practice maps. After your first pour, arrows show where the water runs on its own. For your first 5 pours they cover the whole map. After that, they show only the water’s path, and only while no stones are on the map.</span></div>
   </div>
   <h3 class="hh">Your tools</h3>
   <div class="tips">
-    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><span class="ti-dots"><i></i><i></i><i class="used"></i></span></span><span><b>Tries</b>Each pour uses one try. You get 4 per level. The same stones can't be poured twice, so a repeat never costs a try.</span></div>
-    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Undo</b>Takes back your last stone move. 5 a day on Beginner, 4 on Intermediate, 3 on Pro.</span></div>
-    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5a5.5 5.5 0 0 0-3.2 10c.6.5.9 1.1.9 1.8V15h4.6v-.7c0-.7.3-1.3.9-1.8A5.5 5.5 0 0 0 10 2.5zM8 17.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Hint</b>One per level. It lights up a square where one of your stones belongs, but halves the drops for that level.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><span class="ti-dots"><i class="used"></i><i></i><i></i></span></span><span><b>Tries</b>Each pour uses one try and fills a dot. You get 4 per map (3 on the Weekly map). The same stones can’t be poured twice, so a repeat never costs a try.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Undo</b>Takes back your last stone move. 5 a day on Beginner, 4 on Intermediate, 3 on Pro, and 3 a week on the Weekly map.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5a5.5 5.5 0 0 0-3.2 10c.6.5.9 1.1.9 1.8V15h4.6v-.7c0-.7.3-1.3.9-1.8A5.5 5.5 0 0 0 10 2.5zM8 17.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Hint</b>It lights up a square where one of your stones belongs. One per map, and it halves the drops that map earns (your streak bonus stays whole). The Weekly map has no hint.</span></div>
   </div>
   <h3 class="hh">Every day</h3>
   <div class="tips">
-    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><span class="ti-lv"><i></i><i></i><i></i></span></span><span><b>Three levels</b>Beginner, Intermediate, then Pro. Finishing one opens the next. Out of tries? You see the answer and move on.</span></div>
-    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8 3c-2 3-4 5-4 7.5a4 4 0 0 0 8 0C12 8 10 6 8 3zM15 9c-1.5 2.3-3 3.8-3 5.7a3 3 0 0 0 6 0c0-1.9-1.5-3.4-3-5.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><b>Drops and levels</b>Fires you put out earn drops. Drops fill your level bar.</span></div>
-    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2c1.5 3.5 5 5 5 9.5a5 5 0 0 1-10 0c0-2.5 1.5-4 2-6 1 1.5 1.5 2 2.5 2.5.5-2 0-4 .5-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span><b>Streak</b>Play on days in a row to grow your streak and earn bonus drops.</span></div>
-    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"></span><span id="helpDaily"><b>New maps</b>Everyone gets the same 3 maps. New ones come at midnight, your time.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><span class="ti-lv"><i></i><i></i><i></i></span></span><span><b>Three levels</b>Beginner, Intermediate, then Pro. Finishing one opens the next. Out of tries? You can see the answer, then move on.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M8 3c-2 3-4 5-4 7.5a4 4 0 0 0 8 0C12 8 10 6 8 3zM15 9c-1.5 2.3-3 3.8-3 5.7a3 3 0 0 0 6 0c0-1.9-1.5-3.4-3-5.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span><span><b>Drops and rank</b>Finishing a map earns drops, with more for more fires out and harder levels. Drops raise your rank.</span></div>
+    <div class="tip"><span class="tip-ic ti" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2c1.5 3.5 5 5 5 9.5a5 5 0 0 1-10 0c0-2.5 1.5-4 2-6 1 1.5 1.5 2 2.5 2.5.5-2 0-4 .5-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><span><b>Streak</b>Play every day to grow your streak and earn bonus drops.</span></div>
+    <div class="tip"><span class="tip-ic t-day" aria-hidden="true"></span><span id="helpDaily"><b>New maps</b>Everyone gets the same three maps. New ones come at midnight, your time.</span></div>
   </div>
   <div hidden><div class="dnagrid" id="fieldGuide"></div></div>
-  <button class="cta" data-close id="helpPlay">Play today’s map</button>
-  <button class="cta alt" id="helpLearn">Watch the intro again</button>
+  <button class="cta" data-close id="helpPlay">Back to the game</button>
+  <button class="cta alt" id="helpLearn">Play the tutorial again</button>
 </dialog>
 
 <dialog id="dlgDiff">
@@ -186,7 +186,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   </div>
   <h3 class="pickh">Anytime</h3>
   <div class="diffopts">
-    <button class="diffopt" data-mode="weekly"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4"/><path d="m9 14.5 2 2 4-4"/></svg></span><b>Weekly challenge</b><span class="tstat" id="tstat-weekly">One map all week, 3 tries</span></button>
+    <button class="diffopt" data-mode="weekly"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4"/><path d="m9 14.5 2 2 4-4"/></svg></span><b>Weekly map</b><span class="tstat" id="tstat-weekly">One map all week, 3 tries</span></button>
     <button class="diffopt" data-mode="past"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 4v4.5H8"/><path d="M12 7.5V12l3 2"/></svg></span><b>Past days</b><span class="tstat">Replay earlier maps, no score</span></button>
     <button class="diffopt" data-mode="rush"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span><b>Rush</b><span class="tstat" id="tstat-rush">90 seconds, one pour per map</span></button>
     <button class="diffopt" data-mode="practice"><span class="mico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span><b>Practice</b><span class="tstat">Endless maps, no score</span></button>
@@ -205,19 +205,17 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <button class="mback lback" id="learnBackBtn" hidden aria-label="Back"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <h2 id="learnTitle">Welcome to Runnel</h2>
   <div id="learnWelcome">
-    <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Put stones in the way so Drip rolls downhill and puts out every fire. New maps every day.</p>
+    <p class="lead" id="welcomeLead">Meet Drip, a little water drop. Place stones so the water rolls downhill to every fire. Three new maps every day.</p>
     <div class="mini learn" id="welcomeBoard" aria-hidden="true" inert></div>
     <button class="cta big" id="lwTry">Play the 30-second tutorial</button>
-    <button class="linkbtn" id="lwSkip">Skip, go to today's maps</button>
-    <button class="cta alt" id="lwShow" hidden>Pictures</button>
-    <button class="cta alt" id="lwRules" hidden>Rules</button>
+    <button class="linkbtn" id="lwSkip">Skip to today’s maps</button>
   </div>
   <div id="learnCards" hidden>
     <div class="mini learn" id="cardBoard" aria-hidden="true" inert></div>
     <p class="cardtitle" id="cardTitle"></p>
     <p class="cardscore" id="cardScore" aria-live="polite"></p>
     <p class="learn-say" id="cardSay"></p>
-    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="carddots" id="cardDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <div class="tools two"><button class="cta alt" id="cardBack">Back</button><button class="cta" id="cardNext">Next</button></div>
     <button class="linkbtn" id="cardTry">Try it on a tiny map instead</button>
   </div>
@@ -231,8 +229,8 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <div id="learnEnd" hidden>
     <div class="le-hero">
       <i class="le-badge" id="leBadge" aria-hidden="true"></i>
-      <p class="lead" id="learnEndLead">That's all there is to it.</p>
-      <p class="le-sub">Three new maps every day. Each one opens the next.</p>
+      <p class="lead" id="learnEndLead">That’s all there is to it.</p>
+      <p class="le-sub">Three new maps every day. Finish one to open the next.</p>
     </div>
     <ol class="le-trail">
       <li><span class="le-grid g5" aria-hidden="true"></span><span class="le-txt"><b>Beginner</b><span>5×5 · 2 stones · arrows help · 4 tries</span></span></li>
@@ -240,13 +238,13 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
       <li><span class="le-grid g8" aria-hidden="true"></span><span class="le-txt"><b>Pro</b><span>8×8 · 3 stones · rocks and <b>holes</b> · 4 tries</span></span></li>
     </ol>
     <ul class="le-tips">
-      <li><i aria-hidden="true">↺</i>You can't pour the same stones twice, so a repeat never costs a try.</li>
-      <li><i aria-hidden="true">?</i>Stuck? Each level has one hint.</li>
-      <li><i aria-hidden="true" class="le-hole"></i>On Pro, water that reaches a hole falls in and stops.</li>
+      <li><i aria-hidden="true">↺</i>You can’t pour the same stones twice, so a repeat never costs a try.</li>
+      <li><i aria-hidden="true">?</i>Stuck? Each map has one hint.</li>
+      <li><i aria-hidden="true" class="le-hole"></i>On Pro, water that reaches a hole falls in and stops there.</li>
     </ul>
     <div class="le-cta">
       <button class="cta" id="learnBack" hidden>Back to my map</button>
-      <button class="cta" data-learn="b">Start today's levels</button>
+      <button class="cta" data-learn="b">Start today’s maps</button>
     </div>
   </div>
 </dialog>
@@ -255,7 +253,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <button class="close" data-close aria-label="Close"></button>
   <h2 id="doneRank"></h2>
   <div class="result trailres" id="doneResult">
-    <div class="tmaps" id="doneMaps" role="group" aria-label="Today's maps"></div>
+    <div class="tmaps" id="doneMaps" role="group" aria-label="Today’s maps"></div>
     <div class="rmain"><div class="big" id="doneScore"></div><p class="rsub" id="doneSub"></p></div>
   </div>
   <p class="verdict" id="doneVerdict"></p>
@@ -267,13 +265,13 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <div class="shareblock" id="shareBlock">
     <div class="sharerow">
       <button class="cta big" id="btnShare"><svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H6.5A2.5 2.5 0 0 0 4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14a2.5 2.5 0 0 0-2.5-2.5H16"/></svg>Share result</button>
-      <button class="cta alt big" id="btnPicture"><svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5"/></svg>Picture</button>
+      <button class="cta alt big" id="btnPicture"><svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m4.5 17.5 5-4.5 3.5 3 2.5-2 4 3.5"/></svg>Share picture</button>
     </div>
     <p class="countdown" id="countdown"></p>
   </div>
   <div class="installcard" id="installCard" hidden>
     <img src="icons/icon-192.png?v=106" alt="" width="44" height="44">
-    <span class="ic-t"><b>Keep Runnel one tap away</b><small id="installHow">Add it to your home screen: it opens like an app and works offline.</small></span>
+    <span class="ic-t"><b>Keep Runnel close by</b><small id="installHow">It opens like an app and works offline.</small></span>
     <span class="ic-b"><button class="cta" id="installGo" type="button">Add</button><button class="linkbtn" id="installNo" type="button">Not now</button></span>
   </div>
   <details class="more">
@@ -292,7 +290,6 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <p class="vsres" id="doneVs" hidden></p>
     <p class="bonusres" id="doneBonus" hidden></p>
     <p class="sharelead" id="shareLead" hidden></p>
-    <button class="cta alt" id="btnChallenge" hidden>Challenge</button>
   </details>
 </dialog>
 
@@ -355,7 +352,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     </div>
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">
-      <div class="srow"><span class="srow-t">Move to another phone<small>Back up here, restore on the new one</small></span><span class="sbtns"><button class="sbtn" id="menuExport">Back up</button><button class="sbtn" id="menuRestore">Restore</button></span></div>
+      <div class="srow"><span class="srow-t">Move to another device<small>Back up here, restore on the new one</small></span><span class="sbtns"><button class="sbtn" id="menuExport">Back up</button><button class="sbtn" id="menuRestore">Restore</button></span></div>
       <div class="srow" id="rowForget" hidden><span class="srow-t">Delete my leaderboard data<small>Name, picture and scores on our server</small></span><span class="sbtns"><button class="sbtn sdel" id="menuForget">Delete</button></span></div>
     </div>
     <p class="mfoot">Runnel by <span class="spry">Spry</span></p>
@@ -390,7 +387,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <div class="fmts lv" role="group" aria-label="Level">
     <button class="dbtn" data-bd="t">All 3</button><button class="dbtn tier-b" data-bd="b">Beginner</button><button class="dbtn tier-i" data-bd="i">Intermediate</button><button class="dbtn tier-p" data-bd="p">Pro</button>
   </div>
-  <div class="fmts" role="group" aria-label="Day"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button><button class="dbtn" data-bday="week">Weekly</button><button class="dbtn" data-bday="all">All time</button></div>
+  <div class="fmts" role="group" aria-label="Leaderboard period"><button class="dbtn" data-bday="0">Today</button><button class="dbtn" data-bday="-1">Yesterday</button><button class="dbtn" data-bday="week">Weekly map</button><button class="dbtn" data-bday="all">All time</button></div>
   <p class="small" id="boardInfo"></p>
   <ol class="board-list" id="boardList"></ol>
   <div class="replay" id="boardReplay"></div>
@@ -421,7 +418,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   </div>
   <p class="fieldlbl">The small print</p>
   <div class="ab-docs">
-    <details class="doc"><summary><i class="doc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/></svg></i><span>Terms of use<small>The rules of the game</small></span></summary><div class="doc-body" id="docTerms"></div></details>
+    <details class="doc"><summary><i class="doc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 12h6M10 16h6"/></svg></i><span>Terms of use<small>What you agree to by playing</small></span></summary><div class="doc-body" id="docTerms"></div></details>
     <details class="doc"><summary><i class="doc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.4"/></svg></i><span>Privacy<small>What we keep, and what we never do</small></span></summary><div class="doc-body" id="docPrivacy"></div></details>
     <details class="doc"><summary><i class="doc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></i><span>Credits<small>Free art and code we use</small></span></summary><div class="doc-body" id="docCredits"></div></details>
   </div>
@@ -443,21 +440,21 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <button class="cta" id="nameSave">Save</button>
   <div class="pidrow"><span>Player number</span><b id="pidText">…</b><button class="pidcopy" id="pidCopy" type="button">Copy</button></div>
   <button class="linkbtn" id="nameAnon" hidden>Use a nickname instead</button>
-  <p class="small muted">This is how you appear on leaderboards. No email or password: your account lives on this phone.</p>
+  <p class="small muted">This is how you appear on leaderboards. No email or password: your account lives on this device.</p>
 </dialog>
 
 <dialog id="dlgRush">
   <button class="close" data-close aria-label="Close"></button>
-  <h2 id="rushTitle">Time's up!</h2>
+  <h2 id="rushTitle">Time’s up!</h2>
   <p class="big"><span id="rushScore">0</span> <small>points</small></p>
   <p id="rushLine"></p>
   <div class="rush-stats">
-    <span><b id="rushMaps">0</b> <span id="rushMapsW">maps</span></span><span><b id="rushPerf">0</b> all out</span><span><b id="rushCombo">0</b> best combo</span>
+    <span><b id="rushMaps">0</b> <span id="rushMapsW">maps</span></span><span><b id="rushPerf">0</b> with every fire out</span><span><b id="rushCombo">0</b> best combo</span>
   </div>
   <p class="small" id="rushBestLine"></p>
   <button class="cta" id="rushAgain">Play again</button>
   <button class="cta alt" id="rushShare">Share my score</button>
-  <button class="cta alt" id="rushBack">Back to today's map</button>
+  <button class="cta alt" id="rushBack">Back to today’s maps</button>
 </dialog>
 
 <dialog id="dlgPast">
@@ -466,7 +463,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <p class="small">Replay any earlier map. Unlimited tries, and your score and streak stay as they are.</p>
   <ul class="pastlist" id="pastList"></ul>
   <p class="small pastkey"><span class="pl tier-b"></span>Beginner <span class="pl tier-i"></span>Intermediate <span class="pl tier-p"></span>Pro</p>
-  <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played</p>
+  <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played, not cleared</p>
 </dialog>
 
 <dialog id="dlgYday">
@@ -482,7 +479,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <h2>Share</h2>
   <div class="sharequick">
     <button class="cta" id="shText">Share as text</button>
-    <button class="cta alt" id="shLink">Just the game link</button>
+    <button class="cta alt" id="shLink">Share the game link</button>
   </div>
   <h3>Or a picture</h3>
   <div class="tools">
@@ -496,7 +493,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   </div>
   <p class="small warn" id="pcWarn" hidden>The full map shows where your stones go. Maybe share it tomorrow.</p>
   <img class="pc" id="pcImg" alt="">
-  <div class="tools two pcbtns"><button class="cta" id="pcShare">Share</button><button class="cta alt" id="pcSave">Save to phone</button></div>
+  <div class="tools two pcbtns"><button class="cta" id="pcShare">Share</button><button class="cta alt" id="pcSave">Save picture</button></div>
 </dialog>
 
 <dialog id="dlgAtlas">
@@ -521,11 +518,11 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <h2 id="ioTitle"></h2>
   <p class="small" id="ioHelp"></p>
   <textarea id="ioText" rows="5" spellcheck="false" aria-label="Backup code"></textarea>
-  <label class="small" id="ioConfirm"><input type="checkbox" id="ioAgree"> Replace this phone's progress</label>
+  <label class="small" id="ioConfirm"><input type="checkbox" id="ioAgree"> Replace this device’s progress</label>
   <button class="cta" id="ioGo"></button>
 </dialog>
 
-<div class="toast" id="toast" popover="manual" role="status" aria-live="polite"></div>
+<div class="toast" id="toast" popover="manual" aria-hidden="true"></div>
 <div class="topop" id="topop" popover="manual" role="status" aria-live="polite"><span class="topop-ic" id="topopIc">&#9733;</span><span><b id="topopTitle"></b><small id="topopText"></small></span></div>
 <script src="core.js"></script>
 <script src="app.js"></script>

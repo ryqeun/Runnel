@@ -3,20 +3,30 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createRequire } from 'node:module';
-import { onRequest, migrateNames } from '../functions/api/[[path]].js';
+import { onRequest, migrateNames, backfillTotals, nameBlocked, NICK_A, NICK_B } from '../functions/api/[[path]].js';
 const R = createRequire(import.meta.url)('../core.js');
 
 const sql = new DatabaseSync(':memory:');
+const seenQ = [];   // every query text, so a test can count database reads
 const DB = {
   prepare(q) {
+    seenQ.push(q);
     let args = [];
     const st = {
       bind(...a) { args = a; return st; },
       async first() { await new Promise(r => setImmediate(r)); return sql.prepare(q).get(...args) || null; },   // yield like a real database, so requests sent at once interleave
       async all() { return { results: sql.prepare(q).all(...args) }; },
-      async run() { sql.prepare(q).run(...args); return { success: true }; }
+      async run() { sql.prepare(q).run(...args); return { success: true }; },
+      runNow() { return sql.prepare(q).all(...args); }   // in a batch: each statement's rows (RETURNING), as D1 answers
     };
     return st;
+  },
+  async batch(list) {   // like D1: every statement in one transaction, all or nothing
+    await new Promise(r => setImmediate(r));
+    sql.exec('BEGIN');
+    let out;
+    try { out = list.map(st => ({ success: true, results: st.runNow() })); sql.exec('COMMIT'); } catch (e) { sql.exec('ROLLBACK'); throw e; }
+    return out;
   }
 };
 const ASSETS = { async fetch(u) {
@@ -176,6 +186,30 @@ await t('spam limits: one connection can\u2019t make endless players', async () 
   const rows = sql.prepare("SELECT k FROM hits").all();
   assert.ok(rows.every(r => !r.k.includes('203.0.113.9')), 'addresses are stored scrambled');
 });
+await t('the name filter: slurs, sexual words and hate names in any disguise, but not harmless words that contain them', async () => {
+  const bad = ['Hitler', 'h1tl3r', 'H I T L E R', 'hiiitler', 'phuck you', 'Fuuuck', 'f.u.c.k', 'x_fuck_x', 'Fucker99', 'fvck', 'fcuk', 'phuk',
+    'sh1t', 'SHlT', 'B1tch', 'Bltch', 'N1gg3r', 'Nlgger', 'n i g g a', 'Fag', 'f4gg0t', 'Rape', 'rapist', 'Nazi', 'n4zi', 'neo nazi', 'Heil Hitler',
+    'Sieg Heil', 'Goebbels', 'kkk', 'K K K', '1488', '14 88', 'pussy', 'p0rn', 'dickhead', 'asshole', 'Big Ass', 'a55', 'assss', 'Cock', 'c0ck',
+    'whore', 'Cunt', 'Scunt', 'motherfker', 'dick', 'tits', 'cum', 'sex', 'sexy girl', 'xxx', 'kys', 'Twat', 'wanker', 'paki', 'spic', 'coon',
+    'chink', 'retard', 'k1k3', 'kunt', 'Kunt Face', 'chinky', 'Chinkies', 'nibba', 'n1bbas', 'fckyou', 'FCK YOU', 'whitepowr', 'White Powr', 'boobies',
+    'biatch', 'B1atch', 'Biotch', 'big shi t', 'Fu Ck', 'Ph uck', 'Ho Locaust', 'Big A S S', 'xshitx', 'Bigshit',
+    'Bytch', 'Fxck', 'Fuxk', 'dafuck', 'Bigfuck', 'Cocks', 'spics', 'Bigtwat', 'Kikes', 'Fukk you'];
+  const fine = ['Scunthorpe', 'Penistone', 'Grapes', 'Drapes', 'Therapist', 'Cockburn', 'Hancock', 'Peacock', 'Dickens', 'Dickson', 'Classic Bass',
+    'Assassin', 'Glass', 'Sussex', 'Essex', 'Analyst', 'Cumin', 'Titan', 'Title', 'Pakistan', 'Spice Girl', 'Raccoon', 'Niger', 'Nigeria',
+    'Shitake', 'Matsushita', 'Swank', 'Retardant', 'Torpedo', 'Pedometer', 'Speedo', 'Clitheroe', 'Nazir', 'Japan', 'Janus', 'Cocktail',
+    'Button', 'Arsenal', 'Sniggers', 'Niggle', 'Grass', 'Brass', 'Basset', 'Cumulus', 'Shuttlecock', 'Sextant', 'Hitchcock', 'Lass', 'Phil',
+    'Tilt', 'Hilt', 'Holly', 'Kitten', 'Cockatoo', 'Assam', 'Mississippi', 'Sexton', 'Buttercup', 'Paul Otter',
+    'Gus Hitman', 'Bass Hit', 'Moss Hit', 'Miss Hitch', 'Russ Hitt', 'Scun Thorpe', 'Glass Hit',
+    // real names that only happen to contain a blocked word
+    'Cook', 'Cookies', 'Chef Cook', 'Kooky', 'Kicker', 'Cicero', 'Spikes', 'Spiky', 'Saltwater', 'Atwater', 'Fukuoka', 'Kunta',
+    'Kunta Kinte', 'Fukuda', 'Tofuku', 'Hancocks'];
+  assert.deepStrictEqual(bad.filter(n => !nameBlocked(n)), [], 'every bad name is blocked');
+  assert.deepStrictEqual(fine.filter(n => nameBlocked(n)), [], 'no harmless name is blocked');
+  for (const a of NICK_A) for (const b of NICK_B) assert.ok(!nameBlocked(a + ' ' + b), 'nickname ' + a + ' ' + b);   // every stand-in nickname passes
+  const [, x] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
+  for (const n of ['Hitler', 'phuck you', 'N1gg3r']) assert.strictEqual((await call('POST', '/api/name', { uid: x.uid, token: x.token, name: n }))[0], 400, n);
+  assert.strictEqual((await call('POST', '/api/name', { uid: x.uid, token: x.token, name: 'Scunthorpe' }))[0], 200);
+});
 await t('lookalike names count as taken, and nobody can pass as the game', async () => {
   const mk = async () => (await call('POST', '/api/score', { diff: 'b', date: today, stones: [] }))[1];
   const x = await mk(), y = await mk();
@@ -281,6 +315,24 @@ await t('a phone can delete its player, and only its own', async () => {
   assert.strictEqual((await call('POST', '/api/name', { uid: 'feedfacecafe0005', token, name: 'Leaver' }))[0], 200);   // the name is free again
   assert.deepStrictEqual((await call('POST', '/api/forget', { uid: 'feedfacecafe0006', token }))[1].gone, true);   // unknown phone: nothing to delete
 });
+await t('a deleted player stays deleted: a late score or name with the old keys can\u2019t bring them back', async () => {
+  const uid = 'feedfacecafe0009', token = '9'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/forget', { uid, token }))[0], 200);
+  const [s1, r1] = await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  assert.strictEqual(s1, 410); assert.ok(r1.gone && r1.error);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Comeback' }))[0], 410);
+  assert.ok(!sql.prepare('SELECT 1 FROM players WHERE uid = ?').get(uid), 'not made again');
+  assert.ok(!sql.prepare('SELECT 1 FROM gscores WHERE uid = ?').get(uid), 'no score kept');
+  const row = sql.prepare('SELECT uid_hash FROM gone').all();
+  assert.ok(row.length && row.every(r => /^[0-9a-f]{64}$/.test(r.uid_hash) && r.uid_hash !== uid), 'only a scrambled id is kept');
+  // a delete that reaches the server before the phone's first score: that score can't make the player either
+  const u2 = 'feedfacecafe000a';
+  assert.strictEqual((await call('POST', '/api/forget', { uid: u2, token }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/score', { uid: u2, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 410);
+  // a new id from the same phone starts over normally
+  assert.strictEqual((await call('POST', '/api/score', { uid: 'feedfacecafe000b', token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+});
 await t('only the game can post: no plain-text bodies, no other sites', async () => {
   const body = JSON.stringify({ diff: 'b', date: today, stones: [] });
   const plain = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', body }) });
@@ -291,10 +343,56 @@ await t('only the game can post: no plain-text bodies, no other sites', async ()
   assert.notStrictEqual(same.status, 403);
   const put = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'PUT' }) });
   assert.strictEqual(put.status, 405);
+  // a body that says it is too big is turned away unread; one that is too big without saying so is read only up to the limit
+  const said = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json', 'content-length': '999999' }, body }) });
+  assert.strictEqual(said.status, 413);
+  const huge = await onRequest({ env, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ diff: 'b', pad: 'x'.repeat(5000) }) }) });
+  assert.strictEqual(huge.status, 413);
+  // a score for a map that has closed says so, so the phone can tell the player instead of dropping it silently
+  const [cs, cr] = await call('POST', '/api/score', { diff: 'b', date: '2020-01-01', stones: [] });
+  assert.strictEqual(cs, 400); assert.strictEqual(cr.closed, true);
+});
+
+await t('lists are cached: a new score doesn\u2019t re-read every score for all time, and ranks need no query per player', async () => {
+  const allQ = () => seenQ.filter(q => q.includes('FROM gtotals g')).length;
+  const [, me] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
+  await call('GET', '/api/board?diff=t&date=all&uid=' + me.uid);
+  const before = allQ();
+  await call('POST', '/api/score', { uid: me.uid, token: me.token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  const [, again] = await call('GET', '/api/board?diff=t&date=all&uid=' + me.uid);
+  assert.strictEqual(allQ(), before, 'the all-time list was not read again');
+  assert.ok(again.ok && again.total >= 1);
+  const [, b1] = await call('GET', '/api/board?diff=b&date=' + today + '&uid=' + me.uid);
+  const n0 = seenQ.length;
+  const [, b2] = await call('GET', '/api/board?diff=b&date=' + today + '&uid=' + a.uid);
+  assert.ok(b1.me && b2.me && b1.total === b2.total, 'both players get a rank from the same cached list');
+  assert.ok(!seenQ.slice(n0).some(q => q.includes('FROM gscores') && !q.includes('COUNT(DISTINCT date)')), 'no score query for the second player\u2019s rank');
+  assert.strictEqual(b1.me.count, P.par);
+});
+
+await t('made-up dates are refused and can\u2019t push the all-time list out of the cache', async () => {
+  const allQ = () => seenQ.filter(q => q.includes('FROM gtotals g')).length;
+  await call('GET', '/api/board?diff=t&date=all');
+  const before = allQ();
+  for (let k = 0; k < 400; k++) {   // a flood of dates that match the pattern but have no maps
+    const d = new Date(Date.UTC(1990, 0, 1) + k * 7 * 864e5).toISOString().slice(0, 10);
+    assert.strictEqual((await call('GET', '/api/board?diff=' + 'bipt'[k % 4] + '&date=' + d))[0], 400, d);
+  }
+  const tomorrow2 = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), dayBefore = new Date(Date.parse(R.EPOCH) - 864e5).toISOString().slice(0, 10);
+  for (const d of ['2026-02-31', '2026-13-01', '2999-01-01', tomorrow2, dayBefore]) assert.strictEqual((await call('GET', '/api/board?diff=b&date=' + d))[0], 400, d);
+  const notMonday = R.weekKey(today) === today ? new Date(Date.now() - 864e5).toISOString().slice(0, 10) : today;
+  assert.strictEqual((await call('GET', '/api/board?diff=w&date=' + notMonday))[0], 400, 'a weekly board is asked for under its Monday');
+  assert.strictEqual((await call('GET', '/api/board?diff=w&date=' + R.weekKey(today)))[0], 200);
+  // every real day's lists still work (first day and tomorrow included), and filling the cache with them drops old lists one at a time
+  for (let d = R.EPOCH; d <= new Date(Date.now() + 864e5).toISOString().slice(0, 10); d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10))
+    for (const df of 'bipt') assert.strictEqual((await call('GET', '/api/board?diff=' + df + '&date=' + d))[0], 200, df + ' ' + d);
+  const [, all] = await call('GET', '/api/board?diff=t&date=all');
+  assert.ok(all.ok); assert.strictEqual(allQ(), before, 'the all-time list was not read again');
 });
 
 await t('weekly challenge: scored on the week map under its Monday, 3 tries, kept out of the daily total', async () => {
   const wk = R.weekKey(today), WP = R.unpackMap(JSON.parse(fs.readFileSync('maps/weekly.json', 'utf8'))[wk]);
+  WP.stones = R.solveMap(WP);   // the file carries no answer: work it out, as the phone does
   const [s0] = await call('POST', '/api/score', { diff: 'w', date: today === wk ? R.weekKey('2026-01-07') : today, stones: [], uid: a.uid, token: a.token });
   assert.strictEqual(s0, 400);   // only the week's Monday is a weekly date
   const [s1, r1] = await call('POST', '/api/score', { diff: 'w', date: wk, stones: WP.stones, uid: a.uid, token: a.token, t: 1 });
@@ -307,11 +405,187 @@ await t('weekly challenge: scored on the week map under its Monday, 3 tries, kep
   assert.strictEqual((await call('POST', '/api/score', { diff: 'w', date: wk, stones: [], uid: a.uid, token: a.token, t: 4 }))[0], 409);
 });
 
+await t('a score landing mid-delete leaves nothing behind', async () => {
+  const token = '7'.repeat(32);
+  const left = uid => ['players', 'gscores', 'gtries', 'gtotals', 'transfers'].filter(tb => sql.prepare('SELECT 1 FROM ' + tb + ' WHERE uid = ?').get(uid));
+  // the delete runs at the worst moment: just before the score counts its try, just before it saves, or (for a phone
+  // whose first score is still on its way) just before that score makes the player
+  for (const [uid, at] of [['feedfacecafe00c1', 'INSERT INTO gtries'], ['feedfacecafe00c2', 'INSERT INTO gscores'], ['feedfacecafe00c3', 'INSERT INTO players']]) {
+    if (at !== 'INSERT INTO players') assert.strictEqual((await call('POST', '/api/name', { uid, token, name: '' }))[0], 200);
+    let fired = false;
+    const midDB = { prepare(q) {
+      const st = DB.prepare(q);
+      if (!fired && q.startsWith(at)) {
+        fired = true;
+        const run = st.run, first = st.first, del = async () => assert.strictEqual((await call('POST', '/api/forget', { uid, token }))[0], 200);
+        st.run = async () => { await del(); return run(); };
+        st.first = async () => { await del(); return first(); };
+        st.pre = del;   // sent inside an all-or-nothing batch: the delete lands just before that batch
+      }
+      return st;
+    }, async batch(list) { for (const st of list) if (st.pre) { const f = st.pre; st.pre = null; await f(); } return DB.batch(list); } };
+    const res = await onRequest({ env: { DB: midDB, ASSETS }, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }) }) });
+    assert.ok(fired, at + ' was reached');
+    assert.strictEqual(res.status, 410, at); assert.ok((await res.json()).gone);
+    assert.deepStrictEqual(left(uid), [], 'nothing left after a delete before ' + at);
+    assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 2 }))[0], 410, 'and the id stays deleted');
+  }
+  // the day lists and totals only count players who still exist
+  const [, bd] = await call('GET', '/api/board?diff=b&date=' + today), [, tt] = await call('GET', '/api/board?diff=t&date=' + today);
+  assert.strictEqual(bd.total, sql.prepare('SELECT COUNT(*) AS n FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? AND s.diff = ?').get(today, 'b').n);
+  assert.strictEqual(tt.total, sql.prepare("SELECT COUNT(DISTINCT s.uid) AS n FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? AND s.diff != 'w'").get(today).n);
+});
+await t('a delete for an unknown id keeps nothing unless the id and key are well formed', async () => {
+  const n = () => sql.prepare('SELECT COUNT(*) AS n FROM gone').get().n, n0 = n();
+  for (const body of [{ uid: 'nope', token: 'x' }, { uid: 'feedfacecafe00d1' }, { uid: 'FEEDFACECAFE00D1', token: '1'.repeat(32) }, {}])
+    assert.strictEqual((await call('POST', '/api/forget', body))[0], 200);
+  assert.strictEqual(n(), n0, 'no row for a malformed id');
+  // and well-formed ones are counted like new players, so one connection can't fill the table
+  const from = (i) => new Request('https://x/api/forget', { method: 'POST', headers: { 'cf-connecting-ip': '192.0.2.99', 'content-type': 'application/json' }, body: JSON.stringify({ uid: (0xfeed00000000 + i).toString(16).padStart(16, '0'), token: '2'.repeat(32) }) });
+  let refused = 0;
+  for (let i = 0; i < 110; i++) if ((await onRequest({ env, request: from(i) })).status === 429) refused++;
+  assert.ok(refused >= 9, 'a flood of made-up ids is turned away'); assert.ok(n() - n0 <= 101);
+});
+
 await t('friends and reminders are gone: their routes answer 404, and an old phone turning its reminder off still gets an ok', async () => {
   assert.strictEqual((await call('GET', '/api/friends?diff=b&date=' + today + '&nums=1'))[0], 404);
   assert.strictEqual((await call('GET', '/api/push/key'))[0], 404);
   const [s, r] = await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/old' }, off: true });
   assert.strictEqual(s, 200); assert.ok(r.off);
+});
+
+await t('all-time sums: filled once from old scores, then moved only by a better score and a counted try, and cleared by a delete', async () => {
+  // what the sums must be: worked out the slow way from every saved score and try
+  const truth = () => Object.fromEntries(sql.prepare(
+    'SELECT p.uid, COALESCE(s.c, 0) AS c, COALESCE(s.days, 0) AS days, COALESCE(t.n, 0) AS n FROM players p ' +
+    "LEFT JOIN (SELECT uid, SUM(count) AS c, COUNT(DISTINCT date) AS days FROM gscores WHERE diff != 'w' GROUP BY uid) s ON s.uid = p.uid " +
+    "LEFT JOIN (SELECT uid, SUM(n) AS n FROM gtries WHERE diff != 'w' GROUP BY uid) t ON t.uid = p.uid WHERE s.uid IS NOT NULL OR t.uid IS NOT NULL").all().map(r => [r.uid, [r.c, r.days, r.n]]));
+  const kept = () => Object.fromEntries(sql.prepare('SELECT uid, c, days, n FROM gtotals WHERE c > 0 OR days > 0 OR n > 0').all().map(r => [r.uid, [r.c, r.days, r.n]]));
+  const one = uid => { const r = sql.prepare('SELECT c, days, n FROM gtotals WHERE uid = ?').get(uid); return r ? { ...r } : null; };
+  // the one-time fill: from nothing, and it overwrites a wrong row instead of skipping it
+  sql.exec('DELETE FROM gtotals'); sql.prepare("DELETE FROM meta WHERE k = 'gtotals1'").run();
+  sql.prepare('INSERT INTO gtotals (uid, c, days, n) VALUES (?, 999, 99, 0)').run(a.uid);
+  await backfillTotals(DB);
+  assert.deepStrictEqual(kept(), truth(), 'filled from the saved scores');
+  assert.ok(sql.prepare("SELECT 1 AS x FROM meta WHERE k = 'gtotals1'").get(), 'marked done, so it runs once');
+  assert.ok(Object.keys(truth()).length > 5);
+  // a new player: a weak first try, a better second, a worse third, then the next map
+  const [, m] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
+  const weak = one(m.uid).c;
+  assert.deepStrictEqual(one(m.uid), { c: weak, days: 1, n: 1 });
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par, days: 1, n: 2 }, 'a better score adds only what it beats the best by');
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'b', date: today, stones: [], t: 3 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par, days: 1, n: 3 }, 'a worse score adds a try and nothing else');
+  assert.ok((await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'b', date: today, stones: [], t: 3 }))[1].repeat);
+  assert.deepStrictEqual(one(m.uid), { c: P.par, days: 1, n: 3 }, 'a resent try is not counted again');
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'i', date: today, stones: PI.stones, t: 1 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par + PI.par, days: 1, n: 4 }, 'a second map the same day is not a second day');
+  // two copies of one try at once, and tries past the limit, count once and not at all
+  await Promise.all([1, 2].map(() => call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'i', date: today, stones: [], t: 2 })));
+  for (let k = 3; k <= 6; k++) await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'i', date: today, stones: [], t: k });
+  assert.strictEqual(one(m.uid).n, 3 + 4, 'Intermediate counts its 4 tries, no more');
+  // the weekly map stays out of the all-time sums
+  const wk = R.weekKey(today), WP = R.unpackMap(JSON.parse(fs.readFileSync('maps/weekly.json', 'utf8'))[wk]); WP.stones = R.solveMap(WP);
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'w', date: wk, stones: WP.stones, t: 1 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par + PI.par, days: 1, n: 7 });
+  assert.deepStrictEqual(kept(), truth(), 'every player\u2019s sums match the saved scores after all of that');
+  // the list reads one cached query with the names in it: no query per player and no second look-up for the names
+  const [, del] = await call('POST', '/api/score', { diff: 'b', date: today, stones: P.stones, t: 1 });
+  assert.ok(one(del.uid));
+  const q0 = seenQ.length;
+  assert.strictEqual((await call('POST', '/api/forget', { uid: del.uid, token: del.token }))[0], 200);   // also clears the cached lists
+  assert.strictEqual(one(del.uid), null, 'a delete removes the sums too');
+  const [, al] = await call('GET', '/api/board?diff=t&date=all&uid=' + m.uid);
+  const lq = seenQ.slice(q0).filter(q => /FROM (gtotals|gscores|players)/.test(q) && !/^(INSERT|DELETE|UPDATE)/.test(q));
+  assert.deepStrictEqual(lq.filter(q => !/^SELECT uid, token_hash/.test(q)).length, 1, 'one read for the whole list: ' + lq.join(' | '));
+  assert.ok(!lq.some(q => /uid IN \(/.test(q)), 'no extra players look-up');
+  const tr = truth(), rows = Object.entries(tr).filter(([, v]) => v[1] > 0);
+  assert.strictEqual(al.total, rows.length, 'the deleted player is gone from the list');
+  const mt = tr[m.uid], better = rows.filter(([, v]) => v[0] > mt[0] || (v[0] === mt[0] && v[2] < mt[2])).length;
+  assert.deepStrictEqual(al.me, { rank: better + 1, count: mt[0], tries: mt[2], below: rows.filter(([, v]) => mt[0] > v[0] || (mt[0] === v[0] && mt[2] < v[2])).length });
+  assert.ok(al.top.every((r, i) => i === 0 || al.top[i - 1].count > r.count || (al.top[i - 1].count === r.count && al.top[i - 1].tries <= r.tries)), 'best first');
+  assert.ok(al.num, 'your number comes from the same list');
+});
+
+await t('the day total reads tries from that day only, never from a player\u2019s whole history', async () => {
+  const q0 = seenQ.length;
+  await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });   // a new score clears the day’s cached lists
+  await call('GET', '/api/board?diff=t&date=' + today);
+  const qs = seenQ.slice(q0).filter(q => q.includes('FROM gscores s') && q.includes('gtries'));
+  assert.strictEqual(qs.length, 2);
+  for (const q of qs) {
+    const plan = sql.prepare('EXPLAIN QUERY PLAN ' + q).all(today, today).map(r => r.detail).join(' | ');
+    assert.ok(!/gtries_uid/.test(plan) && !/SCAN gtries/.test(plan), plan);
+    assert.ok(/SEARCH gtries USING .*\(date=\?\)/.test(plan), plan);
+    assert.ok(!/CORRELATED/.test(plan), 'no per-player subquery: ' + plan);
+  }
+});
+
+await t('a move code is never handed out for a player deleted a moment before', async () => {
+  const [, x] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
+  let fired = false;
+  const midDB = { prepare(q) {
+    const st = DB.prepare(q);
+    if (!fired && q.startsWith('INSERT INTO transfers')) {
+      fired = true; const first = st.first;
+      st.first = async () => { assert.strictEqual((await call('POST', '/api/forget', { uid: x.uid, token: x.token }))[0], 200); return first(); };
+    }
+    return st;
+  }, batch: list => DB.batch(list) };
+  const res = await onRequest({ env: { DB: midDB, ASSETS }, request: new Request('https://runnel.pages.dev/api/transfer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid: x.uid, token: x.token }) }) });
+  assert.ok(fired); assert.strictEqual(res.status, 410);
+  const j = await res.json(); assert.ok(j.gone && !j.code, 'no code');
+  assert.ok(!sql.prepare('SELECT 1 FROM transfers WHERE uid = ?').get(x.uid));
+});
+
+await t('a new name or picture shows on the all-time list at once, not minutes later', async () => {
+  const uid = 'feedfacecafe0c01', token = 'd'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Old Pine' }))[0], 200);
+  const mine = async () => (await call('GET', '/api/board?diff=t&date=all&uid=' + uid))[1].top.find(r => r.me);
+  assert.strictEqual((await mine()).name, 'Old Pine');   // the list is cached now
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'New Pine', av: 3 }))[0], 200);
+  const r = await mine();
+  assert.strictEqual(r.name, 'New Pine', 'renamed on the cached all-time list');
+  assert.strictEqual(r.av, 3, 'new picture on the cached all-time list');
+});
+await t('after a 410 the phone resends a day from its first try, so its Intermediate score is not lost', async () => {
+  const token = 'e'.repeat(32), old = 'feedfacecafe0c02', fresh = 'feedfacecafe0c03';
+  assert.strictEqual((await call('POST', '/api/score', { uid: old, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/forget', { uid: old, token }))[0], 200);   // a Delete whose reply never arrived
+  const waiting = [{ diff: 'i', date: today, stones: PI.stones, t: 1 }];
+  assert.strictEqual((await call('POST', '/api/score', { uid: old, token, ...waiting[0] }))[0], 410);
+  // sent alone under the new id it would be refused...
+  assert.strictEqual((await call('POST', '/api/score', { uid: 'feedfacecafe0c04', token, ...waiting[0] }))[0], 409);
+  // ...so the phone rebuilds the outbox from the tries it saved: Beginner first
+  const recs = { b: { pours: [{ s: P.stones }] }, i: { pours: [{ s: PI.stones }] } };
+  const box = R.resendFromStart(waiting, d => recs[d] || null, '');
+  assert.deepStrictEqual(box.map(x => x.diff + x.t), ['b1', 'i1']);
+  for (const x of box) assert.strictEqual((await call('POST', '/api/score', { uid: fresh, token, diff: x.diff, date: x.date, stones: x.stones, t: x.t }))[0], 200, x.diff);
+  assert.ok(sql.prepare("SELECT 1 FROM gscores WHERE uid = ? AND diff = 'i'").get(fresh), 'the Intermediate score is kept');
+});
+
+await t('a made-up player id on a board request costs no database read and shows no player', async () => {
+  for (const q of ['diff=b&date=' + today, 'diff=t&date=' + today, 'diff=t&date=all']) {
+    await call('GET', '/api/board?' + q);   // warm the lists' short cache
+    const before = seenQ.length;
+    const [s, r] = await call('GET', '/api/board?' + q + '&uid=' + encodeURIComponent("x' OR 1=1 --"));
+    assert.strictEqual(s, 200, q); assert.strictEqual(r.me, null, q); assert.strictEqual(r.num, null, q);
+    assert.ok(!seenQ.slice(before).some(x => /FROM players WHERE uid/.test(x)), 'no player lookup for ' + q);
+  }
+});
+await t('after a Delete, a late Intermediate score from yesterday goes again from that day\u2019s first try', async () => {
+  const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10), YB = R.makeDaily(y, 'b'), YI = R.makeDaily(y, 'i');
+  const waiting = [{ diff: 'i', date: y, stones: YI.stones, t: 2 }, { diff: 'w', date: R.weekKey(today), stones: [], t: 1 }];
+  const recs = { b: { pours: [{ s: YB.stones }] }, i: { pours: [{ s: [] }, { s: YI.stones }] } };
+  const box = R.resendFromStart(waiting, (d, k) => (k === y ? recs[d] : d === 'w' ? { pours: [{ s: [] }] } : null) || null, today);
+  assert.deepStrictEqual(box.map(x => x.diff + x.t), ['b1', 'i1', 'i2', 'w1']);
+  assert.ok(box.every(x => x.re), 'marked as resent, so a second 410 never loops');
+  const uid = 'feedfacecafe0c05', token = 'f'.repeat(32);
+  for (const x of box.filter(z => z.diff !== 'w')) assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: x.diff, date: x.date, stones: x.stones, t: x.t }))[0], 200, x.diff + x.t);
+  const row = sql.prepare("SELECT count FROM gscores WHERE uid = ? AND diff = 'i' AND date = ?").get(uid, y);
+  assert.strictEqual(row.count, YI.par, 'the late Intermediate score is kept');
 });
 
 console.log(pass, 'api tests passed');

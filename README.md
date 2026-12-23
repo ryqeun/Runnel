@@ -26,7 +26,7 @@ From 2026-12-16 the three maps climb like real levels (`CURVE_FROM`, `CURVE` in 
 
 - `index.html`, `style.css`, `app.js`: the game (no framework, works offline as a PWA via `sw.js`).
 - `core.js`: the water rules and the map maker, shared by the game, the server and the tests.
-- `maps/`: ready-made daily maps, made by `node tools/build-maps.js FROM TO` (e.g. `2026-12 2028-12`). The phone loads these; if it can't, `worker-gen.js` builds the map in the background.
+- `maps/`: ready-made daily maps, made by `node tools/build-maps.js FROM TO` (e.g. `2026-12 2028-12`). The phone loads these; if it can't, `worker-gen.js` builds the map in the background. The files carry no answer: the phone works it out with `solveMap` only when a hint or the answer is shown. After any rebuild, check nothing changed with `node tools/dev/compare-maps.js OLD_DIR maps`.
 - `functions/api/[[path]].js` + `worker.js`: the leaderboard API on Cloudflare Workers with a D1 database. Scores are checked by replaying the water on the day's map.
 - Tests: `node tests/core.test.js`, and `node tests/api.test.mjs` (needs the local dev server).
 

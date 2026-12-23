@@ -93,7 +93,8 @@ t('practice maps are deterministic and gentle', () => {
 });
 t('share card exact output', () => {
   assert.strictEqual(R.shareText(12, [20, 31, 34], 34, 'runnel.pages.dev', 'Pro', 5),
-    'Runnel #12 · Pro\n34/34 perfect on try 3/5\n🟨🟩⭐\nrunnel.pages.dev');
+    'Runnel #12 · Pro\n34/34 cleared on try 3/5\n🟨🟩⭐\nrunnel.pages.dev');
+  assert.strictEqual(R.shareText(12, [34], 34, 'runnel.pages.dev', 'Pro', 5), 'Runnel #12 · Pro\n34/34 perfect on try 1/5\n⭐\nrunnel.pages.dev');   // "perfect" only for a first try
 });
 t('merging branches record every incoming direction', () => {
   // [5,6,5 / 4,9,4 / 3,3,3]: both branches reach the bottom-middle square (7) in the same step
@@ -250,8 +251,41 @@ t('garden maps survive packing for the server', () => {
   assert.strictEqual(u.spring, p.spring);
   assert.deepStrictEqual(u.flowers, p.flowers);
   assert.strictEqual(u.stoneMax, p.stoneMax);
-  assert.deepStrictEqual(u.stones, p.stones);
+  assert.ok(!('st' in R.packMap(p)) && u.stones === undefined, 'a packed map carries no answer');
   assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, p.stones), u.flowers), u.par);
+  const sol = R.solveMap(u);
+  assert.ok(sol && sol.length <= u.stoneMax && !sol.includes(u.spring), 'solveMap finds a legal answer');
+  assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, sol), u.flowers), u.par);
+});
+t('published map files carry no answer, and every map can still be solved on the phone quickly', () => {
+  const fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'maps');
+  let n = 0, worst = 0;
+  fs.readdirSync(dir).filter(f => f.endsWith('.json')).forEach(f => {
+    const text = fs.readFileSync(path.join(dir, f), 'utf8');
+    assert.ok(!/"st"\s*:/.test(text), 'no answer in ' + f);
+    const j = JSON.parse(text);
+    Object.keys(j).forEach(k => (f === 'weekly.json' ? [j[k]] : Object.values(j[k])).forEach(pm => {
+      const m = R.unpackMap(pm), t0 = Date.now(), sol = R.solveMap(m); worst = Math.max(worst, Date.now() - t0); n++;
+      assert.ok(sol && sol.length <= m.stoneMax, 'answer exists ' + f + ' ' + k);
+      assert.ok(!sol.includes(m.spring) && !((m.heights.feat || {}).rock || []).some(r => sol.includes(r)), 'legal answer ' + f + ' ' + k);
+      assert.ok(R.wateredCount(R.simulate(m.heights, m.w, m.w, m.spring, sol), m.flowers) >= m.par, 'answer reaches par ' + f + ' ' + k);
+    }));
+  });
+  assert.ok(n > 2000, 'checked every map');
+  assert.ok(worst < 200, 'solving a map is fast enough for a phone (' + worst + ' ms)');
+});
+t('the game never reads or stores a map\u2019s answer: it works it out when needed (answerOf)', () => {
+  const app = require('fs').readFileSync(require('path').join(__dirname, '..', 'app.js'), 'utf8');
+  assert.ok(!/\b(P|Y|pz|saved|u)\.stones\b/.test(app), 'no stored answer is read');
+  assert.ok(!/pzKey\([^)]*\), \{[^}]*stones/.test(app), 'no answer is saved with a map');
+  assert.ok(!/\.st\)/.test(app) && !/\]\.st\b/.test(app), 'a downloaded map is not checked for an answer');
+});
+t('solveMap: the answer it gives for a generated map wins it', () => {
+  ['b', 'i', 'p'].forEach(d => {
+    const p = R.makeDaily('2027-05-05', d), sol = R.solveMap(p);
+    assert.strictEqual(R.wateredCount(R.simulate(p.heights, p.w, p.w, p.spring, sol), p.flowers), p.par, d);
+  });
+  assert.strictEqual(R.solveMap({}), null);
 });
 t('practice gardens are solvable too', () => {
   for (let i = 0; i < 6; i++) [5, 7].forEach(n => {
@@ -301,5 +335,43 @@ t('maps pack and unpack identically; grades and the win line', () => {
   assert.strictEqual(R.wateredCount(R.simulate(u.heights, 8, 8, u.spring, p.stones), u.flowers), p.par);
   assert.strictEqual(R.winAt(20), 13);
   assert.deepStrictEqual([20, 17, 13, 8, 2].map(x => R.grade(x, 20)), ['S', 'A', 'B', 'C', 'D']);
+});
+t('stats tally: maps, wins, first tries, the tries chart and each day all come from the same records', () => {
+  const hist = {
+    b: { '2026-12-20': { b: 2, p: 2 }, '2026-12-21': { b: 1, p: 2 }, '2026-12-22': { b: 0, p: 2 } },
+    i: { '2026-12-20': { b: 3, p: 3, h: 1 }, '2026-12-21': { b: 3, p: 3 } },
+    p: { '2026-12-20': { b: 4, p: 4 } }
+  };
+  const pours = {
+    'b:2026-12-20': [{ c: 2 }], 'b:2026-12-21': [{ c: 1 }, { c: 0 }], 'b:2026-12-22': [{ c: 0 }],
+    'i:2026-12-20': [{ c: 1 }, { c: 3 }], 'i:2026-12-21': [{ c: 2 }, { c: 1 }, { c: 3 }], 'p:2026-12-20': [{ c: 2 }, { c: 2 }, { c: 2 }, { c: 4 }]
+  };
+  const T = R.mapTally(hist, (d, k) => pours[d + ':' + k] ? { pours: pours[d + ':' + k], hints: hist[d][k].h || 0 } : null, '2026-12-22', () => 4);
+  assert.strictEqual(T.maps, 5, 'today\'s unfinished Beginner is not counted yet');
+  assert.strictEqual(T.won, 4); assert.strictEqual(T.lost, 1); assert.strictEqual(T.first, 1); assert.strictEqual(T.hinted, 1);
+  assert.deepStrictEqual(T.spread, { 1: 1, 2: 1, 3: 1, 4: 1, x: 1 });
+  const cleared = Object.keys(T.days).reduce((a, k) => a + T.days[k].cleared, 0);
+  assert.strictEqual(cleared, T.won, 'the days add up to the wins');
+  assert.strictEqual(T.spread[1] + T.spread[2] + T.spread[3] + T.spread[4] + T.spread.x, T.maps, 'the chart adds up to the maps');
+  assert.deepStrictEqual(T.days['2026-12-21'], { played: 2, cleared: 1, open: 0 });   // a lost map on a past day is finished, not open
+  assert.deepStrictEqual(T.days['2026-12-22'], { played: 1, cleared: 0, open: 1 });   // today's map still in play
+  assert.strictEqual(T.allClear, 1);
+});
+t('after a 410, a waiting Intermediate or Pro score is resent with that day\u2019s earlier tries first', () => {
+  const recs = {
+    'b:2026-12-22': { pours: [{ s: [1] }, { s: [2] }] }, 'i:2026-12-22': { pours: [{ s: [3] }] },
+    'b:2026-12-23': { pours: [{ s: [4] }] }, 'i:2026-12-23': { pours: [{ s: [5] }, { s: [6] }] }, 'p:2026-12-23': { pours: [{ s: [7] }] },
+    'w:2026-12-21': { pours: [{ s: [8] }, { s: [9] }] }
+  };
+  const rec = (d, k) => recs[d + ':' + k] || null;
+  const box = [{ diff: 'i', date: '2026-12-22', stones: [3], t: 1 }, { diff: 'w', date: '2026-12-21', stones: [9], t: 2 },
+    { diff: 'i', date: '2026-12-23', stones: [6], t: 2 }, { diff: 'p', date: '2026-12-23', stones: [7], t: 1 }];
+  const out = R.resendFromStart(box, rec, '');
+  assert.deepStrictEqual(out.map(x => x.diff + x.t + ':' + x.date.slice(-2)), ['b1:22', 'b2:22', 'i1:22', 'w1:21', 'w2:21', 'b1:23', 'i1:23', 'i2:23', 'p1:23']);
+  assert.ok(out.every(x => x.re === 1), 'every resent score is marked, so a second 410 cannot loop');
+  assert.deepStrictEqual(out[2].stones, [3]);
+  // a day whose tries aren't saved keeps just what was waiting; a day they deleted their data on stays as it was
+  const lone = R.resendFromStart([{ diff: 'p', date: '2026-12-20', stones: [1], t: 3 }, { diff: 'i', date: '2026-12-23', stones: [5], t: 1 }], rec, '2026-12-23');
+  assert.deepStrictEqual(lone, [{ diff: 'p', date: '2026-12-20', stones: [1], t: 3, re: 1 }, { diff: 'i', date: '2026-12-23', stones: [5], t: 1 }]);
 });
 console.log(pass, 'tests passed');

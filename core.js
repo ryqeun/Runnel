@@ -219,10 +219,10 @@
       }
     }
     var c = [], brook = Math.ceil(0.4 * par), stream = Math.ceil(0.65 * par);
-    if (none >= brook) c.push({ t: 'none', need: brook, text: 'Reach ' + brook + '+ squares without any stones' });
-    if (one >= stream) c.push({ t: 'one', need: stream, text: 'Reach ' + stream + '+ squares using at most 1 stone' });
+    if (none >= brook) c.push({ t: 'none', need: brook, text: 'Wet ' + brook + '+ squares with no stones' });
+    if (one >= stream) c.push({ t: 'one', need: stream, text: 'Wet ' + stream + '+ squares with at most 1 stone' });
     ['fork', 'meander', 'confluence', 'fan', 'braided'].forEach(function (k) {
-      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: PLAIN[k] + ', ' + brook + '+ squares long' });
+      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: PLAIN[k] + ' that wets ' + brook + '+ squares' });
     });
     if (!c.length) return null;
     return c[hashStr('bonus:' + p.key + ':' + (p.diff || 'i')) % c.length];
@@ -724,12 +724,37 @@
     var f = par > 0 ? score / par : 0;
     return f >= 1 ? 'S' : f >= 0.85 ? 'A' : f >= 0.65 ? 'B' : f >= 0.4 ? 'C' : 'D';
   }
-  /* Compact map form for the published daily-map files (used by the leaderboard server to check scores). */
-  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax, st: p.stones }; }
+  /* Compact map form for the published daily-map files (used by the leaderboard server to check scores).
+     No answer inside (build 123): the files are public, so the stones that win are worked out only when needed (solveMap). */
+  function packMap(p) { return { w: p.w, h: Array.prototype.map.call(p.heights, function (x) { return x; }).join(''), rock: (p.heights.feat || {}).rock || [], sink: (p.heights.feat || {}).sink || [], par: p.par, spring: p.spring, flowers: p.flowers, k: p.stoneMax }; }
   function unpackMap(m) {
     var h = Int8Array.from(m.h.split('').map(Number));
     if ((m.rock && m.rock.length) || (m.sink && m.sink.length)) h.feat = { rock: m.rock || [], sink: m.sink || [] };
-    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k, stones: m.st };
+    return { w: m.w, heights: h, par: m.par, spring: m.spring, flowers: m.flowers, stoneMax: m.k };
+  }
+  /* The answer to a map, worked out on demand (a hint, the perfect river after a map is finished, a replay).
+     Honest note: this only raises the bar. Before build 123 anyone could read the answer straight out of
+     maps/YYYY-MM.json; now they have to write code (this solver, like the map maker, is public). That is all a
+     game with no server-only maps and an offline copy can do, and it is enough to stop the casual peek.
+     Searches only stone sets that change the water (as riverSets does), stopping at the first one that waters
+     par fires: about 0.1 ms per map on a phone, a few ms at worst. Stones sorted, or null if none reaches par. */
+  function solveMap(m) {
+    var h = m.heights, w = m.w, s = m.spring, fl = m.flowers || [], max = m.stoneMax || 0, par = m.par, seen = new Map(), found = null;
+    if (!h || !w || par == null) return null;
+    (function grow(st) {
+      var wt = wetOf(h, w, w, s, st), got = 0;
+      for (var f = 0; f < fl.length; f++) if (wt[fl[f]]) got++;
+      if (got >= par) { found = st; return; }
+      if (st.length >= max) return;
+      for (var c = 0; c < w * w && !found; c++) {
+        if (!wt[c] || c === s || st.indexOf(c) >= 0) continue;
+        var s2 = st.concat(c).sort(function (a, b) { return a - b; }), k = 0;
+        for (var i = 0; i < s2.length; i++) k = k * 97 + s2[i] + 1;
+        if (seen.has(k)) continue;
+        seen.set(k, 1); grow(s2);
+      }
+    })([]);
+    return found;
   }
   var RANKS = [
     { name: 'Delta', min: 1 }, { name: 'River', min: 0.85 }, { name: 'Stream', min: 0.65 },
@@ -751,12 +776,13 @@
     return null;
   }
 
-  /* Wordle-style share: one square per try (yellow = short of a win, green = a win, star = perfect) */
+  /* Wordle-style share: one square per try (yellow = short of a win, green = a win, star = every fire out).
+     Words: "perfect" only when every fire went out on the first try, "cleared" when it took more tries. */
   function shareText(num, pours, par, url, tag, maxTries) {
     var best = Math.max.apply(null, pours), need = winAt(par);
     var row = pours.map(function (c) { return c >= par ? '\u2B50' : c >= need ? '\uD83D\uDFE9' : '\uD83D\uDFE8'; }).join('');
     var at = pours.indexOf(best) + 1, tries = maxTries || pours.length;
-    var line = best + '/' + par + (best >= par ? ' perfect' : best >= need ? ' win' : '') + ' on try ' + at + '/' + tries;
+    var line = best + '/' + par + (best >= par ? (at === 1 ? ' perfect' : ' cleared') : best >= need ? ' win' : '') + ' on try ' + at + '/' + tries;
     return 'Runnel #' + num + (tag ? ' \u00B7 ' + tag : '') + '\n' + line + '\n' + row + '\n' + url;
   }
 
@@ -849,9 +875,62 @@
     return 'High ground lies ' + at(hi) + (lo !== hi ? '; lowlands ' + at(lo) : '') + '.';
   }
 
-  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 134, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  /* One tally of the daily maps, built from the per-map records, so every Stats number, the calendar and the tries chart
+     agree. hist: { b, i, p } maps of day -> { b: best fires, p: fires on the map, h: hints }; rec(d, k): that map's saved
+     record (its pours) or null; today: 'YYYY-MM-DD'; tries(d, k): tries the map allows. A map counts once it is finished
+     (every fire out, or out of tries, or its day is over); today's unfinished maps show only as "so far" on their day. */
+  function mapTally(hist, rec, today, tries) {
+    var out = { maps: 0, won: 0, lost: 0, first: 0, hinted: 0, spread: { 1: 0, 2: 0, 3: 0, 4: 0, x: 0 }, known: 0, days: {}, allClear: 0 };
+    ['b', 'i', 'p'].forEach(function (d) {
+      var h = (hist && hist[d]) || {};
+      Object.keys(h).forEach(function (k) {
+        var e = h[k]; if (!e || typeof e !== 'object') return;
+        var r = rec(d, k) || {}, ps = Array.isArray(r.pours) ? r.pours : [], par = +e.p || 0, won = (+e.b || 0) >= par;
+        var at = 0; for (var j = 0; j < ps.length; j++) if (ps[j] && (+ps[j].c || 0) >= par) { at = j + 1; break; }
+        var over = won || !!r.closed || (ps.length > 0 && ps.length >= tries(d, k)) || k < today;
+        var day = out.days[k] || (out.days[k] = { played: 0, cleared: 0, open: 0 });
+        day.played++;
+        if (won) day.cleared++; else if (!over) day.open++;
+        if (!over) return;
+        out.maps++;
+        if (+r.hints || +e.h) out.hinted++;
+        if (won) {
+          out.won++;
+          if (at) { out.known++; out.spread[Math.min(4, at)]++; if (at === 1) out.first++; }   // a very old map kept no pours: it counts as won, its tries are unknown
+        } else { out.lost++; out.known++; out.spread.x++; }
+      });
+    });
+    out.allClear = Object.keys(out.days).filter(function (k) { return out.days[k].cleared >= 3; }).length;
+    return out;
+  }
+
+  /* After the server answers 410 (this id was deleted), the phone's scores go under a brand-new id, which has no earlier
+     maps on the server: an Intermediate or Pro score sent alone would be refused ("Clear the earlier map first") and lost.
+     So each day waiting in the outbox is rebuilt from its first try, earlier levels first, from the tries the phone saved
+     (rec(d, k) gives that map's record). A day whose saved tries don't cover what is waiting keeps just its waiting scores.
+     off: a day the player deleted their data on, left exactly as it was. Every rebuilt score is marked re, so a second 410
+     can't loop. The weekly map (d 'w') is one level of its own. */
+  function resendFromStart(box, rec, off) {
+    var top = {}, out = [], done = {}, ORD = ['b', 'i', 'p'];
+    var gk = function (it) { return it.diff === 'w' ? 'w:' + it.date : off === it.date ? '' : 'd:' + it.date; };
+    box.forEach(function (it) { var g = gk(it); if (g && it.diff !== 'w') top[g] = Math.max(top[g] || 0, ORD.indexOf(it.diff)); });
+    box.forEach(function (it) {
+      var g = gk(it);
+      if (!g) { out.push(it); return; }
+      if (done[g]) return;
+      done[g] = 1;
+      var lv = it.diff === 'w' ? ['w'] : ORD.slice(0, top[g] + 1), all = [];
+      lv.forEach(function (d) { var r = rec(d, it.date); ((r && Array.isArray(r.pours)) ? r.pours : []).forEach(function (p, n) { all.push({ diff: d, date: it.date, stones: ((p && p.s) || []).slice(), t: n + 1, re: 1 }); }); });
+      var waiting = box.filter(function (y) { return gk(y) === g; });
+      var covered = waiting.every(function (y) { return all.some(function (z) { return z.diff === y.diff && z.t === y.t; }); });
+      (covered ? all : waiting.map(function (y) { var c = JSON.parse(JSON.stringify(y)); c.re = 1; return c; })).forEach(function (z) { out.push(z); });
+    });
+    return out;
+  }
+
+  var api = { resendFromStart: resendFromStart, weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 135, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
-    mulberry32: mulberry32, hashStr: hashStr };
+    mulberry32: mulberry32, hashStr: hashStr, mapTally: mapTally };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Runnel = api;
 })(this);
