@@ -1,3 +1,9 @@
+/* Build 136: round 7 play fixes */
+.headsup.slim { width: auto; max-width: min(92vw, 380px); padding: 10px 16px; gap: 0; }   /* a one-line tip at the top: no icon, never two lines */
+.headsup.slim .hu-t { white-space: nowrap; overflow: hidden; min-width: 0; }
+.headsup.slim .hu-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+html body[data-tier="pr"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4s3.6-4 5.5-4a4 4 0 0 1 0 8c-1.9 0-3.5-1.3-5.5-4z'/%3E%3C/svg%3E"); }   /* Practice is the infinity sign in the header too */
+#tray .tstone:disabled { cursor: default; }
 /* Runnel — Spry palette (maroon, cream, gold, brown ink) + Runnel water and terrain.
    Flat fills with one shadow tone, chunky rounded type, marker-thick outlines. */
 /* Build 135: round 5 play fixes */
