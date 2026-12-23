@@ -20,17 +20,17 @@
     var box = document.createElement('div'), GO = '<svg class="mrow-go" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     box.innerHTML =
       '<dialog id="dlgHint" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>Use a hint?</h2>' +
-      '<p class="askline">It halves the drops this map earns.</p><p class="small">It lights up a square where one of your stones belongs. One per level.</p>' +
+      '<p class="askline">It halves the drops this map earns.</p><p class="small">It lights up a square where one of your stones belongs. One per map.</p>' +
       '<div class="tools two"><button class="cta alt" type="button" data-close>Cancel</button><button class="cta" type="button" id="hintYes">Use hint</button></div></dialog>' +
       '<dialog id="dlgRushGo" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>Rush</h2>' +
       '<ul class="rushrules"><li><b>90 seconds.</b> Play as many maps as you can.</li><li><b>One pour per map,</b> then the next map comes. Pouring with no stone costs 3 seconds.</li>' +
-      '<li><b>10 points a fire.</b> Put out every fire to double the points and add 2 seconds (up to 30 a run). Quick clears earn extra points.</li><li><b>Clears in a row</b> build a combo bonus.</li><li><b>Stuck?</b> Skip a map: it costs 5 seconds and your combo.</li></ul>' +
+      '<li><b>10 points a fire.</b> Put out every fire to double the points and add 2 seconds (up to 30 seconds a run). Quick clears earn extra points.</li><li><b>Clears in a row</b> build a combo bonus.</li><li><b>Stuck?</b> Skip a map: it costs 5 seconds and your combo.</li></ul>' +
       '<p class="small" id="rushGoBest"></p><button class="cta big" type="button" id="rushGo">Start</button><button class="cta alt" type="button" data-close>Not now</button></dialog>';
     while (box.firstChild) document.body.appendChild(box.firstChild);
     var dock = document.getElementById('pourDock');   // Hint sits beside Pour, so it is on screen on every level
     if (dock) dock.insertAdjacentHTML('beforeend', '<button class="chip hintbtn pourhint" type="button" id="chipHint" hidden></button>');
     var prof = document.getElementById('menuProfile');   // the other modes are one tap from the menu too, not only from the level button
-    if (prof) prof.insertAdjacentHTML('afterend', '<button class="mrow" id="menuModes"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Play<small>Today\u2019s levels, the Weekly map, Rush, Practice and past days</small></span>' + GO + '</button>');   // named like the sheet it opens
+    if (prof) prof.insertAdjacentHTML('afterend', '<button class="mrow" id="menuModes"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Play<small>Today\u2019s maps, the Weekly map, Rush, Practice and past days</small></span>' + GO + '</button>');   // named like the sheet it opens
     document.querySelectorAll('#dlgDiff .diffopt').forEach(function (o) { o.insertAdjacentHTML('beforeend', GO.replace('class="mrow-go"', 'class="mrow-go dgo"')); });   // Play rows lead on like the Menu rows: the same chevron
     document.querySelectorAll('#dlgDiff .diffopt[data-diff]').forEach(function (o) { o.insertAdjacentHTML('beforeend', '<svg class="dlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>'); });   // a locked level shows a lock in place of the chevron
     var pic = document.getElementById('btnPicture'), sh = document.getElementById('btnShare');   // one Share button: the picture is a choice inside the share sheet
@@ -55,7 +55,7 @@
     },
     set: function (k, v) {
       try { localStorage.setItem('runnel:v1:' + k, JSON.stringify(v)); }
-      catch (e) { if (!store.warned) { store.warned = true; setTimeout(function () { if (typeof toast === 'function') toast('Progress isn\u2019t saving on this device (private mode or full storage).'); }, 500); } }
+      catch (e) { if (!store.warned) { store.warned = true; setTimeout(function () { if (typeof toast === 'function') toast('Progress isn\u2019t saving on this device. Leave private browsing or free up some storage to keep it.'); }, 500); } }
     }
   };
 
@@ -570,7 +570,7 @@
       c.classList.toggle('sel', list === cells && i === sel);
       if (c.dataset.label) {
         var st = c.classList.contains('stone') ? ', stone' : '';
-        var way = d === 16 ? ', water stops here' : d ? ', flows ' + [[1, 'up'], [2, 'down'], [4, 'left'], [8, 'right']].filter(function (x) { return d & x[0]; }).map(function (x) { return x[1]; }).join(' and ') : '';   // arrows in words
+        var way = d === 16 ? ', water stops here' : d ? ', water flows ' + [[1, 'up'], [2, 'down'], [4, 'left'], [8, 'right']].filter(function (x) { return d & x[0]; }).map(function (x) { return x[1]; }).join(' and ') : '';   // arrows in words
         var label = (c.classList.contains('flower') ? c.dataset.label.replace(', fire,', c.classList.contains('bloom') ? ', fire out,' : ', fire burning,') : c.dataset.label) + st + way + (wet ? ', water' : '') + (list === cells && hintCells.indexOf(i) >= 0 && !perfect && !isDone() ? ', hint' : '') + (i === sel ? ', selected' : '');
         if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
       }
@@ -715,7 +715,7 @@
     $('tray').innerHTML = tray;
     if (keep) { var back = $('tray').querySelector(keep + ':not([disabled])') || $('tray').querySelector('.tstone, button:not([disabled])'); if (back) try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); } }   // keyboard focus survives the redraw, without scrolling the page (the fire count stays in view)
     $('trayLbl').textContent = isDone() ? 'This map is done' : armed ? 'Now ' + tapWord().toLowerCase() + ' a square to place the stone'
-      : free ? tapWord() + ' a square to put a stone there' : tapWord() + ' a stone to pick it up';
+      : free ? tapWord() + ' a square to place a stone' : tapWord() + ' a stone to pick it up';
 
     var board = $('board');
     board.classList.toggle('perfect', perfect);
@@ -827,7 +827,7 @@
     if (!t && pourNote && !perfect && !isDone() && !(practice && practice.won)) t = pourNote;
     if (!t) {
       var sm = stoneMax(), placed = day.stones.length;
-      if (perfect) t = 'This is how every fire gets put out. ' + tapWord() + ' the map to go back.';
+      if (perfect) t = 'This is the answer: every fire goes out. ' + tapWord() + ' the map to go back to your try.';
       else if (practice && !practice.rush && practice.won) {   // a won practice map stays won: no "press Pour" nudges
         var pw = practice.past ? '<span class="winline"><b>All fires out!</b><small>' + DIFF[practice.pd].name + ' #' + P.number + ' cleared in ' + day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') + ' (that day allowed ' + triesFor(practice.pd, practice.past) + ').</small></span>'
           : '<span class="winline"><b>All fires out!</b><small>Practice maps cleared: ' + store.get('practiceWins', 0) + '. Your next map is ready.</small></span>';
@@ -841,10 +841,10 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows. Read the heights, place stones, Pour.' : 'Water rolls downhill. Stones turn it. Reach every fire!');
+      else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows here. Use the colours to find low ground, place your stones, then Pour.' : 'Water rolls downhill. Place stones to turn it toward every fire.');
       else if (day.pours.some(function (x) { return sameStones(x.s, day.stones); })) t = 'You already tried these stones. Move one, then Pour.';   // Undo can land on a layout already poured
-      else if (placed < sm) t = (sm - placed === 1 && sm > 1 ? 'One stone left, or Pour now.' : 'Pour to test it' + (practice ? '.' : ' (uses a try).'));
-      else t = 'All stones down. Pour!';
+      else if (placed < sm) t = (sm - placed === 1 && sm > 1 ? 'One stone left to place, or Pour now.' : (placed ? 'Pour to test your stones' : 'Place your stones, then Pour') + (practice ? '.' : ' (uses a try).'));
+      else t = 'All stones placed. Now Pour!';
     }
     var el = $('hint');
     if (el.textContent !== t) { el.textContent = t; el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein'); }
@@ -856,7 +856,7 @@
   function lensFor(i) {
     var r = view;
     if (!r || !r.wet[i] || anim) return '';
-    if (i === r.pour) return 'This is where you poured (height ' + P.heights[i] + ').';
+    if (i === r.pour) return 'Drip: the water starts here (height ' + P.heights[i] + ').';
     var from = [], m = r.inc[i];
     [[1, 'above', -W], [2, 'below', W], [4, 'the left', -1], [8, 'the right', 1]].forEach(function (d) {
       if (m & d[0]) from.push(d[1] + ' (' + P.heights[i + d[2]] + ' \u2192 ' + P.heights[i] + ')');
@@ -1159,7 +1159,7 @@
     if (isDone()) { var ts = !practice && diff !== 'w' ? trailState(key) : null; toast(practice ? 'This map is done.' : diff === 'w' ? 'The Weekly map is done. A new one comes on Monday.' : ts && ts.state === 'playing' && ts.at !== diff ? 'This map is done. ' + DIFF[ts.at].name + ' is next: pick it from the level button at the top.' : 'Today\u2019s maps are done. ' + tapWord() + ' the level button at the top for Rush or Practice.'); return; }
     var at = day.stones.indexOf(i);
     if (i === P.spring) { toast('That\u2019s Drip: the water starts here. Place your stones, then ' + tapWord().toLowerCase() + ' Pour.'); return; }   // a tap never uses a try
-    if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t go there. Stones can\u2019t go on a rock.'); return; }
+    if (isRock(i)) { toast('That\u2019s a rock: water can\u2019t pass it, and stones can\u2019t go on it.'); return; }
     if (P.flowers && P.flowers.indexOf(i) >= 0) { toast('Keep the fires clear: the water has to reach them.'); return; }
     if (at >= 0) {
       liftOff(i); pushStones(); day.stones.splice(at, 1); armed = false; view = null; buzz(8); sfx('lift'); save(); render();
@@ -1239,7 +1239,7 @@
     clearSel();
     // pouring with no stones is allowed: it shows where the water runs on its own (a repeat still can't spend a try)
     if ((!practice || !practice.rush) && day.pours.some(function (x) { return sameStones(x.s, day.stones); })) {   // free on past days and practice too, as help says
-      toast('You already tried that. Move a stone first.'); bump($('tray')); return;
+      toast('You already tried these stones. Move one first.'); bump($('tray')); return;
     }
     var r = runPour(i, day.stones);
     var prevBest = day.pours.length ? bestPour().c : -1;
@@ -1912,7 +1912,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('doneRank').textContent = ts.state === 'cleared' ? (!hinted && ORDER.every(function (d) { return mapInfo(d, key).tries === 1; }) ? 'Perfect day!' : 'All three cleared!') : ts.state === 'over' ? 'Done for today' : 'Today so far';
     var fl = ORDER.reduce(function (a, d) { return a + puzzleFor(k, d).par; }, 0), triesAll = ORDER.reduce(function (a, d) { return a + mapInfo(d, k).tries; }, 0);
     $('doneScore').innerHTML = FIRE_ICON + ' ' + tot + ' <small>of ' + fl + ' fires out</small>';
-    $('doneSub').textContent = won + ' of 3 levels cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'all on the first try' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total') + (hinted ? ', with ' + (hinted === 1 ? 'a hint' : hinted + ' hints') : '');
+    $('doneSub').textContent = won + ' of 3 maps cleared \u00B7 ' + (won === 3 && triesAll === 3 ? 'all on the first try' : triesAll + (triesAll === 1 ? ' try' : ' tries') + ' in total') + (hinted ? ', with ' + (hinted === 1 ? 'a hint' : hinted + ' hints') : '');
     $('doneVerdict').textContent = ts.state === 'cleared' ? (triesAll === 3 && !hinted ? 'First try on every map. Perfect!' : 'Every fire is out! New maps at midnight.') :
       ts.state === 'over' ? 'Out of tries on ' + ts.lost.map(function (d) { return DIFF[d].name; }).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' :
       'Keep going: ' + DIFF[ts.at].name + ' is waiting.';
@@ -1928,7 +1928,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var bb = bestPour(); if (bb) showBestWays(bb, bb.c >= P.par);
     };
     doneLeaderboard();
-    $('shareLead').textContent = ts.state === 'cleared' ? 'You cleared today’s levels! Send it to a friend and see how far they get.' : 'Send today’s levels to a friend and see how far they get.';
+    $('shareLead').textContent = ts.state === 'cleared' ? 'You cleared today’s maps! Send your result to a friend and see how far they get.' : 'Send today’s maps to a friend and see how far they get.';
     var vsc = vsScore();
     $('doneVs').hidden = vsc === null;
     if (vsc !== null) $('doneVs').textContent = (b && b.c > vsc) ? 'You beat your friend\u2019s score of ' + vsc + ' on ' + DIFF[diff].name + '!' : 'Your friend put out ' + vsc + (vsc === 1 ? ' fire' : ' fires') + ' on ' + DIFF[diff].name + '.';
@@ -1941,7 +1941,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     }
     $('doneWeek').innerHTML = wk;
     $('doneWeek').hidden = (wkn.before || 0) >= 6;   // a strip with only today on it says nothing yet
-    $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with all three levels cleared, ' + (wkn.none || 0) + ' with no play');   // the strip in words, not colour alone
+    $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with all 3 maps cleared, ' + (wkn.none || 0) + ' with no play');   // the strip in words, not colour alone
     $('doneBonus').hidden = true;
     if (ts.state !== 'playing') store.set('trailSeen:' + k, true);
     openDlg('dlgDone');
@@ -2013,7 +2013,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var HOWTO = 'Put stones in the water\u2019s way so it reaches every fire.';
   var SHARE_IC = '<svg class="bic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8M8 11.5H6.5A2.5 2.5 0 0 0 4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14a2.5 2.5 0 0 0-2.5-2.5H16"/></svg>';
   /* The invite: what it is, why it's nice, where to play. Short enough to read in a chat bubble. */
-  function inviteText() { return 'Runnel \uD83D\uDCA7 a daily water puzzle\nSteer the water with a few stones and put out every fire. Three new maps a day, free.\n\n' + SHARE_LINK; }
+  function inviteText() { return 'Runnel \uD83D\uDCA7 a daily water puzzle\nSteer the water with a few stones and put out every fire. Three new maps every day, free.\n\n' + SHARE_LINK; }
   function manualCopy(text) {
     $('ioText').value = text; $('ioText').readOnly = true;
     $('ioTitle').textContent = 'Copy and send'; $('ioHelp').textContent = tapWord() === 'Tap' ? 'Your phone blocked automatic copying. Press and hold the text below, choose Select all, then Copy.' : 'Your browser blocked automatic copying. The text below is selected: press Ctrl+C (Cmd+C on a Mac) to copy it.';
@@ -2087,7 +2087,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('daysGrid').innerHTML = statCell(L.total, L.total === 1 ? 'Day played' : 'Days played', 'cal', 'blue', 'Days you played at least one daily map.') +
       statCell(L.streak, 'Current streak', 'flame', 'fire', 'Days in a row you\u2019ve played. Every 7 days in a row earns a streak shield (you can hold 2): it covers a day you miss, so the streak carries on.' + (L.shields ? ' You have ' + L.shields + (L.shields === 1 ? ' shield.' : ' shields.') : ''), dys(L.streak), L.shields ? '\uD83D\uDEE1\uFE0F' + L.shields : '') +
       statCell(L.best, 'Longest streak', 'up', 'purple', 'Your most days in a row, ever.', dys(L.best)) +
-      statCell(clear, clear === 1 ? 'All-clear day' : 'All-clear days', 'star', 'gold', 'Days you put out every fire on all 3 levels.');
+      statCell(clear, clear === 1 ? 'All-clear day' : 'All-clear days', 'star', 'gold', 'Days you put out every fire on all 3 daily maps.');
     $('daysDef').textContent = '';
     // show only the weeks since you started (up to 4), so a new player doesn't see a big empty grid
     var since = L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) : 0, rows = Math.min(4, Math.max(1, Math.ceil((since + 1) / 7)));
@@ -2097,7 +2097,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var sh = !v && L.used[k];
       var cls = k === today ? (v ? (v === 3 ? 'w-gold' : 'w-good') + ' w-today' : 'w-today') : v === 3 ? 'w-gold' : v ? 'w-good' : sh ? 'w-shield' : before ? 'w-before' : 'w-none';
       var dc = T.days[k] || { cleared: 0, open: 0 };
-      var says = v === 3 ? 'all 3 levels cleared' : v ? 'played, ' + dc.cleared + ' of 3 cleared' + (dc.open ? ' so far' : '') : k === today ? 'not played yet' : sh ? 'missed, but a streak shield kept your streak' : before ? 'before you started' : 'no play';
+      var says = v === 3 ? 'all 3 maps cleared' : v ? 'played, ' + dc.cleared + ' of 3 cleared' + (dc.open ? ' so far' : '') : k === today ? 'not played yet' : sh ? 'missed, but a streak shield kept your streak' : before ? 'before you started' : 'no play';
       html += '<button type="button" class="' + cls + '" data-says="' + dayName(k) + (k === today ? ' (today)' : '') + ': ' + says + '" aria-label="' + dayName(k) + ': ' + says + '">' + Number(k.slice(8)) + '</button>';
     }
     $('calGrid').innerHTML = html; $('lgShield').hidden = html.indexOf('w-shield') < 0; $('calTip').textContent = tapWord() + ' a day to see how it went.';
@@ -2261,7 +2261,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     rr(40, 40, 1000, 1270, 48); g.fillStyle = '#FFF4E6'; g.fill(); g.lineWidth = 10; g.strokeStyle = '#3A1A12'; g.stroke();
     if (LOGO_IMG.complete && LOGO_IMG.naturalWidth) g.drawImage(LOGO_IMG, 96, 88, 104, 104); else drawLogo(g, 100, 92, 96, '#731D27');
     g.fillStyle = '#731D27'; g.font = '700 92px ' + F; g.fillText('Runnel', 214, 172);
-    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; var pst = lifeStats().streak; g.fillText('#' + P.number + ' \u00B7 ' + (pst > 1 ? DIFF[diff].name + ' \u00B7 ' + pst + '-day streak' : key + ' \u00B7 ' + DIFF[diff].name), 100, 240);   // a streak is the brag; the date is the fallback
+    g.fillStyle = '#7A5A4E'; g.font = '500 40px ' + F; var pst = lifeStats().streak; g.fillText('#' + P.number + ' \u00B7 ' + (pst > 1 ? DIFF[diff].name + ' \u00B7 ' + pst + '-day streak' : dayName(key) + ' \u00B7 ' + DIFF[diff].name), 100, 240);   // a streak is the brag; the date is the fallback
     var gr = b.c >= P.par ? String(day.pours.length) : b.c + '/' + P.par, okW = b.c >= P.par;
     g.beginPath(); g.arc(930, 150, 62, 0, 7); g.fillStyle = okW ? (day.pours.length === 1 ? '#F5A623' : '#2F80D1') : '#E9D7BD'; g.fill();
     g.lineWidth = 8; g.strokeStyle = '#3A1A12'; g.stroke();
@@ -2351,13 +2351,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     g.fillStyle = '#FFF4E6'; g.fillText(SHARE_URL, 540, 1815);
     return out;
   }
-  function vsLine() { return day.pours.length ? 'Can you beat ' + bestPour().c + '?' : 'Can you put out every fire?'; }
+  function vsLine() { var c = day.pours.length ? bestPour().c : 0; return c && c < P.par ? 'Can you beat ' + c + (c === 1 ? ' fire?' : ' fires?') : 'Can you put out every fire?'; }
   function openPostcard() {
     var go = function () {
       var cv = shaped(drawPostcard(postcardFull), postcardFmt);
       document.querySelectorAll('[data-fmt]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.fmt === postcardFmt); });
       $('pcImg').src = cv.toDataURL('image/png');
-      $('pcImg').alt = 'Runnel #' + P.number + ' postcard';
+      $('pcImg').alt = 'Picture of your Runnel #' + P.number + ' result';
       document.querySelectorAll('[data-pc]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.pc === 'full') === postcardFull); });
       $('pcWarn').hidden = !postcardFull;
       pushDlg('dlgPostcard');
@@ -2481,7 +2481,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         : '<span class="aday empty' + (k === todayKey() ? ' today' : '') + '"><i>' + d + '</i></span>';
     }
     $('atlasGrid').innerHTML = html;
-    $('atlasInfo').textContent = played ? played + ' of ' + days + ' days this month were played. ' + tapWord() + ' one to replay it.' : 'No days played this month yet. Each day you play adds one.';
+    $('atlasInfo').textContent = played ? 'You played ' + played + ' of ' + days + ' days this month. ' + tapWord() + ' one to replay it.' : 'No days played this month yet. Each day you play adds one.';
     pushDlg('dlgAtlas');
   }
   function openDay(k, d) {   // d: the level that day was played on (the one the calendar was showing)
@@ -2557,7 +2557,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         else toast('Progress restored. That code was already used, so you get a new nickname here.');
       }, function () { toast('Progress restored. Go online and restore again to bring your leaderboard name.'); });
       else toast('Progress restored.');
-    } catch (e) { toast('That code didn’t work. Check it was copied whole.'); }
+    } catch (e) { toast('That code didn’t work. Make sure you copied all of it, then try again.'); }
   }
 
   /* ---------- Daily bonus goal ---------- */
@@ -2740,7 +2740,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       $('boardList').innerHTML = j.top.map(function (r, n) {
         var tie = j.top.filter(function (x) { return x.rank === r.rank; }).length > 1;   // "=2" for shared places; gold, silver and bronze for the top 3
         return '<li><button class="lbrow' + (r.me ? ' me' : '') + (r.rank <= 3 ? ' top' + numHtml(r.rank) : '') + '" data-row="' + n + '"><span class="lbn">' + (tie ? '=' : '') + numHtml(r.rank) + '</span><img class="lbav" src="' + avSrc(r.av) + '" alt="" width="34" height="34" loading="lazy"><span class="lbname">' + esc(lbName(r)) + (r.me ? ' (you)' : '') + '</span>' + lbScore(r) + '</button></li>';
-      }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>No scores yet</b><span>' + (boardDay === 'all' || boardDay === 'week' || boardDay < 0 || finished || (boardDiff === 't' && trailState(todayKey()).state !== 'playing') ? 'Scores show here once players finish.' : 'Finish this level and you\u2019re first on the board.') + '</span></li>';
+      }).join('') || '<li class="lbempty"><img src="' + avSrc(myAv()) + '" alt="" width="56" height="56"><b>No scores yet</b><span>' + (boardDay === 'all' || boardDay === 'week' || boardDay < 0 || finished || (boardDiff === 't' && trailState(todayKey()).state !== 'playing') ? 'Scores show here once players finish.' : 'Finish this map and you\u2019re first on the board.') + '</span></li>';
       $('boardList').onclick = function (e) {
         var b = e.target.closest('[data-row]'); if (!b) return;
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + (rr2.pid ? ' (#' + rr2.pid + ')' : '') + ': ' + rr2.count + (rr2.count === 1 ? ' fire' : ' fires') + ' in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '.' + (boardDay === 'all' ? '' : ' ' + tapWord() + ' a level above to watch their tries.'); return; }
@@ -2828,7 +2828,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name, num: j.num || a.num, av: j.av >= 0 ? j.av : (pickAv >= 0 ? pickAv : myAv()) });
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }
       renderName(); var nb = $('dlgName').dataset.back; if (nb) sheetBack($('dlgName')); else closeDlg($('dlgName')); if (nb === 'dlgBoard' || $('dlgBoard').open) setTimeout(loadBoard, 260); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Saved. You\u2019re ' + myAlias() + ' on leaderboards.');
-    }, function () { done(); $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
+    }, function () { done(); $('nameErr').textContent = 'Can\u2019t connect right now. Try again when you\u2019re online.'; });
   }
 
   /* ---------- Difficulty ---------- */
@@ -2903,7 +2903,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     { id: 'dna6', hide: 1, name: 'Explorer', d: 'Make all 6 water shapes' },
     { id: 'pro', name: 'Pro at last', d: 'Reach Pro' },
     { id: 'prodelta', name: 'Summit', d: 'Put out every fire on Pro' },
-    { id: 'nohint', name: 'On my own', d: 'Clear Beginner without hints' },
+    { id: 'nohint', name: 'On my own', d: 'Clear Beginner without a hint' },
     { id: 'bonus3', hide: 1, name: 'Bonus hunter', d: 'Complete 3 daily bonus goals' },
     { id: 'friend', name: 'Rival', d: 'Beat a friend\u2019s challenge score' },
     { id: 'win1', name: 'Off the mark', d: 'Clear your first daily map' },
@@ -2911,7 +2911,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     { id: 'gradeA', hide: 1, name: 'Straight A', d: '' },
     { id: 'sinkpro', name: 'Into the deep', d: 'Send water into a hole' },
     { id: 'rocks', name: 'Around the rocks', d: 'Clear Intermediate or Pro' },
-    { id: 'long30', name: 'Long haul', d: 'Wet 30+ squares in one pour' },
+    { id: 'long30', name: 'Long haul', d: 'Cover 30+ squares with water in one pour' },
     { id: 'early', name: 'Early riser', d: 'Finish a map before 8 in the morning' },
     { id: 'night', name: 'Night owl', d: 'Finish a map after 10 at night' },
     { id: 'comeback', name: 'Welcome back', d: 'Play again after missing a day' },
@@ -2924,11 +2924,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     { id: 'rush200', name: 'White water', d: 'Score 1,200+ in Rush' },
     { id: 'combo5', name: 'On a roll', d: 'Put out every fire 5 maps in a row in Rush' },
     { id: 'spreader', name: 'Messenger', d: 'Share Runnel on 3 different days (unlocks Sunset water)' },
-    { id: 'all3', name: 'Triple tide', d: 'Finish all three levels on the same day' }
+    { id: 'all3', name: 'Triple tide', d: 'Finish all 3 daily maps on the same day' }
   ];
   /* Badges: a few that mean something, in four shelves, each with a Lucide icon (ISC licence, vendor/LUCIDE-LICENSE.txt) */
   var BADGE_ICON = {"weekly": "<rect x=\"4\" y=\"5\" width=\"16\" height=\"15\" rx=\"3\"/><path d=\"M4 10h16M9 3v4M15 3v4M9 15l2 2 4-4\"/>", "shield": "<path d=\"M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z\"/><path d=\"M9 12l2 2 4-4\"/>", "river": "<path d=\"M12 2c1 3 2.5 3.5 3.5 4.5A5 5 0 0 1 17 10a5 5 0 1 1-10 0c0-.3 0-.6.1-.9a2 2 0 1 0 3.3-2C8 4.5 11 2 12 2\" /> <path d=\"m5 22 14-4\" /> <path d=\"m5 18 14 4\" />", "firsttry": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <circle cx=\"12\" cy=\"12\" r=\"6\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "prodelta": "<path d=\"m4.557 12.585 3.161 3.1a1 1 0 0 0 1.475-.082l1.835-2.248a1 1 0 0 1 1.49-.068l1.407 1.438a1 1 0 0 0 1.347.076l3.821-3.114\" /> <path d=\"M9.895 2.553a1 1 0 0 0-1.777-.021l-.06.135-6 17A1 1 0 0 0 3.001 21h18a1 1 0 0 0 .941-1.336l-5-14a1 1 0 0 0-1.717-.296l-1.208 1.993a1 1 0 0 1-1.752-.067z\" />", "streak3": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\" />", "streak7": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"m9 15 2 2 4-4\" />", "days10": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "days30": "<path d=\"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15\" /> <path d=\"M11 12 5.12 2.2\" /> <path d=\"m13 12 5.88-9.8\" /> <path d=\"M8 7h8\" /> <circle cx=\"12\" cy=\"17\" r=\"5\" /> <path d=\"M12 18v-2h-.5\" />", "rush100": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "rush200": "<path d=\"M2 12q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 19q2.5 2 5 0t5 0 5 0 5 0\" /> <path d=\"M2 5q2.5 2 5 0t5 0 5 0 5 0\" />", "combo5": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />", "named": "<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "top10": "<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\" /> <path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\" /> <path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\" /> <path d=\"M4 22h16\" /> <path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\" /> <path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\" />", "champion": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\" /> <path d=\"M5 21h14\" />", "friend": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "spreader": "<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />", "win7": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />"};
-  var SHELVES = [["Fires", [{"id": "river", "name": "Fire tamer", "d": "Put out every fire on a map"}, {"id": "firsttry", "name": "Bullseye", "d": "Put out every fire on your first try"}, {"id": "prodelta", "name": "Summit", "d": "Put out every fire on Pro"}, {"id": "win7", "name": "Seven wins", "d": "Put out every fire on 7 daily maps"}, {"id": "weekly", "name": "Week champ", "d": "Put out every fire on a Weekly map"}]], ["Habit", [{"id": "streak3", "name": "Warming up", "d": "Play 3 days in a row"}, {"id": "streak7", "name": "Week of water", "d": "Play 7 days in a row"}, {"id": "days10", "name": "Regular", "d": "Play on 10 different days"}, {"id": "days30", "name": "Devoted", "d": "Play on 30 different days"}, {"id": "shield", "name": "Saved!", "d": "A streak shield kept your streak going"}]], ["Rush", [{"id": "rush100", "name": "Rush hour", "d": "Score 600+ in one Rush"}, {"id": "rush200", "name": "White water", "d": "Score 1,200+ in one Rush"}, {"id": "combo5", "name": "On a roll", "d": "Put out every fire on 5 Rush maps in a row"}]], ["Players", [{"id": "named", "name": "Name on the map", "d": "Pick a leaderboard name"}, {"id": "top10", "name": "Top ten", "d": "Finish in the top 10 of a daily leaderboard"}, {"id": "champion", "name": "Champion", "d": "Be #1 on a daily leaderboard (3+ players)"}, {"id": "friend", "name": "Rival", "d": "Beat a friend\u2019s challenge"}, {"id": "spreader", "name": "Messenger", "d": "Share on 3 different days \u00b7 unlocks Sunset water"}]]];
+  var SHELVES = [["Fires", [{"id": "river", "name": "Fire tamer", "d": "Put out every fire on a map"}, {"id": "firsttry", "name": "Bullseye", "d": "Put out every fire on your first try"}, {"id": "prodelta", "name": "Summit", "d": "Put out every fire on Pro"}, {"id": "win7", "name": "Seven wins", "d": "Put out every fire on 7 daily maps"}, {"id": "weekly", "name": "Week champ", "d": "Put out every fire on a Weekly map"}]], ["Habit", [{"id": "streak3", "name": "Warming up", "d": "Play 3 days in a row"}, {"id": "streak7", "name": "Week of water", "d": "Play 7 days in a row"}, {"id": "days10", "name": "Regular", "d": "Play on 10 different days"}, {"id": "days30", "name": "Devoted", "d": "Play on 30 different days"}, {"id": "shield", "name": "Saved!", "d": "A streak shield kept your streak going"}]], ["Rush", [{"id": "rush100", "name": "Rush hour", "d": "Score 600+ in one Rush"}, {"id": "rush200", "name": "White water", "d": "Score 1,200+ in one Rush"}, {"id": "combo5", "name": "On a roll", "d": "Put out every fire on 5 Rush maps in a row"}]], ["Players", [{"id": "named", "name": "Name on the map", "d": "Pick a leaderboard name"}, {"id": "top10", "name": "Top ten", "d": "Finish in the top 10 of a daily leaderboard"}, {"id": "champion", "name": "Champion", "d": "Be #1 on a daily leaderboard (3+ players)"}, {"id": "friend", "name": "Rival", "d": "Beat a friend\u2019s challenge"}, {"id": "spreader", "name": "Messenger", "d": "Share Runnel on 3 different days \u00b7 unlocks Sunset water"}]]];
   /* ---- More badges: ladders that count something, each step rarer. c common (grey), u uncommon (green), r rare (blue), e epic (purple), l legendary (gold) ---- */
   var LIC = {   // small icons in the same line style as the Lucide ones above
     trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
@@ -2958,8 +2958,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     ['iw', 'Levels', 'sapling', [[1, 'c', 'Over the rocks'], [10, 'u', 'Rock hopper'], [30, 'r', 'Stone mason'], [80, 'e', 'Quarry master']], 'Clear Intermediate # times'],
     ['pw', 'Levels', 'tree', [[3, 'r', 'Pro in training'], [15, 'e', 'Peak performer'], [50, 'l', 'Runnel royalty']], 'Clear Pro # times'],
     ['pft', 'Levels', 'gem', [[1, 'e', 'Pro bullseye'], [10, 'l', 'Flawless Pro']], 'Clear Pro on the first try # times'],
-    ['pd', 'Levels', 'star', [[1, 'r', 'Clean sweep'], [7, 'e', 'Sweep week'], [30, 'l', 'Untouchable']], 'Clear all three levels on # days'],
-    ['st', 'Habit', 'flame', [[14, 'r', 'Two weeks wet'], [30, 'e', 'Month of rain'], [60, 'e', 'Rainy season'], [100, 'l', 'Hundred tides'], [365, 'l', 'A year of water']], '#-day streak'],
+    ['pd', 'Levels', 'star', [[1, 'r', 'Clean sweep'], [7, 'e', 'Sweep week'], [30, 'l', 'Untouchable']], 'Clear all 3 daily maps on # days'],
+    ['st', 'Habit', 'flame', [[14, 'r', 'Two weeks wet'], [30, 'e', 'Month of rain'], [60, 'e', 'Rainy season'], [100, 'l', 'Hundred tides'], [365, 'l', 'A year of water']], 'Play # days in a row'],
     ['dy', 'Habit', 'calendar', [[60, 'r', 'Regular visitor'], [120, 'e', 'Old regular'], [250, 'l', 'Lifer']], 'Play on # different days'],
     ['ru', 'Rush and Practice', 'zap', [[1800, 'e', 'Rapids'], [2500, 'l', 'Waterfall']], 'Score #+ in Rush'],
     ['pa', 'Rush and Practice', 'loop', [[10, 'c', 'Warm up'], [50, 'u', 'Training hard'], [150, 'r', 'Practice pays'], [400, 'e', 'Practice master']], 'Clear # Practice maps'],
@@ -3250,7 +3250,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var L = levelOf(store.get('xp', 0));
     return '<div class="lvlrow"><b>Rank ' + (L.lv + 1) + ' \u00B7 ' + L.name + '</b><span>' + L.into + '/' + L.need + ' drops' + (L.next ? ' to ' + L.next : '') + '</span></div>' +
       '<div class="lvlbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></div>' +
-      '<p class="small">Earn drops by finishing maps. More fires out, harder maps and streaks earn more. Drops raise your rank.</p>';
+      '<p class="small">Earn drops by finishing maps. More fires out, harder levels and streaks earn more. Drops raise your rank.</p>';
   }
   var LOCK_SVG = '<svg class="ilock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';   // the same lock as the Play sheet's locked levels
   function openCollection() {
@@ -3293,11 +3293,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Intro: Welcome -> (Show me: 4 picture cards) or (Try it: tiny guided map) or Skip -> pick level. */
   var CARDS = [
     { t: 'Help Drip put out the fires', say: 'Tap Pour and water rolls downhill from Drip. Here it reaches 1 of 2 fires.', stones: [], river: true, arrows: false, count: true },
-    { t: 'Arrows show the way', say: 'Arrows show where water rolls next: always to the lowest free square.', stones: [], river: false, arrows: true },
+    { t: 'Arrows show the way', say: 'Arrows show where water rolls next: always to the lowest square next to it.', stones: [], river: false, arrows: true },
     { t: 'A stone turns the water', say: 'Water can\u2019t pass a stone, so it finds another way. Both fires out!', stones: [1], river: true, arrows: false, count: true },
     { t: 'Equal squares split the water', say: 'Two equal squares? It goes both ways. Flat is fine, uphill never.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
-    { t: 'Put out every fire', say: 'That\u2019s it: stones, Pour, every fire out. Three levels a day.', stones: [1], river: true, arrows: false, big: true },
-    { t: 'Rocks and holes', say: 'Later: rocks block water, holes swallow it.', stones: [], river: true, arrows: false, feat: { rock: [1], sink: [10] } }
+    { t: 'Put out every fire', say: 'Place stones, tap Pour, put out every fire. Three new maps every day.', stones: [1], river: true, arrows: false, big: true },
+    { t: 'Rocks and holes', say: 'On harder levels, rocks block the water and holes swallow it.', stones: [], river: true, arrows: false, feat: { rock: [1], sink: [10] } }
   ];
   /* Little maps drawn like the app icon (cream ring, tiles, a blue river from Drip's pool to a gold spark).
      They build in when shown: tiles pop in one by one, then the river draws itself. */
@@ -3424,7 +3424,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     { map: LEARN, act: 'pour', dot: 2, what: 'Your stone blocks that way, so the water has to turn.', act2: 'Tap Pour again.' },
     { map: LEARN, act: 'next', dot: 2, what: 'Both fires are out! That’s the whole idea.', act2: 'Tap Next for one last trick.' },
     { map: LEARN_SPLIT, act: 'pour', mark: 4, dot: 3, what: 'See the square with two arrows? Its two lowest neighbours are equal, so the water splits.', act2: 'Tap Pour and watch it split.' },
-    { map: LEARN_SPLIT, act: 'next', dot: 3, last: true, what: 'One pour, two fires! Flat is fine, uphill never.', act2: 'Tap Continue to see today\u2019s levels.' }
+    { map: LEARN_SPLIT, act: 'next', dot: 3, last: true, what: 'One pour, two fires! Flat is fine, uphill never.', act2: 'Tap Continue to finish the tutorial.' }
   ];
   function learnMap(M) {
     var el = $('learnBoard'), list = [];
@@ -3753,12 +3753,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       ['Changes', 'If these terms change, the date below changes too. Playing after that means you accept them.']
     ],
     docPrivacy: [
-      ['What we keep', 'A random player id, a player number, your name and picture if you pick them, and for each daily map your score, stones, tries and when you played. That\u2019s what the leaderboards need.'],
+      ['What we keep', 'A random player ID, a player number, your name and picture if you pick them, and for each daily map your score, stones, tries and when you played. That\u2019s what the leaderboards need.'],
       ['What others see', 'On leaderboards: your name or nickname, picture, player number, score and tries. Players who have finished a map, and everyone after two days, can also see where you put your stones.'],
       ['Player number', 'It stays the same so players can be told apart, until you delete your data. It can\u2019t be used to sign in as you.'],
       ['What we never collect', 'We never ask for your email, phone number, password, location or contacts. No ads, analytics or tracking scripts: the game only talks to its own server. If you email us, we get your address and what you write.'],
       ['On this device', 'Your progress, settings, unsent scores and a secret key are saved in this browser. The key goes with your scores to prove they\u2019re yours, and our server keeps only a scrambled copy of it. Clearing site data removes what\u2019s on this device, not your leaderboard data.'],
-      ['Spam protection', 'To stop spam we count requests by a scrambled form of your connection address, not tied to your player. Each count is cleared soon after its time window ends, an hour at most.'],
+      ['Spam protection', 'To stop spam we count requests by a scrambled form of your connection address, not linked to your player ID. Each count is cleared soon after its time window ends, an hour at most.'],
       ['Where it lives', 'Cloudflare runs our server and database, so it handles your requests and keeps short technical logs for a few days to keep the game working and safe. We never sell your data or give it to anyone else to use.'],
       ['How long', 'Scores stay for past leaderboards until you delete them. Backup copies at Cloudflare expire within 30 days.'],
       ['Your choices', 'Change your name and picture any time in your profile. \u2018Delete my leaderboard data\u2019 in Settings removes your name, picture and scores from our server and every leaderboard. Your progress on this device stays until you clear site data.']
@@ -3848,7 +3848,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (card.hidden) return;
     var ib = card.querySelector('.ic-t b'); if (ib) ib.textContent = 'Keep Runnel one ' + tapWord().toLowerCase() + ' away';
     $('installHow').textContent = installEvt ? 'It opens like an app and works offline.' : 'In Safari, tap Share, then \u201CAdd to Home Screen\u201D.';
-    $('installGo').hidden = !installEvt;
+    $('installGo').hidden = !installEvt; $('installGo').textContent = TAP === 'Tap' ? 'Add' : 'Install';
   }
   $('installGo').addEventListener('click', askInstall);
   $('installNo').addEventListener('click', function () {
@@ -4084,10 +4084,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     }).join('');
     var cur = mapInfo(ts.at, k), left = triesFor(ts.at, k) - cur.tries;
     if (ts.state === 'playing') {
-      $('spStatus').textContent = cur.tries ? DIFF[ts.at].name + ': ' + left + (left === 1 ? ' try' : ' tries') + ' left.' : ts.at === 'b' ? 'Today\u2019s levels: Beginner, Intermediate, then Pro.' : DIFF[ts.at].name + ' is next.';
-      $('spPlay').textContent = cur.tries || ts.at !== 'b' ? 'Continue ' + DIFF[ts.at].name : 'Play';
+      $('spStatus').textContent = cur.tries ? DIFF[ts.at].name + ': ' + left + (left === 1 ? ' try' : ' tries') + ' left.' : ts.at === 'b' ? 'Three levels today: Beginner, Intermediate, then Pro.' : DIFF[ts.at].name + ' is next.';
+      $('spPlay').textContent = cur.tries ? 'Continue ' + DIFF[ts.at].name : ts.at !== 'b' ? 'Play ' + DIFF[ts.at].name : 'Play';
     } else {
-      $('spStatus').textContent = (ts.state === 'cleared' ? 'You cleared today\u2019s levels!' : 'Today\u2019s levels are done.') + ' New ones come at midnight.';
+      $('spStatus').textContent = (ts.state === 'cleared' ? 'You cleared today\u2019s maps!' : 'Today\u2019s maps are done.') + ' New ones come at midnight.';
       $('spPlay').textContent = 'See today\u2019s results';
     }
     var rb = store.get('rushBest', 0);   // a finished day still has something to play
@@ -4141,7 +4141,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var gap = Math.round((Date.parse(today) - Date.parse(L.last)) / 864e5), hr = new Date().getHours();
       var hello = hr < 12 ? 'Good morning!' : hr < 18 ? 'Good afternoon!' : 'Good evening!';
       if (gap === 1) msg = hello + ' Today\u2019s maps are ready. Play to make it ' + (L.streak + 1) + ' days in a row.';
-      else if (gap === 2) msg = 'We missed you yesterday! Fresh maps are waiting, and your streak starts again today.';
+      else if (gap === 2) msg = 'We missed you yesterday! New maps are waiting, and your streak starts again today.';
       else if (gap <= 7) msg = 'Welcome back! It\u2019s been ' + gap + ' days. Today\u2019s maps are ready for you.';
       else msg = 'Long time no see! There are new maps every day. Here are today\u2019s.';
     }

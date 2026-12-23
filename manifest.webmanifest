@@ -1,7 +1,7 @@
 {
   "name": "Runnel",
   "short_name": "Runnel",
-  "description": "A daily water puzzle. Place stones so the water rolls downhill to every fire. 3 new maps every day.",
+  "description": "A daily water puzzle. Place stones so the water rolls downhill to every fire. Three new maps every day.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
