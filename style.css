@@ -3272,17 +3272,14 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root:not([data-theme="light"]) .switch[aria-checked="true"] { background: var(--mar, var(--ui)); border-color: #FFF4E6; }
 :root:not([data-theme="light"]) .switch[aria-checked="true"] i { background: #FFF4E6; border-color: #3F0D16; }
 :root:not([data-theme="light"]) .mrow-ic { background: linear-gradient(180deg, #9A3247, #7A2234) !important; color: #FFF4E6 !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .3), 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7) !important; }
-/* Build 122: dark mode switches, picked options and menu icons take light mode's look (the owner's pick):
-   deep maroon "on" track with a dark rim and a cream knob, a tan "off" track, maroon picked option with cream text,
-   and dark icon tiles with cream icons instead of maroon ones. */
-:root[data-theme="dark"] .switch { background: #CDB79E !important; border-color: #0F0406 !important; }
-:root[data-theme="dark"] .switch i { background: #FFF4E6 !important; border-color: #0F0406 !important; }
-:root[data-theme="dark"] .switch[aria-checked="true"] { background: #731D27 !important; border-color: #0F0406 !important; }
-:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #FFF4E6 !important; border-color: #0F0406 !important; }
-:root[data-theme="dark"] .pillseg .seg-ind { background: linear-gradient(180deg, #82222E, #731D27) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 3px 0 #0F0406, 0 8px 14px -8px rgba(0, 0, 0, .8) !important; }
-:root[data-theme="dark"] .pillseg > button[aria-pressed="true"] { color: #FFF4E6 !important; }
+/* Build 123: dark mode is the mirror of light mode (the owner's pick). Light has dark controls with dark rings on a
+   cream page; dark has cream controls with cream rings on a near-black page. Same 2px rings on the track and the knob,
+   in one colour, like light mode's. */
+:root[data-theme="dark"] .switch { background: #19080B !important; border: 2px solid #EBD9C8 !important; box-shadow: none !important; }
+:root[data-theme="dark"] .switch i { background: #2A0E13 !important; border: 2px solid #EBD9C8 !important; box-shadow: none !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #FFF4E6 !important; border-color: #EBD9C8 !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #731D27 !important; border-color: #EBD9C8 !important; }
 :root[data-theme="dark"] .icon[aria-pressed="true"], :root[data-theme="dark"] .seg[aria-pressed="true"], :root[data-theme="dark"] .dbtn[aria-pressed="true"],
-:root[data-theme="dark"] .segs:not(.pillseg) button[aria-pressed="true"] { background-color: #731D27 !important; color: #FFF4E6 !important; }
-:root[data-theme="dark"] .mrow-ic { background: linear-gradient(180deg, #2E0D13, #140508) !important; color: #FFF4E6 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 244, 230, .14), inset 0 1px 0 rgba(255, 244, 230, .22), 0 2px 0 rgba(0, 0, 0, .55), 0 6px 10px -6px rgba(0, 0, 0, .7) !important; }
+:root[data-theme="dark"] .segs:not(.pillseg) button[aria-pressed="true"], :root[data-theme="dark"] .chip.best { background-color: #FFF4E6 !important; color: #731D27 !important; }
+:root[data-theme="dark"] .mrow-ic { background: linear-gradient(180deg, #FFF4E6, #EAD9C2) !important; color: #2A0C11 !important;
+  box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 0 rgba(0, 0, 0, .5), 0 6px 10px -6px rgba(0, 0, 0, .7) !important; }
