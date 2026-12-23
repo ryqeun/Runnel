@@ -10,6 +10,8 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS gscores_board ON gscores (date, diff, count DESC, ts)',
   'CREATE INDEX IF NOT EXISTS gscores_uid ON gscores (uid)',
   'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
+  // each player's tries over every day, read by the all-time list (covers the whole GROUP BY, so no table look-ups)
+  'CREATE INDEX IF NOT EXISTS gtries_uid ON gtries (uid, diff, n)',
   // spam limits: a counter per connection or player per time window, deleted soon after the window ends
   'CREATE TABLE IF NOT EXISTS hits (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL)',
   // one-time jobs already done
@@ -29,7 +31,7 @@ const LIMITS = {
   player: [60, 10 * 6e4],     // any score or name, per player, per 10 minutes
   rename: [20, 864e5]         // name changes, per player, per day
 };
-const SLOW = 'Too many tries from this connection. Wait a few minutes and try again.';
+const SLOW = 'Too many requests from this connection. Wait a few minutes and try again.';
 // The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
 const TRIES0 = { b: 4, i: 4, p: 3, w: 3 }, PREV = { i: 'b', p: 'i' }, EASY_FROM = '2026-12-17';
 const triesOf = (d, date) => d === 'p' && date >= EASY_FROM ? 4 : TRIES0[d];
@@ -49,12 +51,12 @@ const BLOCK_ANY = [
   // swearing and sexual words
   'fuck', 'fcuk', 'motherf', 'shit', 'bitch', 'cunt', 'twat', 'wank', 'whore', 'slut', 'pussy', 'dildo', 'porn', 'penis', 'vagina',
   'cocksuck', 'dickhead', 'asshole', 'arsehole', 'dumbass', 'jackass', 'fatass', 'asshat', 'jizz', 'cumshot', 'blowjob', 'handjob',
-  'rimjob', 'milf', 'hentai', 'orgasm', 'masturbat', 'bollock', 'clit', 'pedo', 'paedo', 'incest', 'bestial', 'molest', 'bukkake',
+  'rimjob', 'milf', 'hentai', 'orgasm', 'masturbat', 'bollock', 'clit', 'pedo', 'paedo', 'incest', 'bestial', 'molest', 'bukkake', 'fckyou',
   // slurs
-  'nigg', 'nigga', 'faggot', 'kike', 'gook', 'wetback', 'raghead', 'towelhead', 'tranny', 'retard', 'beaner', 'chingchong', 'golliwog',
+  'nigg', 'nigga', 'nibba', 'faggot', 'kike', 'gook', 'wetback', 'raghead', 'towelhead', 'tranny', 'retard', 'beaner', 'chingchong', 'golliwog',
   // hate figures, groups and slogans
   'hitler', 'himmler', 'goebbels', 'mengele', 'eichmann', 'heydrich', 'mussolini', 'polpot', 'binladen', 'alqaeda', 'neonazi', 'nazism',
-  'kkk', 'kukluxklan', 'siegheil', 'whitepower', 'whitepride', 'holocaust', 'auschwitz', 'genocide'
+  'kkk', 'kukluxklan', 'siegheil', 'whitepow', 'whitepride', 'holocaust', 'auschwitz', 'genocide'
 ];
 const BLOCK_WHOLE = ['ass', 'arse', 'anal', 'anus', 'cock', 'dick', 'tit', 'tits', 'boob', 'boobs', 'cum', 'sex', 'sexy', 'nude', 'horny',
   'xxx', 'semen', 'fck', 'stfu', 'rape', 'raped', 'rapist', 'fag', 'negro', 'coon', 'spic', 'chink', 'paki', 'dyke', 'spaz', 'homo',
@@ -62,23 +64,23 @@ const BLOCK_WHOLE = ['ass', 'arse', 'anal', 'anus', 'cock', 'dick', 'tit', 'tits
 const BLOCK_SAFE = ['scunthorpe', 'penistone', 'therapist', 'snigger', 'niggle', 'shitake', 'shiitake', 'matsushita', 'swank',
   'retardant', 'torpedo', 'speedo', 'pedometer', 'clitheroe', 'cocktail', 'hitchcock'];
 // The forms a name is checked in: lower case, digits read as the letters they stand for (1 as i and as l, and an l that
-// looks like a capital I as i), and sounds that spell the same word (ph = f, ck and q = k, v = u). Separators go.
+// looks like a capital I as i), and sounds that spell the same word (ph = f, ck, c and q = k, v = u). Separators go.
 // The l-as-i form is only used for ANY words: for short WHOLE words it would turn "Tilt" into "tiit".
 export function normForms(text, lookalikes = true) {
   const lc = String(text).toLowerCase(), out = new Set();
   const lead = { 0: 'o', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', 9: 'g' };
   for (const [one, ell] of lookalikes ? [['i', 'l'], ['l', 'l'], ['i', 'i']] : [['i', 'l'], ['l', 'l']]) {
     let t = lc.replace(/[0-9]/g, d => d === '1' ? one : lead[d] || '').replace(/l/g, ell);
-    t = t.replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/q/g, 'k').replace(/v/g, 'u');
+    t = t.replace(/[^a-z]/g, '').replace(/ph/g, 'f').replace(/ck/g, 'k').replace(/[cq]/g, 'k').replace(/v/g, 'u');
     out.add(t);
   }
   return [...out];
 }
 const normWord = w => normForms(w)[0];
-// "fuck" -> f+u+k+ ; a doubled letter must stay doubled ("ass" -> a+s{2,}), so "as" or "Niger" are not "ass" or "nigger".
+// "fuck" -> f+u+k+ ; a WHOLE word may also end in -s, -es, -z, -y or -ies ("chinky", "boobies"). A doubled letter must stay doubled ("ass" -> a+s{2,}), so "as" or "Niger" are not "ass" or "nigger".
 const repPattern = w => normWord(w).replace(/(.)\1*/g, run => run.length > 1 ? run[0] + '{' + run.length + ',}' : run[0] + '+');
 const ANY_RE = new RegExp(BLOCK_ANY.map(repPattern).join('|'));
-const WHOLE_RE = new RegExp('^(?:' + BLOCK_WHOLE.map(repPattern).join('|') + ')(?:e?s|z)?$');
+const WHOLE_RE = new RegExp('^(?:' + BLOCK_WHOLE.map(repPattern).join('|') + ')(?:e?s|z|y|ies)?$');
 const SAFE_RE = new RegExp([...new Set(BLOCK_SAFE.flatMap(w => normForms(w)))].join('|'), 'g');
 export function nameBlocked(name) {
   const lc = String(name).toLowerCase();
@@ -92,19 +94,40 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), {
 });
 // Leaderboard lists are the same for everyone for a few seconds, so they're kept briefly in memory instead of being read
 // from the database on every request: a flood of board requests can't use up D1's free daily reads. A new score clears its day.
-const memo = new Map();
+// Only real map days can be asked for (getBoard checks the date), and a full cache drops its oldest list one at a time,
+// so a flood of different dates can never empty it. The all-time list has a place of its own outside it.
+const memo = new Map(), MEMO_MAX = 300;
+let allMemo = null;
 async function remember(key, ms, make) {
   const hit = memo.get(key), now = Date.now();
   if (hit && hit.exp > now) return hit.v;
   const v = await make();
-  if (memo.size > 300) memo.clear();
+  memo.delete(key);   // stored again below as the newest
+  while (memo.size >= MEMO_MAX) memo.delete(memo.keys().next().value);
   memo.set(key, { v, exp: now + ms });
   return v;
 }
+async function rememberAll(make) {
+  const now = Date.now();
+  if (allMemo && allMemo.exp > now) return allMemo.v;
+  const v = await make();
+  allMemo = { v, exp: now + ALL_MS };
+  return v;
+}
+const forgetAll = () => { memo.clear(); allMemo = null; };
 // A new score clears its own day's lists. The all-time list is not cleared (re-reading every score after each new one would
 // use up D1's free reads): it simply lives ALL_MS, so it is at most a few minutes behind.
 const forgetDay = date => { for (const k of memo.keys()) if (k.includes(date)) memo.delete(k); };
 const ALL_MS = 3 * 6e4;
+// Leaderboard days that exist: from puzzle #1 (core.js EPOCH) to tomorrow in UTC (a day opens first at UTC+14).
+// A weekly board is asked for under its Monday, and that week must have started by tomorrow.
+const realDay = d => /^\d{4}-\d\d-\d\d$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z')) && new Date(d + 'T00:00:00Z').toISOString().slice(0, 10) === d;
+const lastDay = () => new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+function boardDayOk(date, diff) {
+  if (!realDay(date)) return false;
+  if (diff === 'w') return R.weekKey(date) === date && date >= R.weekKey(R.EPOCH) && date <= lastDay();
+  return date >= R.EPOCH && date <= lastDay();
+}
 // Players who haven't chosen a name get a friendly stand-in made from their id (same every day, reveals nothing).
 const ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
 const ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
@@ -244,18 +267,22 @@ const goneHash = uid => sha('runnel-gone|' + String(uid));
 // Was this id deleted? Then a phone resending it must not make the player again (it starts over with a new id).
 async function wasDeleted(db, uid) { return !!(await db.prepare('SELECT 1 AS x FROM gone WHERE uid_hash = ?').bind(await goneHash(uid)).first()); }
 const GONE = 'This player was deleted. Your next score starts a new nickname.';
+const stillThere = async (db, uid) => !!(await db.prepare('SELECT 1 AS x FROM players WHERE uid = ?').bind(uid).first());
 async function createPlayer(db, name, own) {
   const uid = own ? own.uid : randomHex(8), token = own ? own.token : randomHex(16);
   const n = cleanName(name);
   if (n.error) throw new Error(n.error);
   if (n.name && await nameTaken(db, n, uid)) throw new Error('That name is taken. Try another.');
   try {
-    await db.prepare('INSERT INTO players (uid, token_hash, name, name_lc, created) VALUES (?, ?, ?, ?, ?)')
-      .bind(uid, await sha(token), n.name, n.lc || null, Date.now()).run();
+    // never for an id that was deleted, even when the delete lands between the caller's check and this insert
+    const made = await db.prepare('INSERT INTO players (uid, token_hash, name, name_lc, created) SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM gone WHERE uid_hash = ?) RETURNING uid')
+      .bind(uid, await sha(token), n.name, n.lc || null, Date.now(), await goneHash(uid)).first();
+    if (!made) { const e = new Error(GONE); e.gone = true; throw e; }
     for (let t = 0; t < 5; t++) {   // the next player number (unique index: a clash just tries the next one)
       try { await db.prepare('UPDATE players SET num = (SELECT COALESCE(MAX(num), 9) + 1 FROM players) WHERE uid = ? AND num IS NULL').bind(uid).run(); break; } catch (e) { }
     }
   } catch (e) {
+    if (e.gone) throw e;
     // the phone resent its first request: the player is already there, so carry on as them
     if (own) { const p = await auth(db, uid, token); if (p && p !== 'wrong') return { uid, token, name: p.name, again: true }; }
     throw new Error('That name is taken. Try another.');
@@ -303,7 +330,8 @@ async function postScore(env, request, body) {
     if (await limited(db, 'newAcct', await connKey(env, request))) return bad(SLOW, 429);
     const own = ownKeys(body) ? { uid: String(body.uid), token: String(body.token) } : null;
     if (own && await wasDeleted(db, own.uid)) return json({ ok: false, error: GONE, gone: true }, 410);
-    fresh = await createPlayer(db, null, own); player = { uid: fresh.uid, name: fresh.name || null };
+    try { fresh = await createPlayer(db, null, own); } catch (e) { if (e.gone) return json({ ok: false, error: GONE, gone: true }, 410); throw e; }
+    player = { uid: fresh.uid, name: fresh.name || null };
     if (own) fresh = null;   // the phone already knows its own id and key
   } else if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const used = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
@@ -328,20 +356,23 @@ async function postScore(env, request, body) {
   // one atomic step: count this try only if a try is left (two taps at once can't sneak past the limit)
   if (!resend) {
     // with a try number, count it only if that try isn't counted yet, so two copies sent at once use one try
-    const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) VALUES (?, ?, ?, 1) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? AND (? = 0 OR n < ?) RETURNING n')
-      .bind(date, diff, player.uid, triesOf(diff, date), t, t).first();
+    // ...and only while the player still exists: a delete that lands mid-score leaves no row behind
+    const took = await db.prepare('INSERT INTO gtries (date, diff, uid, n) SELECT ?, ?, ?, 1 WHERE EXISTS (SELECT 1 FROM players WHERE uid = ?) ON CONFLICT (date, diff, uid) DO UPDATE SET n = n + 1 WHERE n < ? AND (? = 0 OR n < ?) RETURNING n')
+      .bind(date, diff, player.uid, player.uid, triesOf(diff, date), t, t).first();
     if (!took) {
+      if (!(await stillThere(db, player.uid))) return json({ ok: false, error: GONE, gone: true }, 410);
       const now = await db.prepare('SELECT n FROM gtries WHERE date = ? AND diff = ? AND uid = ?').bind(date, diff, player.uid).first();
       if (t && now && now.n >= t && now.n <= triesOf(diff, date)) return json({ ok: true, repeat: true });
       return bad('No tries left on this map today.', 409);
     }
   }
   await db.prepare(
-    'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ' +
+    'INSERT INTO gscores (date, diff, uid, count, pour, stones, ts) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM players WHERE uid = ?) ' +
     'ON CONFLICT (date, diff, uid) DO UPDATE SET count = excluded.count, pour = excluded.pour, stones = excluded.stones, ts = excluded.ts ' +
     'WHERE excluded.count > gscores.count'
-  ).bind(date, diff, player.uid, count, pour, JSON.stringify(stones), Date.now()).run();
+  ).bind(date, diff, player.uid, count, pour, JSON.stringify(stones), Date.now(), player.uid).run();
   forgetDay(date);
+  if (!(await stillThere(db, player.uid))) return json({ ok: false, error: GONE, gone: true }, 410);   // deleted while this score was on its way: nothing was kept
   const out = { ok: true, count, par: map.par };
   if (fresh) { out.uid = fresh.uid; out.token = fresh.token; }
   return json(out);
@@ -350,7 +381,7 @@ async function postScore(env, request, body) {
 async function getBoard(env, url) {
   const db = env.DB, diff = url.searchParams.get('diff'), date = url.searchParams.get('date') || '';
   if (diff === 't' && date === 'all') return getAllTime(db, url.searchParams.get('uid'));
-  if (!['b', 'i', 'p', 't', 'w'].includes(diff) || !/^\d{4}-\d\d-\d\d$/.test(date)) return bad('Bad request.');
+  if (!['b', 'i', 'p', 't', 'w'].includes(diff) || !boardDayOk(date, diff)) return bad('Bad request.');   // only days that have maps, so made-up dates can't crowd the cache
   if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
   const rows = await remember('day:' + date + ':' + diff, 15e3, async () => (await db.prepare(
     'SELECT s.uid, p.name, p.av, p.num, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
@@ -359,7 +390,7 @@ async function getBoard(env, url) {
   ).bind(date, diff).all()).results || []);
   // everyone's score on this map, kept as briefly as the list: the count and every player's rank come from it, with no query per player
   const all = await remember('dayall:' + date + ':' + diff, 15e3, async () => (await db.prepare(
-    'SELECT s.uid, s.count AS c, COALESCE(t.n, 0) AS n FROM gscores s LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ?'
+    'SELECT s.uid, s.count AS c, COALESCE(t.n, 0) AS n FROM gscores s JOIN players p ON p.uid = s.uid LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid WHERE s.date = ? AND s.diff = ?'
   ).bind(date, diff).all()).results || []);
   const total = all.length;
   let me = null;
@@ -387,8 +418,12 @@ async function getBoard(env, url) {
 
 /* All time: every fire each player has put out, over every day; ties go to fewer tries */
 async function getAllTime(db, uid) {
-  const q = "SELECT s.uid, SUM(s.count) AS c, COUNT(DISTINCT s.date) AS days, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.uid = s.uid AND t.diff != 'w') AS n FROM gscores s WHERE s.diff != 'w' GROUP BY s.uid";
-  const all = await remember('all', ALL_MS, async () => ((await db.prepare(q).all()).results || []).sort((a, b) => b.c - a.c || a.n - b.n));   // reads every score: once every few minutes at most, whatever is sent meanwhile
+  // each player's tries are summed once in one grouped pass (gtries_uid index), not looked up again for every player
+  const q = 'SELECT s.uid, s.c, s.days, COALESCE(t.n, 0) AS n FROM ' +
+    "(SELECT uid, SUM(count) AS c, COUNT(DISTINCT date) AS days FROM gscores WHERE diff != 'w' GROUP BY uid) s " +
+    'JOIN players p ON p.uid = s.uid ' +
+    "LEFT JOIN (SELECT uid, SUM(n) AS n FROM gtries WHERE diff != 'w' GROUP BY uid) t ON t.uid = s.uid";
+  const all = await rememberAll(async () => ((await db.prepare(q).all()).results || []).sort((a, b) => b.c - a.c || a.n - b.n));   // reads every score: once every few minutes at most, whatever is sent meanwhile
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   const top = all.slice(0, 50), ids = top.map(r => r.uid);
   const people = {};
@@ -412,7 +447,7 @@ async function getTotal(db, date, uid) {
   // everyone's total, so your rank uses the same order as the board: flowers, then fewest tries
   const all = await remember('totall:' + date, 15e3, async () => (await db.prepare(
     "SELECT s.uid, SUM(s.count) AS c, (SELECT COALESCE(SUM(t.n), 0) FROM gtries t WHERE t.date = s.date AND t.uid = s.uid AND t.diff != 'w') AS n " +
-    "FROM gscores s WHERE s.date = ? AND s.diff != 'w' GROUP BY s.uid").bind(date).all()).results || []);
+    "FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? AND s.diff != 'w' GROUP BY s.uid").bind(date).all()).results || []);
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   let me = null;
   const mine = uid && all.find(x => x.uid === uid);
@@ -442,7 +477,7 @@ async function postName(env, request, body) {
       // a resend of the very first request with a name: save the name now
       return await postName(env, request, body);
     }
-    catch (e) { return bad(e.message); }
+    catch (e) { return e.gone ? json({ ok: false, error: GONE, gone: true }, 410) : bad(e.message); }
   }
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   if (n.name && await nameTaken(db, n, player.uid)) return bad('That name is taken. Try another.');   // a taken name doesn't use up a rename
@@ -462,7 +497,7 @@ async function postTransfer(env, request, body) {
   if (await limited(db, 'player', player.uid)) return bad(SLOW, 429);
   const code = randomHex(12);
   await db.prepare('DELETE FROM transfers WHERE uid = ? OR exp < ?').bind(player.uid, Date.now() - TRANSFER_MS).run();
-  await db.prepare('INSERT INTO transfers (code_hash, uid, exp) VALUES (?, ?, ?)').bind(await sha(code), player.uid, Date.now() + TRANSFER_MS).run();
+  await db.prepare('INSERT INTO transfers (code_hash, uid, exp) SELECT ?, ?, ? WHERE EXISTS (SELECT 1 FROM players WHERE uid = ?)').bind(await sha(code), player.uid, Date.now() + TRANSFER_MS, player.uid).run();
   return json({ ok: true, code, exp: Date.now() + TRANSFER_MS });
 }
 // Use a ticket once. The new phone picks its next key itself (body.next), so a lost reply can be retried with the same key.
@@ -496,15 +531,19 @@ async function postRotate(env, request, body) {
 // Only the phone holding the player's key can do it. The phone keeps its own progress.
 async function postForget(env, request, body) {
   const db = env.DB, player = await auth(db, body.uid, body.token);
-  if (!player) {   // nothing on the server for this phone: still remember the id, so a score already on its way can't make it
-    if (ownKeys(body)) await db.prepare('INSERT OR IGNORE INTO gone (uid_hash, ts) VALUES (?, ?)').bind(await goneHash(String(body.uid)), Date.now()).run();
+  if (!player) {   // nothing on the server for this phone: still remember the id, so a first score already on its way can't make it
+    // only for a well-formed id and key, and counted like making a player, so a script can't fill the table with made-up ids
+    if (!ownKeys(body)) return json({ ok: true, gone: true });
+    if (await limited(db, 'newAcct', await connKey(env, request))) return bad(SLOW, 429);
+    await db.prepare('INSERT OR IGNORE INTO gone (uid_hash, ts) VALUES (?, ?)').bind(await goneHash(String(body.uid)), Date.now()).run();
     return json({ ok: true, gone: true });
   }
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
-  // remembered first, so a score arriving mid-delete can't make the player again once the rows are gone
-  await db.prepare('INSERT OR IGNORE INTO gone (uid_hash, ts) VALUES (?, ?)').bind(await goneHash(player.uid), Date.now()).run();
-  for (const t of ['gscores', 'gtries', 'transfers', 'players']) await db.prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(player.uid).run();
-  memo.clear();   // a deleted player leaves every list straight away
+  // all in one step: the id is remembered and every row goes at once. A score that passed the key check before this
+  // writes only while the player still exists, so nothing it sends can land after the delete.
+  await db.batch([db.prepare('INSERT OR IGNORE INTO gone (uid_hash, ts) VALUES (?, ?)').bind(await goneHash(player.uid), Date.now())]
+    .concat(['gscores', 'gtries', 'transfers', 'players'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(player.uid))));
+  forgetAll();   // a deleted player leaves every list straight away
   return json({ ok: true, gone: true });
 }
 

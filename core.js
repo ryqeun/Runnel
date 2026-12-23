@@ -219,10 +219,10 @@
       }
     }
     var c = [], brook = Math.ceil(0.4 * par), stream = Math.ceil(0.65 * par);
-    if (none >= brook) c.push({ t: 'none', need: brook, text: 'Reach ' + brook + '+ squares without any stones' });
-    if (one >= stream) c.push({ t: 'one', need: stream, text: 'Reach ' + stream + '+ squares using at most 1 stone' });
+    if (none >= brook) c.push({ t: 'none', need: brook, text: 'Wet ' + brook + '+ squares with no stones' });
+    if (one >= stream) c.push({ t: 'one', need: stream, text: 'Wet ' + stream + '+ squares with at most 1 stone' });
     ['fork', 'meander', 'confluence', 'fan', 'braided'].forEach(function (k) {
-      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: PLAIN[k] + ', ' + brook + '+ squares long' });
+      if (shapes[k]) c.push({ t: 'dna', k: k, need: brook, text: PLAIN[k] + ' that wets ' + brook + '+ squares' });
     });
     if (!c.length) return null;
     return c[hashStr('bonus:' + p.key + ':' + (p.diff || 'i')) % c.length];
@@ -776,12 +776,13 @@
     return null;
   }
 
-  /* Wordle-style share: one square per try (yellow = short of a win, green = a win, star = perfect) */
+  /* Wordle-style share: one square per try (yellow = short of a win, green = a win, star = every fire out).
+     Words: "perfect" only when every fire went out on the first try, "cleared" when it took more tries. */
   function shareText(num, pours, par, url, tag, maxTries) {
     var best = Math.max.apply(null, pours), need = winAt(par);
     var row = pours.map(function (c) { return c >= par ? '\u2B50' : c >= need ? '\uD83D\uDFE9' : '\uD83D\uDFE8'; }).join('');
     var at = pours.indexOf(best) + 1, tries = maxTries || pours.length;
-    var line = best + '/' + par + (best >= par ? ' perfect' : best >= need ? ' win' : '') + ' on try ' + at + '/' + tries;
+    var line = best + '/' + par + (best >= par ? (at === 1 ? ' perfect' : ' cleared') : best >= need ? ' win' : '') + ' on try ' + at + '/' + tries;
     return 'Runnel #' + num + (tag ? ' \u00B7 ' + tag : '') + '\n' + line + '\n' + row + '\n' + url;
   }
 

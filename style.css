@@ -1085,7 +1085,7 @@ html.large .segs button, html.large .lbrow, html.large .tmap b { font-size: 17.5
 /* The water stream gets a cream edge so it stands out on green as well as on sand */
 .cell .w { box-shadow: 0 0 0 2px #FFF4E6; }
 /* Focus and selection: a two-tone ring that shows on light and dark squares */
-html.kbd .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); }
+html:root .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); }
 .cell.sel, .cell.fog.sel { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--ink); }
 .rsub { color: var(--ink); }
 /* The hint line keeps its height, so the board doesn't jump when the text changes */
@@ -1099,9 +1099,9 @@ html.kbd .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -
 /* Round B: dark mode outlines reach 3:1, one focus ring that shows in both themes, selection looks different from focus */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --line: #B39184; } }
 :root[data-theme="dark"] { --line: #B39184; }
-html.kbd .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C; }
+html:root .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C; }
 .cell.sel, .cell.fog.sel { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623; }
-html.kbd .board .cell.sel:focus-visible, html.kbd .board .cell.fog.sel:focus-visible { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623, inset 0 0 0 9px #fff; }   /* a focused pick keeps its pick style, plus a white focus ring */
+html:root .board .cell.sel:focus-visible, html:root .board .cell.fog.sel:focus-visible { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623, inset 0 0 0 9px #fff; }   /* a focused pick keeps its pick style, plus a white focus ring */
 .cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold); }
 /* ---- Round C: one "selected" colour and readable numbers everywhere ---- */
 .icon[aria-pressed="true"], .seg[aria-pressed="true"], .dbtn[aria-pressed="true"], .segs button[aria-pressed="true"] { background: var(--water-deep); color: #fff; }
@@ -1140,7 +1140,7 @@ html.kbd .board .cell.sel:focus-visible, html.kbd .board .cell.fog.sel:focus-vis
 /* Dec 15 round J: one solid button on the results (Share); the hint glow stays visible under the focus ring;
    wide screens count down in the side panel only. */
 #dlgDone .shareblock { background: none; border: 0; padding: 0; }
-html.kbd .board .cell.glow:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C, inset 0 0 0 10px var(--gold); }
+html:root .board .cell.glow:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C, inset 0 0 0 10px var(--gold); }
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) { #foot.cd { display: none; } }
 @media (min-width: 700px) and (max-aspect-ratio: 5/4) { #foot.cd { display: none; } }
 /* Round K: one smooth stream. The joints lose their ring so the path reads as water, not a line with dots;
@@ -2913,10 +2913,10 @@ dialog:not([open]) { will-change: auto; }
 /* ===== Calmer motion =====
    Motion had become too quick and springy, and rows inside sheets faded in one by one while the sheet itself was still
    moving, so lists flickered. Now a sheet moves as one piece on a long, gentle curve; pages inside a sheet crossfade;
-   presses ease down without bouncing. Focus rings show only for keyboard players (on touch they looked like a glitchy
-   second border). */
+   presses ease down without bouncing. Focus rings follow the browser's own :focus-visible, so keyboard, switch and
+   screen-reader users always see where they are, while a mouse click or a tap leaves no ring. */
 :root { --spring: cubic-bezier(.3, 1.1, .5, 1); --soft-out: cubic-bezier(.22, 1, .36, 1); --soft-io: cubic-bezier(.45, 0, .25, 1); }
-html:not(.kbd) :focus-visible { outline: none !important; }
+:focus:not(:focus-visible) { outline: none; }
 dialog[open]:not(.closing) :is(.mlist > .mrow, [id$='Grid'] > .stat, .skins > .skin, .diffopts > .diffopt, #badgeShelves .medal, .le-trail > li, .le-tips > li, .pastlist > li),
 .mpanel.pin :is(.mlist > .mrow, .sgroup, .sgh, .mfoot, [id$='Grid'] > .stat, .daysbox) { animation: none !important; }
 .mpanel.pin { animation: panelIn .38s var(--soft-out) both !important; }
@@ -3374,3 +3374,5 @@ button.bchip[aria-expanded="true"] { outline: 2px solid var(--ink); outline-offs
   border: 4px solid color-mix(in srgb, var(--card) 70%, transparent); border-top-color: var(--ui, var(--water)); animation: b124spin .8s linear infinite; }
 @keyframes b124spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .board.loading::after { animation-duration: 2.4s; } }
+/* "Weekly map" is the longest period tab: on a narrow phone a label may take two short lines rather than spill out */
+#dlgBoard .fmts:not(.lv) .dbtn { white-space: normal; line-height: 1.1; overflow-wrap: normal; }

@@ -4,7 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 const ROOT = process.env.ROOT || ''+'.'+'', PORT = +(process.env.PORT || 8767); process.chdir(ROOT);
 const { onRequest } = await import(ROOT + '/functions/api/[[path]].js');
 const sql = new DatabaseSync(':memory:');
-const DB = { prepare(q) { let a = []; const st = { bind(...x) { a = x; return st; }, async first() { return sql.prepare(q).get(...a) || null; }, async all() { return { results: sql.prepare(q).all(...a) }; }, async run() { sql.prepare(q).run(...a); return {}; } }; return st; } };
+const DB = { prepare(q) { let a = []; const st = { bind(...x) { a = x; return st; }, async first() { return sql.prepare(q).get(...a) || null; }, async all() { return { results: sql.prepare(q).all(...a) }; }, async run() { sql.prepare(q).run(...a); return {}; }, runNow() { sql.prepare(q).run(...a); } }; return st; }, async batch(list) { sql.exec('BEGIN'); try { for (const st of list) st.runNow(); sql.exec('COMMIT'); } catch (e) { sql.exec('ROLLBACK'); throw e; } return list.map(() => ({})); } };
 const ASSETS = { async fetch(u) { const f = new URL(u).pathname.slice(1); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('', { status: 404 }); } };
 const CSP = fs.existsSync('_headers') && ((fs.readFileSync('_headers', 'utf8').match(/^\s*Content-Security-Policy:\s*(.+)$/mi) || [])[1] || '').trim();
 const types = { '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };

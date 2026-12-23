@@ -16,9 +16,16 @@ const DB = {
       bind(...a) { args = a; return st; },
       async first() { await new Promise(r => setImmediate(r)); return sql.prepare(q).get(...args) || null; },   // yield like a real database, so requests sent at once interleave
       async all() { return { results: sql.prepare(q).all(...args) }; },
-      async run() { sql.prepare(q).run(...args); return { success: true }; }
+      async run() { sql.prepare(q).run(...args); return { success: true }; },
+      runNow() { sql.prepare(q).run(...args); }
     };
     return st;
+  },
+  async batch(list) {   // like D1: every statement in one transaction, all or nothing
+    await new Promise(r => setImmediate(r));
+    sql.exec('BEGIN');
+    try { for (const st of list) st.runNow(); sql.exec('COMMIT'); } catch (e) { sql.exec('ROLLBACK'); throw e; }
+    return list.map(() => ({ success: true }));
   }
 };
 const ASSETS = { async fetch(u) {
@@ -183,7 +190,7 @@ await t('the name filter: slurs, sexual words and hate names in any disguise, bu
     'sh1t', 'SHlT', 'B1tch', 'Bltch', 'N1gg3r', 'Nlgger', 'n i g g a', 'Fag', 'f4gg0t', 'Rape', 'rapist', 'Nazi', 'n4zi', 'neo nazi', 'Heil Hitler',
     'Sieg Heil', 'Goebbels', 'kkk', 'K K K', '1488', '14 88', 'pussy', 'p0rn', 'dickhead', 'asshole', 'Big Ass', 'a55', 'assss', 'Cock', 'c0ck',
     'whore', 'Cunt', 'Scunt', 'motherfker', 'dick', 'tits', 'cum', 'sex', 'sexy girl', 'xxx', 'kys', 'Twat', 'wanker', 'paki', 'spic', 'coon',
-    'chink', 'retard', 'k1k3'];
+    'chink', 'retard', 'k1k3', 'kunt', 'Kunt Face', 'chinky', 'Chinkies', 'nibba', 'n1bbas', 'fckyou', 'FCK YOU', 'whitepowr', 'White Powr', 'boobies'];
   const fine = ['Scunthorpe', 'Penistone', 'Grapes', 'Drapes', 'Therapist', 'Cockburn', 'Hancock', 'Peacock', 'Dickens', 'Dickson', 'Classic Bass',
     'Assassin', 'Glass', 'Sussex', 'Essex', 'Analyst', 'Cumin', 'Titan', 'Title', 'Pakistan', 'Spice Girl', 'Raccoon', 'Niger', 'Nigeria',
     'Shitake', 'Matsushita', 'Swank', 'Retardant', 'Torpedo', 'Pedometer', 'Speedo', 'Clitheroe', 'Nazir', 'Japan', 'Janus', 'Cocktail',
@@ -340,7 +347,7 @@ await t('only the game can post: no plain-text bodies, no other sites', async ()
 });
 
 await t('lists are cached: a new score doesn\u2019t re-read every score for all time, and ranks need no query per player', async () => {
-  const allQ = () => seenQ.filter(q => q.includes('COUNT(DISTINCT s.date) AS days')).length;
+  const allQ = () => seenQ.filter(q => q.includes('COUNT(DISTINCT date) AS days')).length;
   const [, me] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
   await call('GET', '/api/board?diff=t&date=all&uid=' + me.uid);
   const before = allQ();
@@ -356,6 +363,26 @@ await t('lists are cached: a new score doesn\u2019t re-read every score for all 
   assert.strictEqual(b1.me.count, P.par);
 });
 
+await t('made-up dates are refused and can\u2019t push the all-time list out of the cache', async () => {
+  const allQ = () => seenQ.filter(q => q.includes('COUNT(DISTINCT date) AS days')).length;
+  await call('GET', '/api/board?diff=t&date=all');
+  const before = allQ();
+  for (let k = 0; k < 400; k++) {   // a flood of dates that match the pattern but have no maps
+    const d = new Date(Date.UTC(1990, 0, 1) + k * 7 * 864e5).toISOString().slice(0, 10);
+    assert.strictEqual((await call('GET', '/api/board?diff=' + 'bipt'[k % 4] + '&date=' + d))[0], 400, d);
+  }
+  const tomorrow2 = new Date(Date.now() + 2 * 864e5).toISOString().slice(0, 10), dayBefore = new Date(Date.parse(R.EPOCH) - 864e5).toISOString().slice(0, 10);
+  for (const d of ['2026-02-31', '2026-13-01', '2999-01-01', tomorrow2, dayBefore]) assert.strictEqual((await call('GET', '/api/board?diff=b&date=' + d))[0], 400, d);
+  const notMonday = R.weekKey(today) === today ? new Date(Date.now() - 864e5).toISOString().slice(0, 10) : today;
+  assert.strictEqual((await call('GET', '/api/board?diff=w&date=' + notMonday))[0], 400, 'a weekly board is asked for under its Monday');
+  assert.strictEqual((await call('GET', '/api/board?diff=w&date=' + R.weekKey(today)))[0], 200);
+  // every real day's lists still work (first day and tomorrow included), and filling the cache with them drops old lists one at a time
+  for (let d = R.EPOCH; d <= new Date(Date.now() + 864e5).toISOString().slice(0, 10); d = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10))
+    for (const df of 'bipt') assert.strictEqual((await call('GET', '/api/board?diff=' + df + '&date=' + d))[0], 200, df + ' ' + d);
+  const [, all] = await call('GET', '/api/board?diff=t&date=all');
+  assert.ok(all.ok); assert.strictEqual(allQ(), before, 'the all-time list was not read again');
+});
+
 await t('weekly challenge: scored on the week map under its Monday, 3 tries, kept out of the daily total', async () => {
   const wk = R.weekKey(today), WP = R.unpackMap(JSON.parse(fs.readFileSync('maps/weekly.json', 'utf8'))[wk]);
   WP.stones = R.solveMap(WP);   // the file carries no answer: work it out, as the phone does
@@ -369,6 +396,47 @@ await t('weekly challenge: scored on the week map under its Monday, 3 tries, kep
   assert.ok(!bt.top.some(x => x.me && x.count >= WP.par + (wk === today ? P.par : 0) + 1));   // the weekly fires don't add to a daily total
   for (let k = 2; k <= 3; k++) assert.strictEqual((await call('POST', '/api/score', { diff: 'w', date: wk, stones: [], uid: a.uid, token: a.token, t: k }))[0], 200);
   assert.strictEqual((await call('POST', '/api/score', { diff: 'w', date: wk, stones: [], uid: a.uid, token: a.token, t: 4 }))[0], 409);
+});
+
+await t('a score landing mid-delete leaves nothing behind', async () => {
+  const token = '7'.repeat(32);
+  const left = uid => ['players', 'gscores', 'gtries', 'transfers'].filter(tb => sql.prepare('SELECT 1 FROM ' + tb + ' WHERE uid = ?').get(uid));
+  // the delete runs at the worst moment: just before the score counts its try, just before it saves, or (for a phone
+  // whose first score is still on its way) just before that score makes the player
+  for (const [uid, at] of [['feedfacecafe00c1', 'INSERT INTO gtries'], ['feedfacecafe00c2', 'INSERT INTO gscores'], ['feedfacecafe00c3', 'INSERT INTO players']]) {
+    if (at !== 'INSERT INTO players') assert.strictEqual((await call('POST', '/api/name', { uid, token, name: '' }))[0], 200);
+    let fired = false;
+    const midDB = { prepare(q) {
+      const st = DB.prepare(q);
+      if (!fired && q.startsWith(at)) {
+        fired = true;
+        const run = st.run, first = st.first, del = async () => assert.strictEqual((await call('POST', '/api/forget', { uid, token }))[0], 200);
+        st.run = async () => { await del(); return run(); };
+        st.first = async () => { await del(); return first(); };
+      }
+      return st;
+    }, batch: list => DB.batch(list) };
+    const res = await onRequest({ env: { DB: midDB, ASSETS }, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }) }) });
+    assert.ok(fired, at + ' was reached');
+    assert.strictEqual(res.status, 410, at); assert.ok((await res.json()).gone);
+    assert.deepStrictEqual(left(uid), [], 'nothing left after a delete before ' + at);
+    assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 2 }))[0], 410, 'and the id stays deleted');
+  }
+  // the day lists and totals only count players who still exist
+  const [, bd] = await call('GET', '/api/board?diff=b&date=' + today), [, tt] = await call('GET', '/api/board?diff=t&date=' + today);
+  assert.strictEqual(bd.total, sql.prepare('SELECT COUNT(*) AS n FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? AND s.diff = ?').get(today, 'b').n);
+  assert.strictEqual(tt.total, sql.prepare("SELECT COUNT(DISTINCT s.uid) AS n FROM gscores s JOIN players p ON p.uid = s.uid WHERE s.date = ? AND s.diff != 'w'").get(today).n);
+});
+await t('a delete for an unknown id keeps nothing unless the id and key are well formed', async () => {
+  const n = () => sql.prepare('SELECT COUNT(*) AS n FROM gone').get().n, n0 = n();
+  for (const body of [{ uid: 'nope', token: 'x' }, { uid: 'feedfacecafe00d1' }, { uid: 'FEEDFACECAFE00D1', token: '1'.repeat(32) }, {}])
+    assert.strictEqual((await call('POST', '/api/forget', body))[0], 200);
+  assert.strictEqual(n(), n0, 'no row for a malformed id');
+  // and well-formed ones are counted like new players, so one connection can't fill the table
+  const from = (i) => new Request('https://x/api/forget', { method: 'POST', headers: { 'cf-connecting-ip': '192.0.2.99', 'content-type': 'application/json' }, body: JSON.stringify({ uid: (0xfeed00000000 + i).toString(16).padStart(16, '0'), token: '2'.repeat(32) }) });
+  let refused = 0;
+  for (let i = 0; i < 110; i++) if ((await onRequest({ env, request: from(i) })).status === 429) refused++;
+  assert.ok(refused >= 9, 'a flood of made-up ids is turned away'); assert.ok(n() - n0 <= 101);
 });
 
 await t('friends and reminders are gone: their routes answer 404, and an old phone turning its reminder off still gets an ok', async () => {

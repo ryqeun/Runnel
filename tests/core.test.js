@@ -93,7 +93,8 @@ t('practice maps are deterministic and gentle', () => {
 });
 t('share card exact output', () => {
   assert.strictEqual(R.shareText(12, [20, 31, 34], 34, 'runnel.pages.dev', 'Pro', 5),
-    'Runnel #12 · Pro\n34/34 perfect on try 3/5\n🟨🟩⭐\nrunnel.pages.dev');
+    'Runnel #12 · Pro\n34/34 cleared on try 3/5\n🟨🟩⭐\nrunnel.pages.dev');
+  assert.strictEqual(R.shareText(12, [34], 34, 'runnel.pages.dev', 'Pro', 5), 'Runnel #12 · Pro\n34/34 perfect on try 1/5\n⭐\nrunnel.pages.dev');   // "perfect" only for a first try
 });
 t('merging branches record every incoming direction', () => {
   // [5,6,5 / 4,9,4 / 3,3,3]: both branches reach the bottom-middle square (7) in the same step
