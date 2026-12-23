@@ -3339,3 +3339,5 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] .segs:not(.pillseg) button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #1F070B !important; }
 /* Cards and groups inside sheets are solid maroon on the near-black sheet (light: tan groups on a cream sheet) */
 :root[data-theme="dark"] { --track: #48121A; --card-grad: linear-gradient(180deg, rgba(255, 244, 230, .05), rgba(255, 244, 230, 0) 60%); }
+/* Sheet headers match the sheet, so the round Back and Close buttons show as maroon circles, as light's tan ones do */
+:root[data-theme="dark"] .dlg-head { background: #26090E !important; }
