@@ -3,7 +3,7 @@ import assert from 'node:assert';
 import fs from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { createRequire } from 'node:module';
-import { onRequest, migrateNames, nameBlocked, NICK_A, NICK_B } from '../functions/api/[[path]].js';
+import { onRequest, migrateNames, backfillTotals, nameBlocked, NICK_A, NICK_B } from '../functions/api/[[path]].js';
 const R = createRequire(import.meta.url)('../core.js');
 
 const sql = new DatabaseSync(':memory:');
@@ -17,15 +17,16 @@ const DB = {
       async first() { await new Promise(r => setImmediate(r)); return sql.prepare(q).get(...args) || null; },   // yield like a real database, so requests sent at once interleave
       async all() { return { results: sql.prepare(q).all(...args) }; },
       async run() { sql.prepare(q).run(...args); return { success: true }; },
-      runNow() { sql.prepare(q).run(...args); }
+      runNow() { return sql.prepare(q).all(...args); }   // in a batch: each statement's rows (RETURNING), as D1 answers
     };
     return st;
   },
   async batch(list) {   // like D1: every statement in one transaction, all or nothing
     await new Promise(r => setImmediate(r));
     sql.exec('BEGIN');
-    try { for (const st of list) st.runNow(); sql.exec('COMMIT'); } catch (e) { sql.exec('ROLLBACK'); throw e; }
-    return list.map(() => ({ success: true }));
+    let out;
+    try { out = list.map(st => ({ success: true, results: st.runNow() })); sql.exec('COMMIT'); } catch (e) { sql.exec('ROLLBACK'); throw e; }
+    return out;
   }
 };
 const ASSETS = { async fetch(u) {
@@ -190,12 +191,14 @@ await t('the name filter: slurs, sexual words and hate names in any disguise, bu
     'sh1t', 'SHlT', 'B1tch', 'Bltch', 'N1gg3r', 'Nlgger', 'n i g g a', 'Fag', 'f4gg0t', 'Rape', 'rapist', 'Nazi', 'n4zi', 'neo nazi', 'Heil Hitler',
     'Sieg Heil', 'Goebbels', 'kkk', 'K K K', '1488', '14 88', 'pussy', 'p0rn', 'dickhead', 'asshole', 'Big Ass', 'a55', 'assss', 'Cock', 'c0ck',
     'whore', 'Cunt', 'Scunt', 'motherfker', 'dick', 'tits', 'cum', 'sex', 'sexy girl', 'xxx', 'kys', 'Twat', 'wanker', 'paki', 'spic', 'coon',
-    'chink', 'retard', 'k1k3', 'kunt', 'Kunt Face', 'chinky', 'Chinkies', 'nibba', 'n1bbas', 'fckyou', 'FCK YOU', 'whitepowr', 'White Powr', 'boobies'];
+    'chink', 'retard', 'k1k3', 'kunt', 'Kunt Face', 'chinky', 'Chinkies', 'nibba', 'n1bbas', 'fckyou', 'FCK YOU', 'whitepowr', 'White Powr', 'boobies',
+    'biatch', 'B1atch', 'Biotch', 'big shi t', 'Fu Ck', 'Ph uck', 'Ho Locaust', 'Big A S S', 'xshitx', 'Bigshit'];
   const fine = ['Scunthorpe', 'Penistone', 'Grapes', 'Drapes', 'Therapist', 'Cockburn', 'Hancock', 'Peacock', 'Dickens', 'Dickson', 'Classic Bass',
     'Assassin', 'Glass', 'Sussex', 'Essex', 'Analyst', 'Cumin', 'Titan', 'Title', 'Pakistan', 'Spice Girl', 'Raccoon', 'Niger', 'Nigeria',
     'Shitake', 'Matsushita', 'Swank', 'Retardant', 'Torpedo', 'Pedometer', 'Speedo', 'Clitheroe', 'Nazir', 'Japan', 'Janus', 'Cocktail',
     'Button', 'Arsenal', 'Sniggers', 'Niggle', 'Grass', 'Brass', 'Basset', 'Cumulus', 'Shuttlecock', 'Sextant', 'Hitchcock', 'Lass', 'Phil',
-    'Tilt', 'Hilt', 'Holly', 'Kitten', 'Cockatoo', 'Assam', 'Mississippi', 'Sexton', 'Buttercup', 'Paul Otter'];
+    'Tilt', 'Hilt', 'Holly', 'Kitten', 'Cockatoo', 'Assam', 'Mississippi', 'Sexton', 'Buttercup', 'Paul Otter',
+    'Gus Hitman', 'Bass Hit', 'Moss Hit', 'Miss Hitch', 'Russ Hitt', 'Scun Thorpe', 'Glass Hit'];
   assert.deepStrictEqual(bad.filter(n => !nameBlocked(n)), [], 'every bad name is blocked');
   assert.deepStrictEqual(fine.filter(n => nameBlocked(n)), [], 'no harmless name is blocked');
   for (const a of NICK_A) for (const b of NICK_B) assert.ok(!nameBlocked(a + ' ' + b), 'nickname ' + a + ' ' + b);   // every stand-in nickname passes
@@ -347,7 +350,7 @@ await t('only the game can post: no plain-text bodies, no other sites', async ()
 });
 
 await t('lists are cached: a new score doesn\u2019t re-read every score for all time, and ranks need no query per player', async () => {
-  const allQ = () => seenQ.filter(q => q.includes('COUNT(DISTINCT date) AS days')).length;
+  const allQ = () => seenQ.filter(q => q.includes('FROM gtotals g')).length;
   const [, me] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [] });
   await call('GET', '/api/board?diff=t&date=all&uid=' + me.uid);
   const before = allQ();
@@ -364,7 +367,7 @@ await t('lists are cached: a new score doesn\u2019t re-read every score for all 
 });
 
 await t('made-up dates are refused and can\u2019t push the all-time list out of the cache', async () => {
-  const allQ = () => seenQ.filter(q => q.includes('COUNT(DISTINCT date) AS days')).length;
+  const allQ = () => seenQ.filter(q => q.includes('FROM gtotals g')).length;
   await call('GET', '/api/board?diff=t&date=all');
   const before = allQ();
   for (let k = 0; k < 400; k++) {   // a flood of dates that match the pattern but have no maps
@@ -400,7 +403,7 @@ await t('weekly challenge: scored on the week map under its Monday, 3 tries, kep
 
 await t('a score landing mid-delete leaves nothing behind', async () => {
   const token = '7'.repeat(32);
-  const left = uid => ['players', 'gscores', 'gtries', 'transfers'].filter(tb => sql.prepare('SELECT 1 FROM ' + tb + ' WHERE uid = ?').get(uid));
+  const left = uid => ['players', 'gscores', 'gtries', 'gtotals', 'transfers'].filter(tb => sql.prepare('SELECT 1 FROM ' + tb + ' WHERE uid = ?').get(uid));
   // the delete runs at the worst moment: just before the score counts its try, just before it saves, or (for a phone
   // whose first score is still on its way) just before that score makes the player
   for (const [uid, at] of [['feedfacecafe00c1', 'INSERT INTO gtries'], ['feedfacecafe00c2', 'INSERT INTO gscores'], ['feedfacecafe00c3', 'INSERT INTO players']]) {
@@ -413,9 +416,10 @@ await t('a score landing mid-delete leaves nothing behind', async () => {
         const run = st.run, first = st.first, del = async () => assert.strictEqual((await call('POST', '/api/forget', { uid, token }))[0], 200);
         st.run = async () => { await del(); return run(); };
         st.first = async () => { await del(); return first(); };
+        st.pre = del;   // sent inside an all-or-nothing batch: the delete lands just before that batch
       }
       return st;
-    }, batch: list => DB.batch(list) };
+    }, async batch(list) { for (const st of list) if (st.pre) { const f = st.pre; st.pre = null; await f(); } return DB.batch(list); } };
     const res = await onRequest({ env: { DB: midDB, ASSETS }, request: new Request('https://runnel.pages.dev/api/score', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }) }) });
     assert.ok(fired, at + ' was reached');
     assert.strictEqual(res.status, 410, at); assert.ok((await res.json()).gone);
@@ -444,6 +448,91 @@ await t('friends and reminders are gone: their routes answer 404, and an old pho
   assert.strictEqual((await call('GET', '/api/push/key'))[0], 404);
   const [s, r] = await call('POST', '/api/push', { sub: { endpoint: 'https://fcm.googleapis.com/fcm/send/old' }, off: true });
   assert.strictEqual(s, 200); assert.ok(r.off);
+});
+
+await t('all-time sums: filled once from old scores, then moved only by a better score and a counted try, and cleared by a delete', async () => {
+  // what the sums must be: worked out the slow way from every saved score and try
+  const truth = () => Object.fromEntries(sql.prepare(
+    'SELECT p.uid, COALESCE(s.c, 0) AS c, COALESCE(s.days, 0) AS days, COALESCE(t.n, 0) AS n FROM players p ' +
+    "LEFT JOIN (SELECT uid, SUM(count) AS c, COUNT(DISTINCT date) AS days FROM gscores WHERE diff != 'w' GROUP BY uid) s ON s.uid = p.uid " +
+    "LEFT JOIN (SELECT uid, SUM(n) AS n FROM gtries WHERE diff != 'w' GROUP BY uid) t ON t.uid = p.uid WHERE s.uid IS NOT NULL OR t.uid IS NOT NULL").all().map(r => [r.uid, [r.c, r.days, r.n]]));
+  const kept = () => Object.fromEntries(sql.prepare('SELECT uid, c, days, n FROM gtotals WHERE c > 0 OR days > 0 OR n > 0').all().map(r => [r.uid, [r.c, r.days, r.n]]));
+  const one = uid => { const r = sql.prepare('SELECT c, days, n FROM gtotals WHERE uid = ?').get(uid); return r ? { ...r } : null; };
+  // the one-time fill: from nothing, and it overwrites a wrong row instead of skipping it
+  sql.exec('DELETE FROM gtotals'); sql.prepare("DELETE FROM meta WHERE k = 'gtotals1'").run();
+  sql.prepare('INSERT INTO gtotals (uid, c, days, n) VALUES (?, 999, 99, 0)').run(a.uid);
+  await backfillTotals(DB);
+  assert.deepStrictEqual(kept(), truth(), 'filled from the saved scores');
+  assert.ok(sql.prepare("SELECT 1 AS x FROM meta WHERE k = 'gtotals1'").get(), 'marked done, so it runs once');
+  assert.ok(Object.keys(truth()).length > 5);
+  // a new player: a weak first try, a better second, a worse third, then the next map
+  const [, m] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
+  const weak = one(m.uid).c;
+  assert.deepStrictEqual(one(m.uid), { c: weak, days: 1, n: 1 });
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'b', date: today, stones: P.stones, t: 2 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par, days: 1, n: 2 }, 'a better score adds only what it beats the best by');
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'b', date: today, stones: [], t: 3 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par, days: 1, n: 3 }, 'a worse score adds a try and nothing else');
+  assert.ok((await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'b', date: today, stones: [], t: 3 }))[1].repeat);
+  assert.deepStrictEqual(one(m.uid), { c: P.par, days: 1, n: 3 }, 'a resent try is not counted again');
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'i', date: today, stones: PI.stones, t: 1 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par + PI.par, days: 1, n: 4 }, 'a second map the same day is not a second day');
+  // two copies of one try at once, and tries past the limit, count once and not at all
+  await Promise.all([1, 2].map(() => call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'i', date: today, stones: [], t: 2 })));
+  for (let k = 3; k <= 6; k++) await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'i', date: today, stones: [], t: k });
+  assert.strictEqual(one(m.uid).n, 3 + 4, 'Intermediate counts its 4 tries, no more');
+  // the weekly map stays out of the all-time sums
+  const wk = R.weekKey(today), WP = R.unpackMap(JSON.parse(fs.readFileSync('maps/weekly.json', 'utf8'))[wk]); WP.stones = R.solveMap(WP);
+  await call('POST', '/api/score', { uid: m.uid, token: m.token, diff: 'w', date: wk, stones: WP.stones, t: 1 });
+  assert.deepStrictEqual(one(m.uid), { c: P.par + PI.par, days: 1, n: 7 });
+  assert.deepStrictEqual(kept(), truth(), 'every player\u2019s sums match the saved scores after all of that');
+  // the list reads one cached query with the names in it: no query per player and no second look-up for the names
+  const [, del] = await call('POST', '/api/score', { diff: 'b', date: today, stones: P.stones, t: 1 });
+  assert.ok(one(del.uid));
+  const q0 = seenQ.length;
+  assert.strictEqual((await call('POST', '/api/forget', { uid: del.uid, token: del.token }))[0], 200);   // also clears the cached lists
+  assert.strictEqual(one(del.uid), null, 'a delete removes the sums too');
+  const [, al] = await call('GET', '/api/board?diff=t&date=all&uid=' + m.uid);
+  const lq = seenQ.slice(q0).filter(q => /FROM (gtotals|gscores|players)/.test(q) && !/^(INSERT|DELETE|UPDATE)/.test(q));
+  assert.deepStrictEqual(lq.filter(q => !/^SELECT uid, token_hash/.test(q)).length, 1, 'one read for the whole list: ' + lq.join(' | '));
+  assert.ok(!lq.some(q => /uid IN \(/.test(q)), 'no extra players look-up');
+  const tr = truth(), rows = Object.entries(tr).filter(([, v]) => v[1] > 0);
+  assert.strictEqual(al.total, rows.length, 'the deleted player is gone from the list');
+  const mt = tr[m.uid], better = rows.filter(([, v]) => v[0] > mt[0] || (v[0] === mt[0] && v[2] < mt[2])).length;
+  assert.deepStrictEqual(al.me, { rank: better + 1, count: mt[0], tries: mt[2], below: rows.filter(([, v]) => mt[0] > v[0] || (mt[0] === v[0] && mt[2] < v[2])).length });
+  assert.ok(al.top.every((r, i) => i === 0 || al.top[i - 1].count > r.count || (al.top[i - 1].count === r.count && al.top[i - 1].tries <= r.tries)), 'best first');
+  assert.ok(al.num, 'your number comes from the same list');
+});
+
+await t('the day total reads tries from that day only, never from a player\u2019s whole history', async () => {
+  const q0 = seenQ.length;
+  await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });   // a new score clears the day’s cached lists
+  await call('GET', '/api/board?diff=t&date=' + today);
+  const qs = seenQ.slice(q0).filter(q => q.includes('FROM gscores s') && q.includes('gtries'));
+  assert.strictEqual(qs.length, 2);
+  for (const q of qs) {
+    const plan = sql.prepare('EXPLAIN QUERY PLAN ' + q).all(today, today).map(r => r.detail).join(' | ');
+    assert.ok(!/gtries_uid/.test(plan) && !/SCAN gtries/.test(plan), plan);
+    assert.ok(/SEARCH gtries USING .*\(date=\?\)/.test(plan), plan);
+    assert.ok(!/CORRELATED/.test(plan), 'no per-player subquery: ' + plan);
+  }
+});
+
+await t('a move code is never handed out for a player deleted a moment before', async () => {
+  const [, x] = await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });
+  let fired = false;
+  const midDB = { prepare(q) {
+    const st = DB.prepare(q);
+    if (!fired && q.startsWith('INSERT INTO transfers')) {
+      fired = true; const first = st.first;
+      st.first = async () => { assert.strictEqual((await call('POST', '/api/forget', { uid: x.uid, token: x.token }))[0], 200); return first(); };
+    }
+    return st;
+  }, batch: list => DB.batch(list) };
+  const res = await onRequest({ env: { DB: midDB, ASSETS }, request: new Request('https://runnel.pages.dev/api/transfer', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ uid: x.uid, token: x.token }) }) });
+  assert.ok(fired); assert.strictEqual(res.status, 410);
+  const j = await res.json(); assert.ok(j.gone && !j.code, 'no code');
+  assert.ok(!sql.prepare('SELECT 1 FROM transfers WHERE uid = ?').get(x.uid));
 });
 
 console.log(pass, 'api tests passed');
