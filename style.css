@@ -3350,3 +3350,8 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] .board { background: #0F0305 !important; border: 8px solid #2C0B11 !important; padding: 5px !important;
   box-shadow: inset 0 0 0 2px #070102, inset 0 2px 4px rgba(0, 0, 0, .6), 0 0 0 1px rgba(255, 244, 230, .1),
     inset 0 0 0 0 transparent, 0 3px 0 rgba(0, 0, 0, .45), 0 22px 40px -16px rgba(0, 0, 0, .9) !important; }
+/* Build 129: the board card stands out. A wider, slightly richer maroon card around the near-black tray,
+   a 2px cream ring like the other rings, and a dark lip and drop shadow for depth, as light mode's board has */
+:root[data-theme="dark"] .board { border: 10px solid #3A0E15 !important; padding: 5px !important;
+  box-shadow: inset 0 0 0 2px #070102, inset 0 3px 6px rgba(0, 0, 0, .7), 0 0 0 2px #FFF4E6,
+    0 5px 0 2px #0A0203, 0 28px 44px -14px rgba(0, 0, 0, .95) !important; }
