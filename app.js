@@ -376,8 +376,11 @@
       if (!store.get('toldPast', 0) && onceThisVisit('past')) { store.set('toldPast', 1); toast('Replay any past day. Your score and streak stay safe.'); }   // said once, not every time
     });
   }
+  function toTop(smooth) { if (window.scrollY > 0) try { window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
+  var topAfterSheet = 0;
   function startBoard() {
-    if (window.scrollY > 0) try { window.scrollTo({ top: 0, behavior: 'instant' }); } catch (e) { window.scrollTo(0, 0); }   // a new map starts with the header in view
+    toTop();   // a new map starts with the header in view
+    topAfterSheet = document.querySelector('dialog[open]') ? Date.now() : 0;   // picked in a sheet: closing it hands focus back to a button lower down, which scrolls the page again, so scroll up once more when it has closed
     stoneHist = []; pourNote = '';
     if (practice) hintCells = [];   // Rush, Practice and past days start without the daily map's hint
     var hu = $('headsup'); if (hu) { clearTimeout(hu._t); hu.classList.remove('on'); }   // a tip about the last map never lingers over the next one   // undo never reaches back into another map
@@ -475,11 +478,27 @@
   var modeFx = 0;
   function buildBoard() {
     var board = $('board'), fx = modeFx; modeFx = 0;
-    board.innerHTML = '';
-    board.classList.remove('enter', 'modein'); void board.offsetWidth; board.classList.add(fx ? 'modein' : 'enter');
+    /* The old map stays in view (a still copy under the new squares) until the new one has drawn, so the board never
+       flashes empty between maps; it fades once the new squares are in */
+    var oldG = board.querySelector(':scope > .bghost'); if (oldG) oldG.remove();
+    var ghost = null, calmFx = settings.calm || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (cells.length && cells[0].parentNode === board && !calmFx) {
+      ghost = document.createElement('div'); ghost.className = 'bghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true;
+      ghost.style.gridTemplateColumns = board.style.gridTemplateColumns; ghost.style.gridTemplateRows = board.style.gridTemplateRows;
+      ghost.style.setProperty('--cs', board.style.getPropertyValue('--cs'));
+      while (board.firstChild) ghost.appendChild(board.firstChild);
+      board.appendChild(ghost);
+    } else board.innerHTML = '';
+    board._river = null;
+    board.classList.remove('enter', 'modein', 'swapin'); void board.offsetWidth; var bfx = fx ? 'modein' : ghost ? 'swapin' : calmFx && cells.length ? '' : 'enter'; if (bfx) board.classList.add(bfx);   // Calm: the new map simply replaces the old one in the same frame
     var rvd = (2 * W - 2) * 34 + 420, sp = P.spring !== undefined ? P.spring : P.pour;   // the water comes after the last square lands, spreading out from Drip
     if (fx) { board.style.setProperty('--rvd', rvd + 'ms'); board.style.setProperty('--rx', ((sp % W + .5) / W * 100).toFixed(1) + '%'); board.style.setProperty('--ry', (((sp / W | 0) + .5) / W * 100).toFixed(1) + '%'); }
-    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein'); }, fx ? rvd + 1700 : 400);
+    clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein', 'swapin'); }, fx ? rvd + 1700 : 400);
+    if (ghost) {   // with the wave: it goes once the last square has landed; a plain swap: a quick cross-fade
+      var gd = fx ? (2 * W - 2) * 34 + 380 : 200;
+      ghost.style.setProperty('--gd', gd + 'ms');
+      setTimeout(function () { ghost.remove(); }, gd + 260);
+    }
     if (fx) {   // switching level: a little wave of squares from the side you moved to, and the level chip flips
       var lc = $('btnDiff'); lc.classList.remove('flipin'); void lc.offsetWidth; lc.classList.add('flipin');
       sfx('map', 0.14); if (day && day.pours && day.pours.length) sfx('trickle', rvd / 1000);   // the sweep, then the water as it spreads back
@@ -772,7 +791,6 @@
     $('chips').innerHTML = chips;
     hint();
     renderSide(); renderMood();
-    if (!anim && !isDone()) fitBoard();   // a line that came or went under the map: the map shrinks, or grows back, to fit (at most once a frame)
   }
 
   function proSoon() { return 'From ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ', Pro gets ' + R.PRO.stones + ' stones and ' + R.PRO.flowers + ' fires'; }   // one wording everywhere
@@ -897,6 +915,7 @@
     endsOf(river, W).forEach(function (i) { if (cells[i]) splash(cells[i]); });   // render() above put the ring where the water stopped
     if (cb && river.count >= P.par && !practice) {
       var b = $('board'); b.classList.remove('celebrate'); void b.offsetWidth; b.classList.add('celebrate');
+      if (b.getBoundingClientRect().top < 0) toTop(true);   // a win on a short phone, scrolled down to Pour: the board and the header come back into view
       chime();
     } else if (cb && practice && !practice.rush && river.count >= P.par) chime(true);
     else if (cb && !(practice && practice.rush) && !settings.calm) sfx('short');   // fell short: a soft cue, so a miss is heard as well as seen
@@ -1100,39 +1119,15 @@
   setInterval(tickSide, 1000); setTimeout(tickSide, 0);
   window.addEventListener('resize', function () { renderSide(); sizeBoard(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(sizeBoard, 0); });   // text heights settle once the font is in
-  /* Bigger maps (desktop) get bigger numbers and arrows */
-  /* Phones (portrait): the map is as wide as the screen (less a slim margin) whenever everything from the header down to
-     the stone tray (Pour, Hint and the stones) still fits; on a short screen it shrinks only as far as that needs, and
-     never below about four fifths of the width: there the lines under the tray may scroll a little rather than the map
-     turning tiny. The height used is the one with the browser bars showing (a hidden 100svh box), which doesn't change
-     while the page scrolls, so the map never grows and shrinks as the address bar hides and shows. Measured at most
-     once a frame, and only written when the size really changes. */
-  var PHONE_MQ = window.matchMedia ? matchMedia('(orientation: portrait) and (max-width: 699px)') : null;
-  var fitRaf = 0, fitVh = 0, fitVw = 0;
-  function stableVh() {
-    var p = $('vhProbe');
-    if (!p) { p = document.createElement('div'); p.id = 'vhProbe'; p.setAttribute('aria-hidden', 'true'); p.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:100vh;visibility:hidden;pointer-events:none'; p.style.height = '100svh'; document.body.appendChild(p); }
-    var h = p.offsetHeight || document.documentElement.clientHeight || innerHeight;
-    if (fitVh && innerWidth === fitVw && Math.abs(h - fitVh) < 100) return fitVh;   // a small height change on its own (a browser bar) keeps the old height
-    fitVh = h; fitVw = innerWidth; return h;
-  }
+  /* Bigger maps (desktop) get bigger numbers and arrows. The map's width itself is set in style.css alone: on phones it is
+     always the full width less a slim margin, in every state (playing, won, a new map), and if the controls under it
+     don't fit the page scrolls (the stone tray is never cut off). Measured at most once a frame. */
+  var fitRaf = 0;
   function fitBoard() { if (!fitRaf) fitRaf = requestAnimationFrame(function () { fitRaf = 0; fitNow(); }); }
   function fitNow() {
-    var b = $('board'), app = b && b.parentNode;
-    if (!b || !app || !W) return;
-    var phone = PHONE_MQ && PHONE_MQ.matches && !document.documentElement.classList.contains('uiz');
-    if (!phone) { if (b.style.width) b.style.width = ''; app.style.removeProperty('--bw'); }
-    else if (b.offsetWidth && app.offsetHeight) {
-      var cs = getComputedStyle(app), avail = Math.floor(app.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0));
-      var docTop = function (e) { var y = 0; while (e) { y += e.offsetTop; e = e.offsetParent; } return y; };   // layout positions: the arrival animations (a little scale and slide) don't count
-      var bTop = docTop(b), bBot = bTop + b.offsetHeight, keyBottom = bBot;
-      [$('pourDock'), $('trayBox'), $('nextBox')].forEach(function (e) { if (e && !e.hidden && e.offsetHeight) keyBottom = Math.max(keyBottom, docTop(e) + e.offsetHeight); });
-      var above = bTop - docTop(app), below = keyBottom - bBot + 10;   // the header and level row; the controls down to the tray, and a little air
-      var floor = Math.min(avail, Math.max(W >= 8 ? 300 : 280, Math.round(avail * .8)));
-      var w = Math.floor(Math.min(avail, Math.max(floor, stableVh() - above - below)));
-      if (Math.abs(w - b.offsetWidth) > 1.5) b.style.width = w + 'px';
-      var bw = b.offsetWidth + 'px'; if (app.style.getPropertyValue('--bw') !== bw) app.style.setProperty('--bw', bw);   // Pour and Hint line up with the map's edges
-    }
+    var b = $('board');
+    if (!b || !W) return;
+    if (b.style.width) b.style.width = '';   // an inline width from an older build never sticks
     var kk = Math.max(1, Math.min(2.2, b.clientWidth / W / 58)).toFixed(2);
     if (b.style.getPropertyValue('--k') !== kk) b.style.setProperty('--k', kk);
   }
@@ -1787,7 +1782,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var done = false, shut = function () { if (done) return; done = true; clearTimeout(d._ct); d.removeEventListener('animationend', end); d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback', 'swiped'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     var end = function (e) { if (!d.classList.contains('closing')) { d.removeEventListener('animationend', end); return; } if (e.target === d && /^dlg/.test(e.animationName)) shut(); };   // reopened meanwhile: let go
     if (!d.classList.contains('swap')) uiSound('close');
-    d.classList.add('closing'); clearTimeout(d._ct);
+    d.classList.add('closing'); clearTimeout(d._ct); d._shut = shut;
     if (fromY !== undefined && d.animate) {         // swiped down: carry on from where the finger let go, never jump back up first
       d.classList.add('swiped');
       var h = d.offsetHeight || 600, left = Math.max(0, 1 - fromY / h), sa;
@@ -1798,6 +1793,22 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     d.addEventListener('animationend', end);        // shut once the fade has really finished, never halfway
     d._ct = setTimeout(shut, 700); barTo(380);      // in case the animation never runs
   }
+  /* A sheet that is still sliding away is still modal, so the page under it ignores taps until it has gone: the first tap
+     on Menu (or anything else) right after closing Settings was lost. A tap on the page now ends the slide at once, and
+     if the browser then gives the click to the page itself, it is passed on to the button under the finger. */
+  var tapThru = null;
+  window.addEventListener('pointerdown', function (e) {
+    var shutting = document.querySelectorAll('dialog.closing[open]');
+    if (!shutting.length || document.querySelector('dialog[open]:not(.closing)')) return;
+    shutting.forEach(function (d) { if (d._shut) d._shut(); });
+    tapThru = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }, true);
+  window.addEventListener('click', function (e) {
+    var tt = tapThru; tapThru = null;
+    if (!tt || Date.now() - tt.t > 1500 || e.target.closest && e.target.closest('button, a, input, select, textarea, label, summary, [role="button"], [tabindex]')) return;
+    var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
+    if (hit && !hit.disabled) { e.preventDefault(); e.stopPropagation(); hit.click(); }
+  }, true);
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
   function topDlg(but) {
@@ -1849,6 +1860,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function syncDlg() {   // the solve clock only runs while the map itself is in front of you
     var open = !!document.querySelector('dialog[open]');
     document.body.classList.toggle('dlgopen', open);
+    document.documentElement.classList.toggle('dlgopen', open);   // the page under a sheet doesn't scroll
+    if (!open && topAfterSheet) { if (Date.now() - topAfterSheet < 4000) toTop(); topAfterSheet = 0; }
     barTo(300);
     if (open || splashOn) pauseMapClock(); else if (!mapOpenedAt) startMapClock();
     if (rush && rush.endAtSet) {   // Rush stops while any sheet (How to play, the menu) is open: the clock and the quick-clear timer both wait

@@ -907,8 +907,6 @@ header .icon { width: 44px; min-width: 44px; height: 44px; }
 .chip, .tray-btns button { min-height: 44px; }
 /* The board and Pour fit on one screen on short phones too */
 .board { margin-inline: auto; }
-@media (orientation: portrait) { .board { width: max(min(100%, calc(100svh - 400px)), min(100%, 280px)); } .board.board-8 { width: max(min(100%, calc(100svh - 400px)), min(100%, 300px)); } }   /* room for Pour and the stone tray under the map */
-@media (orientation: portrait) and (max-height: 640px) { .board.board-8 { width: max(min(100%, calc(100svh - 330px)), min(100%, 264px)); } }   /* very short phones: keep the stone tray in view; svh is sized for when the browser bars show */
 @media (orientation: portrait) and (max-height: 700px) { #pourDock { position: sticky; bottom: 8px; z-index: 6; } }   /* short phones: Pour stays in reach even if the page scrolls */
 .parn { display: none; }
 @media (max-width: 460px) { .parn { display: inline; } .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
@@ -1337,7 +1335,6 @@ dialog:not([open])::backdrop { background-color: rgba(30, 15, 12, 0); }
 
 /* Small fixes */
 .me-t b { white-space: normal; overflow: visible; word-break: break-word; }
-#dlgLearn[open] { min-height: min(600px, 92svh); }
 .pcbtns { margin-top: 10px; }
 .cal > *.w-none { box-shadow: inset 0 0 0 1.5px var(--muted); }
 
@@ -1504,7 +1501,6 @@ body.rush #par, #par .rtop { font-size: 22px; }
 .le-tips i.le-hole::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: #10161C; box-shadow: 0 0 0 2px rgba(244,185,66,.5); }
 .le-cta { margin-top: auto; display: grid; gap: 8px; padding-top: 6px; }
 @media (prefers-reduced-motion: reduce) { #learnEnd .le-badge, .le-trail li { animation: none; } #learnEnd .le-badge svg { animation: none; stroke-dashoffset: 0; } }
-#dlgLearn[open] { min-height: 0 !important; }   /* the sheet fits what's on it: no empty bottom half */
 
 /* Tester fixes: keep the water visible behind the win card (lighter wash, card in the upper part), and no empty badge frame. */
 .board .winban { align-content: start !important; justify-content: center !important; padding-top: 14% !important; }
@@ -2380,7 +2376,7 @@ dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit
 dialog details { overflow: clip; }
 
 /* A sheet never lets the page behind it scroll, so nothing jumps when it closes */
-html:has(dialog[open]) { overflow: hidden; }
+html.dlgopen { overflow: hidden; }   /* app.js sets the class while any sheet is open */
 
 @media (prefers-reduced-motion: reduce) {
   #chips:not(:empty), .cell.spring.wet .drip, .cell.sink:not(.wet) .sk, .river circle.pool { animation: none !important; }
@@ -3117,7 +3113,6 @@ html.uiz .app { max-width: 500px; }
 html.uiz .app > #board, html.uiz .app > #board.board-8, html.uiz .board, html.uiz .board.board-8 { width: 100% !important; }
 html.uiz dialog { width: 100% !important; max-width: 500px !important; margin: auto auto 0 !important; border-radius: 24px 24px 0 0 !important; border-bottom: 0; max-height: calc(var(--vh100, 100svh) * .9) !important; }
 html.uiz dialog[open] { animation: sheet .24s ease-out; }
-html.uiz #dlgLearn[open] { min-height: min(600px, calc(var(--vh100, 100svh) * .92)); }
 html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 
 /* Dark mode, brand-exact: the page is the brand maroon and every light text is the brand cream.
@@ -3432,10 +3427,6 @@ html:not(.large) .status > * { min-width: 0; }
 .dlg-head { justify-content: flex-start; }
 .dlg-head h2 { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlg-head .close { margin-left: auto; }
-#dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open], #dlgDiff[open] { height: min(86vh, 760px); height: min(86svh, 760px); }
-@media (orientation: landscape) and (max-height: 540px) {
-  #dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open], #dlgDiff[open] { height: calc(100svh - 12px); }
-}
 
 /* One level palette everywhere (the --tc colours: grey-green Beginner, blue Intermediate, gold Pro). The tile wears the
    level colour and the level's mark is drawn in dark ink on it, so every mark reads in both themes. */
@@ -3507,10 +3498,6 @@ body .sp-trail i .lvic { background: #28120A !important; }
 html[data-theme="dark"] .ab-hero::before { background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)); }
 
 /* ===================== Build 126: strict audit, round 2 ===================== */
-/* Phones: Pour and Hint line up with the map's left and right edges (app.js sets --bw to the map's width) */
-@media (orientation: portrait) and (max-width: 699px) {
-  html:not(.uiz) .ctl-bot > .pourdock { width: var(--bw, 100%); max-width: 100%; margin-inline: auto; align-self: center; }
-}
 /* "Best" floats just above the fire count, so the count never moves when it appears */
 #par { position: relative; }
 #par .bestlbl { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin: 0 0 -1px; font-size: 10px; line-height: 1; white-space: nowrap; pointer-events: none; }
@@ -3558,3 +3545,23 @@ dialog::backdrop { position: fixed; inset: 0 0 auto 0; height: 100vh; height: 10
     html:not(.uiz) dialog { position: fixed; inset: 100dvh 0 auto 0 !important; margin: 0 !important; translate: 0 -100%; }
   }
 }
+
+/* ===================== Build 126: strict audit, round 3 ===================== */
+/* A new map never flashes an empty board: the old squares stay underneath (app.js moves them into .bghost) while the
+   new ones come in on top, then the copy fades out */
+.board > .bghost { position: absolute; inset: 0; z-index: 0; display: grid; gap: inherit; padding: inherit; border-radius: inherit;
+  pointer-events: none; animation: bghost .2s ease-in var(--gd, 200ms) forwards; }
+.board > .bghost .cell { animation: none !important; transition: none !important; }
+@keyframes bghost { to { opacity: 0; } }
+.board.swapin > .cell, .board.swapin > .river { animation: swapcell .22s ease-out both; }
+@keyframes swapcell { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .board > .bghost { display: none; } .board.swapin > .cell, .board.swapin > .river { animation: none; } }
+
+/* Two sheet heights only. Full sheets (lists, long pages, the Rush start, How to play and its intro, results) all rise
+   to the same line; small confirm sheets share one shorter floor and grow only if their content needs it. */
+:root { --sheet-full: min(86svh, 760px); --sheet-small: min(54svh, 460px); }
+@media (orientation: landscape) and (max-height: 540px) { :root { --sheet-full: calc(100svh - 12px); --sheet-small: calc(100svh - 12px); } }
+html.uiz { --sheet-full: min(calc(var(--vh100, 100svh) * .86), 760px); --sheet-small: min(calc(var(--vh100, 100svh) * .54), 460px); }
+#dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open], #dlgDiff[open],
+#dlgLearn[open], #dlgRush[open], #dlgDone[open], #dlgName[open], #dlgPostcard[open], #dlgAtlas[open] { height: var(--sheet-full) !important; min-height: 0 !important; max-height: var(--sheet-full) !important; }
+#dlgSend[open], #dlgYday[open], #dlgDay[open], #dlgIO[open] { height: auto !important; min-height: var(--sheet-small) !important; max-height: var(--sheet-full) !important; }
