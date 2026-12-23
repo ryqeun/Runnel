@@ -3555,3 +3555,19 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] body .plate { background: radial-gradient(closest-side, #2C0B0D 55%, #170304 100%) !important; }
 :root[data-theme="dark"] body .board { border-color: #F3E6D6 !important; }
 :root[data-theme="dark"] body header .icon, :root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { border-color: #F3E6D6 !important; box-shadow: 0 3px 0 #F3E6D6 !important; }
+/* Build 133, mirror critic round 3 */
+/* Switches: the knob of a switch that is on is a true maroon, so it reads as a knob, not a hole */
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5C0A18 !important; border-color: #FFF4E6 !important; }
+:root[data-theme="dark"] { --hair: #3F1519 !important; }
+:root[data-theme="dark"] .dlg-head { border-bottom-color: #2C0B0E !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #F3E6D6, inset 0 1px 0 rgba(255, 244, 230, .07), 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #B9A99F !important; }
+/* Stone tray: a clear step off the page like light's tan tray, wells a step darker with a rim */
+:root[data-theme="dark"] body .plates { background: #3D1216 !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body .plate { background: #1A0507 !important; box-shadow: inset 0 0 0 1.5px #2A0A0D, inset 0 2px 3px rgba(0, 0, 0, .6) !important; }
+:root[data-theme="dark"] body #stUndo[disabled] { background: #230609 !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  box-shadow: inset 0 0 0 1.5px #4A1C20, 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn) { box-shadow: 0 4px 0 #D4BFA6, 0 10px 18px -8px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn):active { box-shadow: 0 1px 0 #D4BFA6, 0 4px 8px -6px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .board { border-color: #E9D8C4 !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .06), 0 2px 0 rgba(0, 0, 0, .35), 0 22px 44px -20px rgba(0, 0, 0, .9) !important; }
