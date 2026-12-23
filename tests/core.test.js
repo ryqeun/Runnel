@@ -357,4 +357,21 @@ t('stats tally: maps, wins, first tries, the tries chart and each day all come f
   assert.deepStrictEqual(T.days['2026-12-22'], { played: 1, cleared: 0, open: 1 });   // today's map still in play
   assert.strictEqual(T.allClear, 1);
 });
+t('after a 410, a waiting Intermediate or Pro score is resent with that day\u2019s earlier tries first', () => {
+  const recs = {
+    'b:2026-12-22': { pours: [{ s: [1] }, { s: [2] }] }, 'i:2026-12-22': { pours: [{ s: [3] }] },
+    'b:2026-12-23': { pours: [{ s: [4] }] }, 'i:2026-12-23': { pours: [{ s: [5] }, { s: [6] }] }, 'p:2026-12-23': { pours: [{ s: [7] }] },
+    'w:2026-12-21': { pours: [{ s: [8] }, { s: [9] }] }
+  };
+  const rec = (d, k) => recs[d + ':' + k] || null;
+  const box = [{ diff: 'i', date: '2026-12-22', stones: [3], t: 1 }, { diff: 'w', date: '2026-12-21', stones: [9], t: 2 },
+    { diff: 'i', date: '2026-12-23', stones: [6], t: 2 }, { diff: 'p', date: '2026-12-23', stones: [7], t: 1 }];
+  const out = R.resendFromStart(box, rec, '');
+  assert.deepStrictEqual(out.map(x => x.diff + x.t + ':' + x.date.slice(-2)), ['b1:22', 'b2:22', 'i1:22', 'w1:21', 'w2:21', 'b1:23', 'i1:23', 'i2:23', 'p1:23']);
+  assert.ok(out.every(x => x.re === 1), 'every resent score is marked, so a second 410 cannot loop');
+  assert.deepStrictEqual(out[2].stones, [3]);
+  // a day whose tries aren't saved keeps just what was waiting; a day they deleted their data on stays as it was
+  const lone = R.resendFromStart([{ diff: 'p', date: '2026-12-20', stones: [1], t: 3 }, { diff: 'i', date: '2026-12-23', stones: [5], t: 1 }], rec, '2026-12-23');
+  assert.deepStrictEqual(lone, [{ diff: 'p', date: '2026-12-20', stones: [1], t: 3, re: 1 }, { diff: 'i', date: '2026-12-23', stones: [5], t: 1 }]);
+});
 console.log(pass, 'tests passed');

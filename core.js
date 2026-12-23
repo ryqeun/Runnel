@@ -904,7 +904,31 @@
     return out;
   }
 
-  var api = { weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 126, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  /* After the server answers 410 (this id was deleted), the phone's scores go under a brand-new id, which has no earlier
+     maps on the server: an Intermediate or Pro score sent alone would be refused ("Clear the earlier map first") and lost.
+     So each day waiting in the outbox is rebuilt from its first try, earlier levels first, from the tries the phone saved
+     (rec(d, k) gives that map's record). A day whose saved tries don't cover what is waiting keeps just its waiting scores.
+     off: a day the player deleted their data on, left exactly as it was. Every rebuilt score is marked re, so a second 410
+     can't loop. The weekly map (d 'w') is one level of its own. */
+  function resendFromStart(box, rec, off) {
+    var top = {}, out = [], done = {}, ORD = ['b', 'i', 'p'];
+    var gk = function (it) { return it.diff === 'w' ? 'w:' + it.date : off === it.date ? '' : 'd:' + it.date; };
+    box.forEach(function (it) { var g = gk(it); if (g && it.diff !== 'w') top[g] = Math.max(top[g] || 0, ORD.indexOf(it.diff)); });
+    box.forEach(function (it) {
+      var g = gk(it);
+      if (!g) { out.push(it); return; }
+      if (done[g]) return;
+      done[g] = 1;
+      var lv = it.diff === 'w' ? ['w'] : ORD.slice(0, top[g] + 1), all = [];
+      lv.forEach(function (d) { var r = rec(d, it.date); ((r && Array.isArray(r.pours)) ? r.pours : []).forEach(function (p, n) { all.push({ diff: d, date: it.date, stones: ((p && p.s) || []).slice(), t: n + 1, re: 1 }); }); });
+      var waiting = box.filter(function (y) { return gk(y) === g; });
+      var covered = waiting.every(function (y) { return all.some(function (z) { return z.diff === y.diff && z.t === y.t; }); });
+      (covered ? all : waiting.map(function (y) { var c = JSON.parse(JSON.stringify(y)); c.re = 1; return c; })).forEach(function (z) { out.push(z); });
+    });
+    return out;
+  }
+
+  var api = { resendFromStart: resendFromStart, weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 127, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr, mapTally: mapTally };
