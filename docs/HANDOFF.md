@@ -51,6 +51,7 @@ Pictures in the project folder: screenshots/owner-dec23/ (maroon-ask.jpg, pic1-5
 - Menu icon tiles: the icons changed to maroon. Make the maroon darker, and make the icon colours better.
 - Switch rings: light and dark must have the same measurements (ring width, gap, knob size). Measure both zoomed in and match them.
 - Dark menu cards (pic 4) should be darker, like the dark game page's front in pic 5.
+- Owner (20:08 UTC): "make sure everything is measured and meant for each other. better make it better." Measure every control in both themes (sizes, ring widths, gaps, spacing, corner radii, shade steps) and make light and dark match exactly. Write the measurements down (for example a Python script that reads both screenshots), and go beyond the list where you can.
 - Then hunt for every other light/dark mismatch like these in the test copy yourself, and fix every bit of it before reporting.
 - The owner wants a short handoff they can give another Claude: which repo files hold the light and dark colours (style.css end-of-file dark blocks, index.html theme-color and #boot gradient, boot.js and app.js page colour).
 
