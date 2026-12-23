@@ -3454,3 +3454,18 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: #7E5A60 !important; }
 :root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #4F1A22 !important; box-shadow: none !important; }
 :root[data-theme="dark"] #dlgDiff .diffopt.locked::after { background-color: #B8969A !important; }
+/* Build 132, critic round 4: clearer sheet layer, board card, faded disabled states, rose (not tan) lips */
+:root[data-theme="dark"] { --card: #3C0B12 !important; --track: #3C0B12 !important; --ui-shade: #D9B8BC !important; --hair: #4A1219 !important; --muted: #BC99A0 !important; }
+:root[data-theme="dark"] dialog { background-color: #25060A !important; border-top: 1px solid #5A1A26 !important; box-shadow: 0 -10px 28px rgba(0, 0, 0, .6) !important; }
+:root[data-theme="dark"] .dlg-head { background: #25060A !important; }
+:root[data-theme="dark"] dialog::backdrop { background-color: rgba(10, 0, 3, .62) !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #150204 !important; }
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: inset 0 1px 0 #FFFFFF, 0 2px 0 #D9B8BC, 0 3px 6px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] .cta:not(.alt):not(.linkbtn) { box-shadow: inset 0 1px 0 #FFF8EF, 0 4px 0 #D9B8BC, 0 6px 10px rgba(10, 0, 3, .9) !important; }
+:root[data-theme="dark"] .cta:not(.alt):not(.linkbtn):active { box-shadow: inset 0 1px 0 #FFF8EF, 0 1px 0 #D9B8BC, 0 3px 6px rgba(10, 0, 3, .9) !important; }
+:root[data-theme="dark"] .board { box-shadow: inset 0 0 0 5px #5C1019, inset 0 0 0 6px #070102, 0 5px 0 #0C0103, 0 26px 40px -14px rgba(0, 0, 0, .95) !important; }
+:root[data-theme="dark"] #stUndo[disabled], :root[data-theme="dark"] #stUndo[disabled] .ucount { color: #74525A !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b { color: #8C6F75 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: #5E3D43 !important; }
+:root[data-theme="dark"] .chip, :root[data-theme="dark"] #chipHint, :root[data-theme="dark"] #chips:not(:empty) .chip, :root[data-theme="dark"] .legend > *, :root[data-theme="dark"] .sbtn { box-shadow: 0 0 0 1px #5A1A24, 0 2px 0 #0C0103 !important; border-color: #5A1A24 !important; }
+:root[data-theme="dark"] .spry { box-shadow: inset 0 0 0 1px #6E2A36 !important; }
