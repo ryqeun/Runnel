@@ -841,7 +841,7 @@
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
-      else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows here. Use the colours to find low ground, place your stones, then Pour.' : 'Water rolls downhill. Place stones to turn it toward every fire.');
+      else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows here. Use the colours to find low ground, place your stones, then Pour.' : 'Water rolls downhill. Place stones to turn it towards every fire.');
       else if (day.pours.some(function (x) { return sameStones(x.s, day.stones); })) t = 'You already tried these stones. Move one, then Pour.';   // Undo can land on a layout already poured
       else if (placed < sm) t = (sm - placed === 1 && sm > 1 ? 'One stone left to place, or Pour now.' : (placed ? 'Pour to test your stones' : 'Place your stones, then Pour') + (practice ? '.' : ' (uses a try).'));
       else t = 'All stones placed. Now Pour!';
@@ -3668,7 +3668,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
           toast('Deleted. Your scores count again from tomorrow.'); if (keep.length) flushScores(); return;
         }
         forgetting = false; flushScores();
-        toast(serverSays(j, j && j.status === 401 ? 'This device\u2019s leaderboard key moved to another device, so delete from that one.' : 'Couldn\u2019t delete right now. Try again in a minute.'));
+        toast(serverSays(j, j && j.status === 401 ? 'Your leaderboard name moved to another device. Delete it from that device.' : 'Couldn\u2019t delete right now. Try again in a minute.'));
       }, function () { b.disabled = false; forgetting = false; flushScores(); toast('Couldn\u2019t reach our server. Try again when you\u2019re online.'); });
     })();
   });
@@ -3712,7 +3712,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
   $('rushShare').addEventListener('click', function () {
     var sc = Number(store.get('rushLast', 0)) || Number($('rushScore').textContent) || 0, cb = $('rushCombo').textContent;
-    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' pts\n\n\u23F1\uFE0F ' + $('rushMaps').textContent + ($('rushMaps').textContent === '1' ? ' map' : ' maps') + ' in one Rush' + (+$('rushPerf').textContent ? '\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' : '') + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
+    shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' points\n\n\u23F1\uFE0F ' + $('rushMaps').textContent + ($('rushMaps').textContent === '1' ? ' map' : ' maps') + ' in one Rush' + (+$('rushPerf').textContent ? '\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' : '') + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
   });
   $('sdAll').addEventListener('click', function () { openBoard(diff, diff === 'w' ? 'week' : 0); });
   $('menuBoard').addEventListener('click', function () { openBoard('t'); });   // opens on the day total, like the results card
