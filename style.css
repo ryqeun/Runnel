@@ -3609,3 +3609,16 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #3E0F13, #2E090D) !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), inset 0 -2px 0 rgba(0, 0, 0, .35) !important; }
 :root[data-theme="dark"] body .plate { background: #1A0405 !important; }
 :root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { border: 1px solid #2A080C !important; }
+/* Build 134: switches that are on get a tan ring and a thin gap, so the ring never melts into the cream track
+   (light: ink ring around a maroon track). Page, board and tray lifted from black to near-black with a clear maroon tint. */
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #F3E3CF !important; border-color: #A8826A !important; box-shadow: inset 0 0 0 1.5px #2F0A0E !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5E0E16 !important; border-color: #A8826A !important; }
+:root[data-theme="dark"] { --bg: #170306 !important; }
+:root[data-theme="dark"] body { background-color: #170306 !important; }
+:root[data-theme="dark"] dialog, :root[data-theme="dark"] .dlg-head { background-color: #220609 !important; }
+:root[data-theme="dark"] body header .icon, :root[data-theme="dark"] body header .icon[aria-pressed="true"], :root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: #25070A !important; }
+:root[data-theme="dark"] body .board { background: #2C080D !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn { background: #2E090D !important; }
+:root[data-theme="dark"] body #stUndo, :root[data-theme="dark"] body #stUndo[disabled] { background: #2A080C !important; }
+:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #46121A, #360B11) !important; }
+:root[data-theme="dark"] body .plate { background: #220609 !important; }
