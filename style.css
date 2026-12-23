@@ -3376,3 +3376,133 @@ button.bchip[aria-expanded="true"] { outline: 2px solid var(--ink); outline-offs
 @media (prefers-reduced-motion: reduce) { .board.loading::after { animation-duration: 2.4s; } }
 /* "Weekly map" is the longest period tab: on a narrow phone a label may take two short lines rather than spill out */
 #dlgBoard .fmts:not(.lv) .dbtn { white-space: normal; line-height: 1.1; overflow-wrap: normal; }
+
+/* ===================== Build 125: strict visual audit ===================== */
+/* Height numbers: one fixed corner chip on every square, on every board size (main map, Past days, Practice, Rush, the
+   tutorial boards). It sits above the water, the stones, fires, holes, logs and Drip, which all stay visible under it. */
+body.nums .cell .n { z-index: 12 !important; }
+body.nums:not(.hc) .board .cell .n, body.nums:not(.hc) .mini.learn .cell .n {
+  left: 2px !important; top: 2px !important; min-width: 1.3em; padding: 1px 3px !important; box-sizing: border-box; text-align: center;
+  line-height: 1.12 !important; border-radius: 5px !important; background: rgba(40, 18, 10, .78) !important; color: #FFF4E6 !important;
+  text-shadow: none !important; -webkit-text-stroke: 0 !important; filter: none !important; opacity: 1 !important; font-variant-numeric: tabular-nums; }
+body.hc .board .cell .n, body.hc .mini.learn .cell .n { left: 2px !important; top: 2px !important; }
+.board.svgriver .cell .n, .board.svgriver.board-8 .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .32), 24px) !important; }
+.mini.learn .cell .n, .mini.learn.svgriver .cell .n { font-size: clamp(12px, calc(var(--cs, 40px) * .28), 20px) !important; }   /* the tutorial boards; the tiny help diagrams keep their small plain numbers */
+/* With the chip, the art can be full size again on 8x8 maps: the same fire, hole and Drip on every board size */
+body .board.board-8 .cell.flower .flw { inset: 10% 14% 8% !important; }
+body .board .cell.sink .sk, body .board.board-8 .cell.sink .sk, body .mini .cell.sink .sk { inset: 13% !important; }   /* the hole is about 60% of the square everywhere */
+body .svgriver .cell.spring .drip, body .svgriver.board-8 .cell.spring .drip, body .board.board-8 .cell.spring .drip { inset: 15% 27% 27% !important; }
+/* A put-out fire: the charred logs settle in the middle of the square, about half its width, under the number */
+body .cell.flower[data-lg] .flw { transform: translate(0, -33%) scale(.82) !important; }
+
+/* Rush start sheet: each rule is one flowing line (the bold lead and the rest no longer split into two columns) */
+.rushrules li { display: block; position: relative; padding-left: 18px; }
+.rushrules li::before { position: absolute; left: 0; top: calc(.675em - 4px); transform: none; }
+
+/* Phones: slimmer side gutters so the map can use the full width; app.js (fitBoard) sizes the map so everything fits */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.uiz) .app { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .app > .board { padding: 5px; }
+}
+@media (orientation: portrait) and (max-width: 699px) and (max-height: 900px) { .app { gap: 8px; } }
+@media (orientation: portrait) and (max-height: 760px) { .app { gap: 6px; } }
+/* The controls under the map sit closer together: Skip and How does this work? stay on screen */
+#chips:not(:empty) { margin: 0 auto !important; padding: 5px; }
+#chips:not(:empty) .chip { min-height: 42px; }
+.howlink { margin: 0 auto !important; min-height: 40px; padding: 4px 12px 4px 6px; }
+body[data-tier="r"] .tray-lbl, body[data-tier="pr"] .tray-lbl { display: none; }   /* Rush and Practice: the message line already says what to do */
+/* The status row stays one line: the short "0/2" form whenever its column is narrower than a big phone */
+@media (max-width: 560px) {   /* phones: .ctl-top is display: contents there, so a container query can't see it */
+  .parn { display: inline; }
+  .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@container top (max-width: 560px) {
+  .parn { display: inline; }
+  .status .parw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+html:not(.large) .status { flex-wrap: nowrap; }
+html:not(.large) .status > * { min-width: 0; }
+/* The message line always holds two lines, on every screen, so the Pour row and the stones never move */
+.ctl-bot .hint { min-height: calc(2 * 1.35em + 2px) !important; line-height: 1.35 !important; }
+@media (orientation: portrait) and (max-height: 760px) { .ctl-bot .hint { min-height: calc(2 * 1.3em) !important; line-height: 1.3 !important; } }
+/* Hint keeps its place beside Pour when it can't be used (greyed), instead of disappearing */
+#chipHint.pourhint:disabled { cursor: default; }
+#chips .chip:disabled { opacity: .5; }
+
+/* Sheets: every title sits on the left, after Back when there is one; list sheets share one tall height */
+.dlg-head { justify-content: flex-start; }
+.dlg-head h2 { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.dlg-head .close { margin-left: auto; }
+#dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open] { height: min(86vh, 760px); height: min(86svh, 760px); }
+@media (orientation: landscape) and (max-height: 540px) {
+  #dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open] { height: calc(100svh - 12px); }
+}
+
+/* One level palette everywhere (the --tc colours: grey-green Beginner, blue Intermediate, gold Pro). The tile wears the
+   level colour and the level's mark is drawn in dark ink on it, so every mark reads in both themes. */
+body .sp-trail [class*="lv-"] i { background: var(--tc) !important; color: #28120A; }
+body .sp-trail i .lvic { background: #28120A !important; }
+:root #dlgDiff .diffopt[data-diff="b"]::before { background: var(--tc-b) !important; }
+:root #dlgDiff .diffopt[data-diff="i"]::before { background: var(--tc-i) !important; }
+:root #dlgDiff .diffopt[data-diff="p"]::before { background: var(--tc-p) !important; }
+:root #dlgDiff .diffopt[data-diff]::after { background: #28120A !important; }
+:root #dlgDiff .diffopt[data-mode]::before { background: linear-gradient(180deg, #9A3247, #7A2234) !important; }
+:root #dlgDiff .diffopt[data-mode]::after { background: #FFF4E6 !important; }
+#dlgDone .tmap .tg { border: 0 !important; color: #28120A !important; box-shadow: inset 0 0 0 1px rgba(40, 18, 10, .2), 0 2px 0 rgba(40, 18, 10, .18); }
+#dlgDone .tmap[data-mapv="b"] .tg { background: var(--tc-b) !important; }
+#dlgDone .tmap[data-mapv="i"] .tg { background: var(--tc-i) !important; }
+#dlgDone .tmap[data-mapv="p"] .tg { background: var(--tc-p) !important; }
+#dlgDone .tmap { outline: 0; }
+#dlgDone .tmap .tm-hint { border: 0 !important; background: none !important; box-shadow: none !important; padding: 0 !important; }
+#btnPerfect { display: flex; align-items: center; justify-content: center; width: max-content; margin: 8px auto 0; }
+
+/* Leaderboard: an error card with a way to try again; both rows of tabs share one height and one text size */
+.lberr { gap: 6px; margin: 6px 0; padding: 24px 16px 18px; border-radius: 18px; background: var(--track); }
+.lberr-ic { width: 54px; height: 54px; margin-bottom: 4px; border-radius: 50%; display: grid; place-items: center; background: var(--card); color: var(--ink); box-shadow: var(--d1); }
+.lberr-ic svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lberr > span:not(.lberr-ic) { max-width: 32ch; }
+.lberr .lbretry { width: auto; min-height: 46px; margin-top: 10px; padding: 0 24px; font-size: 16px; }
+#dlgBoard .fmts .dbtn, #dlgBoard .fmts.lv .dbtn, #dlgBoard .fmts:not(.lv) .dbtn { height: 42px; min-height: 42px !important; font-size: 14px !important; line-height: 1.1; }
+@media (max-width: 380px) { #dlgBoard .fmts .dbtn, #dlgBoard .fmts.lv .dbtn, #dlgBoard .fmts:not(.lv) .dbtn { font-size: 13px !important; } }
+
+/* Settings: a divider above every row (Water speed too), a roomier "Your data" row, room under the footer */
+.sgroup > .srow + .srow, .sgroup > .srow + .srow.col { border-top: 1px solid var(--hair) !important; }
+.srow:has(.sbtns) { min-height: 64px; padding: 12px 0; gap: 14px; }
+.mfoot { margin: 16px 0 0; padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+
+/* Play rows: the same chevron as the Menu rows; the picked row is outlined inside, so it is exactly as wide as the others */
+#dlgDiff .diffopt { padding-right: 42px !important; }
+#dlgDiff .diffopt .dgo { position: absolute; right: 14px; top: 50%; margin-top: -9px; width: 18px; height: 18px; color: var(--muted); }
+:root:is([data-theme]) #dlgDiff .diffopt:is(.current, [aria-pressed="true"], .on) { box-shadow: inset 0 0 0 2px var(--ui), var(--lift-hi, inset 0 1px 0 rgba(255, 255, 255, .5)), 0 4px 0 rgba(58, 26, 18, .1), 0 16px 26px -16px rgba(58, 26, 18, .5) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt:is(.current, [aria-pressed="true"], .on) { box-shadow: inset 0 0 0 2px var(--ui), var(--lift-hi, inset 0 1px 0 rgba(255, 255, 255, .08)), 0 4px 0 rgba(0, 0, 0, .3), 0 16px 26px -16px rgba(0, 0, 0, .85) !important; }
+
+/* Tries dots: the interface colour (maroon in light, cream on the dark page), not water blue */
+.dots i { background: var(--ui); }
+.dots i.used { background: transparent; }
+/* Dark: a picked segment is maroon with cream text, like the switches and buttons (cream on #8A2A3D is about 7.8:1) */
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: var(--mar, #8A2A3D) !important; }
+:root[data-theme="dark"] .pillseg > button[aria-pressed="true"], :root[data-theme="dark"] #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: #FFF4E6 !important; }
+/* Light: menu icon tiles are maroon too (they were brown-black), matching dark mode and the Play sheet */
+:root[data-theme="light"] .mrow-ic { background: linear-gradient(180deg, #9A3247, #7A2234) !important; color: #FFF4E6 !important; }
+
+/* Badges: every medal has the same layout; the progress bar (or an empty slot of the same size) sits right under the disc */
+#badgeShelves .medal { justify-content: flex-start; }
+#badgeShelves .medal .mbar { order: 1; }
+#badgeShelves .medal .mname { order: 2; }
+#badgeShelves .medal::after { content: ""; order: 1; width: 54px; height: 5px; flex: none; }
+#badgeShelves .medal:has(.mbar)::after { display: none; }
+
+/* Tutorial: the stone tray and Pour share one slot (the tray shows on the stone step, Pour on the others), so there is no
+   empty gap above Pour and Pour still never moves; the instruction box is shorter */
+#learnTry:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); }
+#learnTry > .lt-tray, #learnTry > .lt-go { grid-row: 4; grid-column: 1; align-self: start; }
+#learnTry > .lt-tray:not(.on) { visibility: hidden; pointer-events: none; }
+#learnTry:has(.lt-tray.on) > .lt-go { visibility: hidden; pointer-events: none; }
+#learnTry .learn-say { min-height: 92px !important; }
+
+/* About: the logo wears the same soft oval shadow as the start screen (no square drop shadow) */
+.ab-hero { position: relative; }
+.ab-logo { position: relative; z-index: 1; filter: none !important; }
+.ab-hero::before { content: ""; position: absolute; left: 50%; top: 84px; width: 56px; height: 12px; margin-left: -28px; border-radius: 50%; z-index: 0;
+  background: radial-gradient(closest-side, rgba(58, 26, 18, .26), rgba(58, 26, 18, 0)); }
+html[data-theme="dark"] .ab-hero::before { background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)); }

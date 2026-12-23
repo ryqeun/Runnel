@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 124;
+  var BUILD = 125;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -30,7 +30,8 @@
     var dock = document.getElementById('pourDock');   // Hint sits beside Pour, so it is on screen on every level
     if (dock) dock.insertAdjacentHTML('beforeend', '<button class="chip hintbtn pourhint" type="button" id="chipHint" hidden></button>');
     var prof = document.getElementById('menuProfile');   // the other modes are one tap from the menu too, not only from the level button
-    if (prof) prof.insertAdjacentHTML('afterend', '<button class="mrow" id="menuModes"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">More ways to play<small>Weekly, Rush, Practice and past days</small></span>' + GO + '</button>');
+    if (prof) prof.insertAdjacentHTML('afterend', '<button class="mrow" id="menuModes"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Play<small>Today\u2019s levels, Weekly, Rush, Practice and past days</small></span>' + GO + '</button>');   // named like the sheet it opens
+    document.querySelectorAll('#dlgDiff .diffopt').forEach(function (o) { o.insertAdjacentHTML('beforeend', GO.replace('class="mrow-go"', 'class="mrow-go dgo"')); });   // Play rows lead on like the Menu rows: the same chevron
     var pic = document.getElementById('btnPicture'), sh = document.getElementById('btnShare');   // one Share button: the picture is a choice inside the share sheet
     if (pic) pic.hidden = true;
     if (sh) sh.insertAdjacentHTML('afterend', '<button class="cta alt big" type="button" id="doneModes">More ways to play</button>');
@@ -90,14 +91,14 @@
       c(CHIP.tries, triesFor(d), triesFor(d) + ' tries') + '</span>';
   }
   /* The level's pieces, always under the map on every level: a few clear labelled chips (the level and tries are already shown above) */
-  function lvRowHtml(d, kk) {
+  function lvRowHtml(d, kk, arrowsNow) {
     kk = kk || key;
     var sv = kk ? savedMap(d, kk) : null, pro = d === 'p' && kk && kk >= R.PRO_FROM;
     var cf = kk && kk >= R.CURVE_FROM ? R.CURVE[d] : pro ? R.PRO : R.GARDEN[d];
     var f = sv && sv.fl ? sv.fl.length : cf.flowers, st = sv && sv.k ? sv.k : cf.stones;
     var c = function (ico, txt, cls) { return '<span class="lvp' + (cls ? ' ' + cls : '') + '">' + ico + '<span>' + txt + '</span></span>'; };
     return c(FIRE_ICON, f + ' fire' + (f === 1 ? '' : 's'), 'p-fire') + c(CHIP.stone, st + ' stone' + (st === 1 ? '' : 's'), 'p-stone') +
-      (d === 'b' ? c(CHIP.arrow, 'Arrows', 'p-arrow') : c(CHIP.rock, 'Rocks', 'p-rock')) + (d === 'p' ? c(CHIP.hole, 'Holes', 'p-hole') : '');
+      (d === 'b' ? (arrowsNow ? c(CHIP.arrow, 'Arrows', 'p-arrow') : '') : c(CHIP.rock, 'Rocks', 'p-rock')) + (d === 'p' ? c(CHIP.hole, 'Holes', 'p-hole') : '');
   }
   var lvRowKey = '';
   function renderLvRow() {
@@ -105,9 +106,9 @@
     var ld = practice && practice.past ? practice.pd : diff, lk = practice && practice.past ? practice.past : key;   // past days get their own chips too
     var show = (!practice || !!practice.past) && (ld === 'b' || ld === 'i' || ld === 'p') && !!DIFF[ld];
     el.hidden = !show; if (!show) { lvRowKey = ''; return; }
-    var k = ld + '|' + lk;
+    var an = ld === 'b' && arrowsHere(), k = ld + '|' + lk + '|' + (an ? 1 : 0);   // the Arrows chip shows once arrows can appear (after the first pour), not before
     if (k === lvRowKey) return;
-    lvRowKey = k; el.innerHTML = lvRowHtml(ld, lk);
+    lvRowKey = k; el.innerHTML = lvRowHtml(ld, lk, an);
     el.setAttribute('aria-label', 'On this map: ' + Array.prototype.map.call(el.children, function (x) { return x.textContent; }).join(', '));
     el.setAttribute('role', 'note');
     el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein');
@@ -500,26 +501,12 @@
     if (day && day.pours && P && P.flowers) day.pours.slice(0, Math.max(0, n)).forEach(function (p) { var r = runPour(p.p, p.s); P.flowers.forEach(function (f) { if (r.wet[f]) v[f] = 1; }); });
     firesOut.tag = tag; firesOut.v = v; return v;
   }
-  /* Once the water puts a fire out, the charred logs drift to the corner the river doesn't use, so the water never runs through them */
+  /* Once the water puts a fire out, the charred logs settle in the middle of the square (about half its width), under the
+     height number, the same on every board: the map, Past days, Practice, the tutorial and the results replay */
   function logsAside(c, i, w, list, river, shown, out) {
     var f = c.querySelector('.flw'); if (!f) return;
-    if (!out) { if (c.dataset.lg) { delete c.dataset.lg; f.style.removeProperty('--lx'); f.style.removeProperty('--ly'); } return; }
-    var arms = river.inc[i] || 0, n = list.length;
-    function on(j) { return j >= 0 && j < n && river.wet[j]; }   // the whole river, not just the part drawn so far, so the logs move once
-    if (i >= w && on(i - w) && (river.inc[i - w] & 2)) arms |= 1;
-    if (i + w < n && on(i + w) && (river.inc[i + w] & 1)) arms |= 2;
-    if (i % w && on(i - 1) && (river.inc[i - 1] & 8)) arms |= 4;
-    if ((i + 1) % w && on(i + 1) && (river.inc[i + 1] & 4)) arms |= 8;
-    var best = null;   // corners: name, the two sides it touches, its centre in the square
-    [['tr', 1 | 8, .8, .21], ['br', 2 | 8, .8, .79], ['bl', 2 | 4, .2, .79], ['tl', 1 | 4, .2, .21]].forEach(function (k) {
-      var hit = ((arms & k[1] & 3) ? 1 : 0) + ((arms & k[1] & 12) ? 1 : 0) + (k[0] === 'tl' ? .5 : 0);   // top left holds the height number: logs go there only if every other corner is worse
-      if (!best || hit < best.h) best = { k: k, h: hit };
-    });
-    var k = best.k;
-    if (c.dataset.lg === k[0]) return;
-    c.dataset.lg = k[0];
-    f.style.setProperty('--lx', ((k[2] - .5) / .72 * 100).toFixed(1) + '%');    // .flw is 72% wide, 82% tall, and its logs sit 77% down the square
-    f.style.setProperty('--ly', ((k[3] - .77) / .82 * 100).toFixed(1) + '%');
+    if (!out) { if (c.dataset.lg) delete c.dataset.lg; return; }
+    if (c.dataset.lg !== 'c') c.dataset.lg = 'c';
   }
   function paint(list, w, river, stones, shown, ghostStones, dirs) {
     for (var i = 0; i < list.length; i++) {
@@ -701,7 +688,7 @@
     if (f.rock && f.rock.length && (newbie || featNew)) lg += '<span class="li"><span class="lg rkl"></span>rock = blocked</span>';
     if (f.sink && f.sink.length && (newbie || featNew)) lg += '<span class="li"><span class="lg skl"></span>hole = water falls in and stops here</span>';
     if ($('legend')._h !== lg) { $('legend')._h = lg; $('legend').innerHTML = lg; }
-    $('legend').hidden = (!newbie && !featNew && !keyColours) || isDone();
+    $('legend').hidden = (!newbie && !featNew && !keyColours) || isDone() || !!(practice && !practice.past);   // Rush and Practice: no key line under the board (it pushed Skip and How does this work? off the screen)
     $('howLink').hidden = isDone() || perfect;
     var bl = $('bonusLine'), g = practice ? null : bonusFor();
     bl.hidden = !g;
@@ -752,24 +739,25 @@
       if (fb && !document.querySelector('dialog[open]') && (!ae || ae === document.body || !ae.offsetParent || ae.closest('#pourDock, .ctl-bot'))) try { fb.focus({ preventScroll: true }); } catch (e) {} }
     $('board').classList.toggle('wonglow', beat);
     var hd = practice && practice.past ? practice.pd : diff;   // a past day keeps its level's one hint
-    var hb = $('chipHint'), showHint = !!((!practice && !isDone() || practice && practice.past && !wonMap) && DIFF[hd] && DIFF[hd].hints);
-    hb.hidden = !showHint; $('pourDock').classList.toggle('withhint', showHint);   // Hint sits beside Pour, next to the stones and Undo, so it never scrolls away
+    var hb = $('chipHint'), showHint = !!((!practice || practice.past) && DIFF[hd] && DIFF[hd].hints), hintOn = !!((!practice && !isDone() || practice && practice.past && !wonMap));
+    hb.hidden = !showHint; $('pourDock').classList.toggle('withhint', showHint);   // Hint sits beside Pour, next to the stones and Undo, so it never scrolls away; it stays in place (greyed) when it can't be used, so nothing beside it jumps
     if (showHint) {
       var left = Math.max(0, DIFF[hd].hints - (day.hints || 0)), hbh = HINT_IC + '<span>Hint</span><b class="ucount">' + left + '</b>';
-      hb.disabled = !left || !!anim;
+      hb.disabled = !left || !!anim || !hintOn;
       if (hb._h !== hbh) { hb._h = hbh; hb.innerHTML = hbh; }
       hb.setAttribute('aria-label', 'Hint, ' + left + ' left' + (!practice && !(day.hints) ? '. Using it halves this level\u2019s drops' : ''));
     }
     if (practice && !practice.rush && !wonMap) chips += (practice.past ? '<button class="chip" id="chipPast">Past days</button>' : '<button class="chip" id="chipNewPractice">Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';
 
-    if (practice && practice.rush) chips = rush && !rush.busy && !anim && rush.endAtSet ? '<button class="chip" id="chipRushSkip">Skip this map (\u22125s)</button>' : '';   // stuck on a map? swap it for a little time
+    if (practice && practice.rush) chips = '<button class="chip" id="chipRushSkip"' + (rush && !rush.busy && !anim && rush.endAtSet ? '' : ' disabled') + '>Skip this map (\u22125s)</button>';   // stuck on a map? swap it for a little time (always in place, greyed between maps, so the board never shifts)
     $('chips').innerHTML = chips;
     hint();
     renderSide(); renderMood();
+    if (!anim && !isDone()) fitBoard(true);   // a line that appeared under the map (a bonus, a long message) never pushes the controls off screen
   }
 
   function proSoon() { return 'From ' + new Date(R.PRO_FROM + 'T12:00:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }) + ', Pro gets ' + R.PRO.stones + ' stones and ' + R.PRO.flowers + ' fires'; }   // one wording everywhere
-  var TAP = (window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches)) || 'ontouchstart' in window ? 'Tap' : 'Click';
+  var TAP = (window.matchMedia && (matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: coarse)').matches || matchMedia('(hover: none)').matches)) || 'ontouchstart' in window || (navigator.maxTouchPoints > 0 && !(window.matchMedia && matchMedia('(hover: hover) and (pointer: fine)').matches)) ? 'Tap' : 'Click';   // phones (coarse pointer, no hover, or touch only) say Tap; a mouse says Click
   function tapWord() { return TAP; }   // decided once, so every screen uses the same word
   function tapWords(t) { return TAP === 'Tap' ? t : String(t).replace(/\b([Tt])ap\b/g, function (m, c) { return c === 'T' ? 'Click' : 'click'; }); }
   if (TAP !== 'Tap') ['dlgHelp', 'learnTray', 'dlgLearn'].forEach(function (id) {   // the written help says Click with a mouse, like the live tutorial lines
@@ -925,7 +913,7 @@
     pauseMapClock();
     document.querySelectorAll('dialog[open]').forEach(closeDlg);
     if (rush) stopRush();
-    rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, bonus: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Rush: 90 seconds, one pour per map. 10 points a fire, double when every fire is out (+2 seconds), and a bonus for wins in a row.' };
+    rush = { score: 0, maps: 0, perfects: 0, combo: 0, bestCombo: 0, bonus: 0, endAt: Date.now() + RUSH_MS, left: RUSH_MS, busy: true, timer: 0, last: 'Put out every fire you can. One pour per map.' };   // the full rules were on the start sheet: one short line here, so the board and Skip stay on screen
     $('rushBar').hidden = false; $('rushFill').style.width = '100%';
     rushMap(); rush.busy = true; render();   // Pour shows "Get ready" until Go
     $('par').innerHTML = rushTop(90, 0);
@@ -1083,9 +1071,27 @@
   }
   setInterval(tickSide, 1000); setTimeout(tickSide, 0);
   window.addEventListener('resize', function () { renderSide(); sizeBoard(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { setTimeout(sizeBoard, 0); });   // text heights settle once the font is in
   /* Bigger maps (desktop) get bigger numbers and arrows */
+  /* Phones (portrait): the map takes the room the rest of the screen leaves, so the controls under it (Pour, stones, Undo, Hint,
+     Skip, How does this work?) all fit without scrolling, and the map grows to the full width when there is room.
+     It never goes below the old floor (280px, 300px for 8x8), so squares stay easy to tap on short phones. */
+  var PHONE_MQ = window.matchMedia ? matchMedia('(orientation: portrait) and (max-width: 699px)') : null;
+  function fitBoard(shrinkOnly) {
+    var b = $('board'), app = b && b.parentNode;
+    if (!b || !app || !W) return;
+    if (!PHONE_MQ || !PHONE_MQ.matches || document.documentElement.classList.contains('uiz')) { if (b.style.width) b.style.width = ''; return; }
+    var br = { width: b.offsetWidth, height: b.offsetHeight }, ar = { height: app.offsetHeight };   // layout sizes: the map's arrival animation (a little scale) must not count
+    if (!br.width || !ar.height) return;                 // not on screen yet
+    var cs = getComputedStyle(app), avail = app.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    var vh = window.innerHeight || document.documentElement.clientHeight, rest = ar.height - br.height;
+    var w = Math.floor(Math.max(Math.min(avail, W >= 8 ? 300 : 280), Math.min(avail, vh - rest)));
+    if (shrinkOnly && w >= br.width) return;
+    if (Math.abs(w - br.width) > 1.5) b.style.width = w + 'px';
+  }
   function sizeBoard() {
     var b = $('board'); if (!b || !W) return;
+    fitBoard();
     var cw = b.clientWidth / W;
     b.style.setProperty('--k', Math.max(1, Math.min(2.2, cw / 58)).toFixed(2));
   }
@@ -1576,8 +1582,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     clearInterval(footTimer);
     var f = $('foot');
     var off = navigator.onLine === false ? 'Offline \u00B7 ' : '';
-    if (practice && practice.rush) { var rb = store.get('rushBest', 0); f.textContent = off + 'Rush' + (rb ? ' \u00B7 your best ' + rb : ''); return; }
-    if (practice) { f.textContent = off + (practice.past ? 'Past day \u00B7 not scored' : 'Practice map \u00B7 not scored'); return; }
+    if (practice) { f.textContent = off ? off.replace(' \u00B7 ', '') : ''; return; }   // Rush, Practice and past days already say what they are at the top: no repeated line under the board
     f.classList.remove('cd');
     if (!isDone()) { f.textContent = off ? off.replace(' \u00B7 ', '') : ''; return; }
     if (diff === 'w') { f.textContent = off + 'Weekly challenge \u00B7 a new one comes on Monday'; return; }
@@ -1696,8 +1701,14 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     liveHost(t);
     if (t.showPopover) try { if (!t.matches(':popover-open')) t.showPopover(); } catch (e) {}
     t.textContent = msg;   // the text is there before it slides in, so its width never jumps
-    var row = !document.querySelector('dialog[open]:not(.closing)') && document.querySelector('.ctl-top .status'), rb = row && row.getBoundingClientRect();   // on the map, it sits under the level row, so it never hides the level, the fires or the tries it talks about
-    t.style.setProperty('top', rb && rb.bottom > 0 && rb.bottom < innerHeight / 2 ? Math.round(rb.bottom / zk() + 8) + 'px' : '', 'important');
+    var row = !document.querySelector('dialog[open]:not(.closing)') && document.querySelector('.ctl-top .status'), rb = row && row.getBoundingClientRect();   // on the map, it sits between the header and the map: under the level row when there is room, higher when the note is tall, never over the map
+    var tTop = '';
+    if (rb && rb.bottom > 0 && rb.bottom < innerHeight / 2) {
+      var bd = $('board'), bt = bd ? bd.getBoundingClientRect().top / zk() : 0, th = t.offsetHeight || 48, y = rb.bottom / zk() + 6;
+      if (bt > 0) y = Math.min(y, bt - th - 6);
+      tTop = Math.round(Math.max(4, y)) + 'px';
+    }
+    t.style.setProperty('top', tTop, 'important');
     var sr = $('srLive'); if (!sr) { sr = document.createElement('div'); sr.id = 'srLive'; sr.className = 'sr'; sr.setAttribute('role', 'status'); document.body.appendChild(sr); } liveHost(sr);
     sr.textContent = ''; setTimeout(function () { sr.textContent = msg; }, 30);   // screen readers hear it from a quiet live region
     if (!t.classList.contains('on')) { void t.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(function () { t.classList.add('on'); }); }); }   // the hidden state is drawn once first, so it always slides in instead of jumping
@@ -1982,7 +1993,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Every Stats number, the calendar and the tries chart come from one tally of the per-map records (core.js mapTally),
      so they can't disagree. */
   function tally() { return R.mapTally({ b: store.get('hist:b', {}), i: store.get('hist', {}), p: store.get('hist:p', {}) }, function (d, k) { return store.get(dk(k, d), null); }, todayKey(), triesFor); }
-  function triesSpread(T) { T = T || tally(); var s = T.spread; return { 1: s[1], 2: s[2], 3: s[3], 4: s[4], x: s.x, maps: T.known }; }
+  function triesSpread(T) { T = T || tally(); var s = T.spread; return { 1: s[1], 2: s[2], 3: s[3], 4: s[4], x: s.x, maps: T.known, all: T.maps }; }
   function spreadHtml(mark, T) {
     var d = triesSpread(T);
     if (!d.maps) return '';
@@ -1991,7 +2002,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       ['1', '2', '3', '4', 'x'].map(function (k) { return lbl[k] + ' ' + d[k]; }).join(', ') + '">' + ['1', '2', '3', '4', 'x'].map(function (k) {
       var n = d[k], w = n ? Math.max(4, pc(n)) : 0;   // one shared scale: the bar is the share of all your maps
       return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + (n ? '<small>' + pc(n) + '%</small>' : '') + '</b></div>';
-    }).join('') + '</div><p class="sp-note">Based on ' + d.maps + (d.maps === 1 ? ' map' : ' maps') + '. Not cleared: the tries ran out with a fire still burning.</p>';
+    }).join('') + '</div><p class="sp-note">' + (d.all > d.maps ? 'Based on ' + d.maps + ' of your ' + d.all + ' maps played (the oldest ones didn\u2019t keep how many tries they took).' : (d.maps === 1 ? 'Based on your 1 map played.' : 'Based on all ' + d.maps + ' maps played.')) + ' Not cleared: the tries ran out with a fire still burning.</p>';   // says plainly how it matches "Maps played" above
   }
   function renderDays(T) {
     T = T || tally();
@@ -2658,7 +2669,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
           $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. ' + tapWord() + ' play to watch it.';
         });
       };
-    }).catch(function () { if (ask !== loadBoard.n) return; $('boardList').classList.remove('loading'); $('boardList').innerHTML = ''; $('boardInfo').textContent = 'Couldn\u2019t reach the leaderboard right now. Your scores are saved on this device and are sent once it\u2019s back.'; });
+    }).catch(function () {   // a calm card with a way to try again, not bare text over an empty sheet
+      if (ask !== loadBoard.n) return; $('boardList').classList.remove('loading'); $('boardInfo').textContent = '';
+      $('boardList').innerHTML = '<li class="lbempty lberr"><span class="lberr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z"/><path d="M12 9.5v4M12 16.4v.1"/></svg></span><b>Can\u2019t reach the leaderboard</b><span>Your scores are saved on this device and are sent once it\u2019s back.</span><button class="cta alt lbretry" type="button" id="boardRetry">Try again</button></li>';
+      $('boardList').onclick = function (e) { if (e.target.closest('#boardRetry')) loadBoard(); };
+    });
   }
   /* Leaderboard rows: a friendly stand-in name for players who haven't chosen one, and a score that reads in words. */
   function lbName(r) { return r.name || r.alias || 'Anonymous'; }
@@ -2872,7 +2887,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (byName.Rush) byName.Rush[0] = 'Rush and Practice';
     byName['Rush and Practice'] = byName.Rush;
     ['Levels', 'Sharing', 'Collection'].forEach(function (n) { if (!byName[n]) { byName[n] = [n, []]; SHELVES.push(byName[n]); } });
-    SHELVES.forEach(function (sh) { sh[1] = sh[1].filter(function (b) { if (moveTo[b.id]) { byName[moveTo[b.id]][1].push(b); return false; } return true; }); });
+    SHELVES.forEach(function (sh) { sh[1] = sh[1].filter(function (b) { if (moveTo[b.id] && byName[moveTo[b.id]] !== sh) { byName[moveTo[b.id]][1].push(b); return false; } return true; }); });   // a badge that already sits on its new shelf stays there (it used to be moved again and lost: Summit and Messenger never showed)
     LADDERS.forEach(function (L) {
       L[3].forEach(function (st) {
         var id = 'L' + L[0] + st[0];
@@ -3160,7 +3175,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       return list.map(function (u) {
         var ok = unlocked(u), on = u.id === cur;
         return '<button class="skin' + (on ? ' on' : '') + '" data-skin="' + kind + ':' + u.id + '"' + (ok ? '' : ' disabled') + ' aria-pressed="' + on + '">' +
-          '<i style="background:' + u.c + '"></i><span>' + u.name + '</span><small>' + (ok ? (on ? 'In use' : tapWord() + ' to use') : u.badge ? 'Badge: ' + badgeName(u.badge).name + (badgeName(u.badge).d ? ' (' + badgeName(u.badge).d.replace(/ \u00b7 .*$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) + ')' : '') : 'Rank ' + (u.lv + 1)) + '</small></button>';
+          '<i style="background:' + u.c + '"></i><span>' + u.name + '</span><small>' + (ok ? (on ? 'In use' : tapWord() + ' to use') : u.badge ? badgeName(u.badge).name + ' badge' + (badgeName(u.badge).d ? ': ' + badgeName(u.badge).d.replace(/ \u00b7 .*$/, '').replace(/ \(.*\)$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : '') : 'Rank ' + (u.lv + 1)) + '</small></button>';
       }).join('');
     };
     $('colStones').innerHTML = skin(STONES, store.get('stoneSkin', 'pebble'), 'stone');
