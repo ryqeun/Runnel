@@ -3476,3 +3476,136 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] dialog::before { background: #4A1420 !important; }
 :root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #866C66 !important; }
 :root[data-theme="dark"] #dlgDiff .diffopt.locked::after { background-color: #2B070B !important; }
+/* Build 133: dark mode copies light mode's STRUCTURE, with the colours swapped (see light rules in the notes):
+   one layer per part, a fill a shade off the page, a thin ring and a lip only where light has them. Darker maroon. */
+:root[data-theme="dark"] { --bg: #110204 !important; --tray: #2A060C !important; --line: #FFF4E6 !important; --ui-shade: #D9C2AC !important; }
+:root[data-theme="dark"] body { background-color: #110204 !important; }
+/* Header buttons and the level picker: light = card fill, 2px ink ring, 3px ink lip. Dark = card fill a hair off the page, 2px cream ring, 3px cream lip */
+:root[data-theme="dark"] body header .icon, :root[data-theme="dark"] body header .icon[aria-pressed="true"], :root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff {
+  background: #1C0307 !important; color: #FFF4E6 !important; border: 2px solid #FFF4E6 !important; box-shadow: 0 3px 0 #FFF4E6 !important; }
+:root[data-theme="dark"] body header .icon:active, :root[data-theme="dark"] body #btnDiff:active { box-shadow: 0 1px 0 #FFF4E6 !important; }
+/* Board: light = one tan tray a shade off the page, 3px ink ring, soft shadow. Dark = one maroon tray a shade off the page, 3px cream ring, soft shadow */
+:root[data-theme="dark"] body .board { background: #2A060C !important; border: 3px solid #FFF4E6 !important; padding: 7px !important;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, .35), 0 22px 44px -20px rgba(0, 0, 0, .9), 0 6px 14px -8px rgba(0, 0, 0, .6) !important; }
+/* Chips: light = card fill, no ring, soft shadow */
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  background: #1C0307 !important; border-color: transparent !important; box-shadow: inset 0 0 0 1px #3A0C14, 0 2px 0 #060001, 0 6px 12px -8px rgba(0, 0, 0, .8) !important; }
+/* Stone tray: light = a shade darker than the board, no ring, sunk wells. Dark = a shade lighter than the board, no ring, sunk wells */
+:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #3A0912, #300710) !important;
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, .55), inset 0 -1px 0 rgba(255, 244, 230, .08), 0 1px 0 rgba(255, 244, 230, .05) !important; }
+:root[data-theme="dark"] body .plate { background: radial-gradient(circle at 50% 42%, #160306 0 52%, #110204 70%, #3E0B15 100%) !important;
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, .6), inset 0 -2px 2px rgba(255, 244, 230, .08) !important; }
+/* Pour: light = maroon fill, darker same-hue lip. Dark = cream fill, darker cream lip */
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn) { background: #FFF4E6 !important; color: #5C0A18 !important; box-shadow: 0 4px 0 #D9C2AC, 0 10px 18px -8px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn):active { box-shadow: 0 1px 0 #D9C2AC, 0 4px 8px -6px rgba(0, 0, 0, .85) !important; }
+/* Undo: light = card fill pill, soft shadow; disabled the same pill faded but readable */
+:root[data-theme="dark"] body #stUndo { background: #1C0307 !important; color: #FFF4E6 !important; box-shadow: inset 0 0 0 1px #3A0C14, 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body #stUndo[disabled] { opacity: 1 !important; background: #170306 !important; color: #A9878D !important; box-shadow: inset 0 0 0 1px #2A070D !important; }
+:root[data-theme="dark"] body #stUndo .ucount { background: #2E0810 !important; color: inherit !important; }
+/* Build 133: sheets and their cards one step darker too, same spacing between layers */
+:root[data-theme="dark"] { --card: #33090F !important; --track: #33090F !important; }
+:root[data-theme="dark"] dialog, :root[data-theme="dark"] .dlg-head { background-color: #1D0408 !important; }
+/* Build 133, mirror critic round 1: true red maroon (blue = green), no glowing pink rims, soft shadows like light, warm-neutral muted text */
+:root[data-theme="dark"] { --bg: #0F0203 !important; --card: #33090C !important; --track: #33090C !important; --hair: #3F0F13 !important; --muted: #B99C9A !important; --tray: #2A0709 !important; }
+:root[data-theme="dark"] body { background-color: #0F0203 !important; }
+:root[data-theme="dark"] dialog, :root[data-theme="dark"] .dlg-head { background-color: #1A0405 !important; border-color: #2C0A0C !important; }
+:root[data-theme="dark"] dialog::before { background: #360C10 !important; }
+:root[data-theme="dark"] dialog .close, :root[data-theme="dark"] dialog .mback { background: #33090C !important; }
+/* Cards in sheets: one fill, soft shadow, barely-there top highlight (light has no visible rim) */
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup { background: linear-gradient(180deg, #3B1013, #30090B) !important; border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 225, 215, .05), 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #DCBFB3, 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+/* Locked row fades as a whole, like light */
+:root[data-theme="dark"] #dlgDiff .diffopt.locked { opacity: .55 !important; background: linear-gradient(180deg, #3B1013, #30090B) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b, :root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: inherit !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #FFF4E6 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::after { background-color: #5C0A18 !important; }
+/* Switches and segments */
+:root[data-theme="dark"] .switch { background: #440D10 !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #E6CFC3 !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #130203 !important; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .6) !important; }
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: 0 2px 0 #C4A596, 0 3px 6px rgba(0, 0, 0, .55) !important; }
+/* Game page: buttons one shade off the page, board ring calmer cream, chips and Undo without rims */
+:root[data-theme="dark"] body header .icon, :root[data-theme="dark"] body header .icon[aria-pressed="true"], :root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: #1C0405 !important; }
+:root[data-theme="dark"] body .board { background: #2A0709 !important; border-color: #EADBC8 !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  background: #2A0709 !important; box-shadow: 0 2px 0 #060001, 0 6px 12px -6px rgba(0, 0, 0, .8) !important; }
+:root[data-theme="dark"] body #stUndo { background: #1C0405 !important; box-shadow: 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body #stUndo[disabled] { background: #1A0405 !important; color: #B9A495 !important; box-shadow: none !important; }
+:root[data-theme="dark"] body #stUndo .ucount { background: #2A0709 !important; }
+/* Pour: a soft top gloss like light's */
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn) { background: linear-gradient(180deg, #FFFAF3 0%, #F3E3CF 55%, #F3E3CF 100%) !important; box-shadow: 0 4px 0 #CDB296, 0 10px 18px -8px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn):active { box-shadow: 0 1px 0 #CDB296, 0 4px 8px -6px rgba(0, 0, 0, .85) !important; }
+/* Stone tray: bevel like light, wells as shallow cups, not holes */
+:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #3A0A0E, #300709) !important; box-shadow: inset 0 2px 0 rgba(0, 0, 0, .35), inset 0 -3px 0 #24050A, 0 1px 0 rgba(255, 244, 230, .05) !important; }
+:root[data-theme="dark"] body .plate { background: radial-gradient(circle at 50% 40%, #2A0709 0%, #1C0405 70%, #140203 100%) !important; box-shadow: inset 0 3px 5px rgba(0, 0, 0, .55), inset 0 -2px 2px rgba(255, 244, 230, .07) !important; }
+/* Build 133, mirror critic round 2: steps between layers as small as light's, so surfaces read soft, not as heavy slabs */
+:root[data-theme="dark"] { --card: #2C0A0D !important; --track: #2C0A0D !important; --hair: #3D1517 !important; }
+:root[data-theme="dark"] dialog::backdrop { background-color: rgba(5, 0, 1, .7) !important; }
+:root[data-theme="dark"] dialog { border-top: 1px solid rgba(255, 244, 230, .10) !important; }
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup { background: linear-gradient(180deg, #2C0A0D, #24070A) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .07), 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked { background: linear-gradient(180deg, #2C0A0D, #24070A) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #DCBFB3, inset 0 1px 0 rgba(255, 244, 230, .07), 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #160405 !important; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .45) !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  background: #24070A !important; box-shadow: inset 0 0 0 1px #3A1517, 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body #stUndo[disabled] { color: #8A6A66 !important; }
+:root[data-theme="dark"] body #stUndo[disabled] .ucount { background: #24070A !important; color: #8A6A66 !important; }
+:root[data-theme="dark"] body .plate { background: radial-gradient(closest-side, #2C0B0D 55%, #170304 100%) !important; }
+:root[data-theme="dark"] body .board { border-color: #F3E6D6 !important; }
+:root[data-theme="dark"] body header .icon, :root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { border-color: #F3E6D6 !important; box-shadow: 0 3px 0 #F3E6D6 !important; }
+/* Build 133, mirror critic round 3 */
+/* Switches: the knob of a switch that is on is a true maroon, so it reads as a knob, not a hole */
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5C0A18 !important; border-color: #FFF4E6 !important; }
+:root[data-theme="dark"] { --hair: #3F1519 !important; }
+:root[data-theme="dark"] .dlg-head { border-bottom-color: #2C0B0E !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #F3E6D6, inset 0 1px 0 rgba(255, 244, 230, .07), 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #B9A99F !important; }
+/* Stone tray: a clear step off the page like light's tan tray, wells a step darker with a rim */
+:root[data-theme="dark"] body .plates { background: #3D1216 !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body .plate { background: #1A0507 !important; box-shadow: inset 0 0 0 1.5px #2A0A0D, inset 0 2px 3px rgba(0, 0, 0, .6) !important; }
+:root[data-theme="dark"] body #stUndo[disabled] { background: #230609 !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  box-shadow: inset 0 0 0 1.5px #4A1C20, 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn) { box-shadow: 0 4px 0 #D4BFA6, 0 10px 18px -8px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn):active { box-shadow: 0 1px 0 #D4BFA6, 0 4px 8px -6px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .board { border-color: #E9D8C4 !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .06), 0 2px 0 rgba(0, 0, 0, .35), 0 22px 44px -20px rgba(0, 0, 0, .9) !important; }
+/* Build 133, mirror critic round 4 */
+:root[data-theme="dark"] { --card: #2F0A0E !important; --track: #2F0A0E !important; --hair: #451216 !important; }
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup, :root[data-theme="dark"] #dlgDiff .diffopt.locked { background: linear-gradient(180deg, #330B0F, #2C090C) !important; }
+:root[data-theme="dark"] dialog .close, :root[data-theme="dark"] dialog .mback { background: #3A0C10 !important; }
+:root[data-theme="dark"] body .board { background: #330A0E !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #EAD5BC !important; }
+:root[data-theme="dark"] .switch:not([aria-checked="true"]) i { background: #140304 !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #140304 !important; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: 0 2px 0 #D4BFA6, 0 3px 6px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #C9B0A9 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::after { background-color: #1C0405 !important; }
+:root[data-theme="dark"] body .plates { background: #4F171C !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), 0 1px 0 rgba(255, 244, 230, .05) !important; }
+:root[data-theme="dark"] body .plate { background: #1A0406 !important; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 244, 230, .06) !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  box-shadow: inset 0 0 0 1px #4A161B, 0 2px 0 #060001 !important; }
+/* Build 133, mirror critic round 5: tiles exactly as in light, a dark mat so tiles separate by darkness, quiet dividers, rows with a lip */
+:root[data-theme="dark"] body .board .cell:not(.wet):not(.stone) { filter: none !important; }
+:root[data-theme="dark"] body .board { background: #1F0608 !important; }
+:root[data-theme="dark"] .sgroup > .srow + .srow, :root[data-theme="dark"] .mlist .mrow + .mrow { border-top-color: #3F1A1C !important; }
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup { box-shadow: inset 0 1px 0 #3F1216, 0 2px 0 #050000, 0 8px 14px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #F3E6D6, inset 0 1px 0 #3F1216, 0 2px 0 #050000, 0 8px 14px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] dialog .close, :root[data-theme="dark"] dialog .mback { background: #2F0A0D !important; }
+:root[data-theme="dark"] dialog::before { background: #4A1A1E !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b { color: #8A6F6D !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: #6E5555 !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5E0E16 !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn { border: 0 !important; box-shadow: 0 2px 0 #050000 !important; }
+:root[data-theme="dark"] body .plates { background: #4A1418 !important; }
+:root[data-theme="dark"] body .plate { background: #2E0A0D !important; }
+/* Build 133, mirror critic round 6: knob the same in both states like light, readable locked row, quieter tray and grabber */
+:root[data-theme="dark"] .switch i, :root[data-theme="dark"] .switch:not([aria-checked="true"]) i, :root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5E0E16 !important; border-color: #FFF4E6 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked { opacity: .7 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b { color: #9A7F7D !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: #7D6362 !important; }
+:root[data-theme="dark"] dialog::before { background: #3A0F13 !important; }
+:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #3E0F13, #2E090D) !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), inset 0 -2px 0 rgba(0, 0, 0, .35) !important; }
+:root[data-theme="dark"] body .plate { background: #1A0405 !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { border: 1px solid #2A080C !important; }
