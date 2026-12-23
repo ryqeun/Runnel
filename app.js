@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 131;
+  var BUILD = 132;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
     setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
@@ -1276,7 +1276,7 @@
   var barCur = null, barRaf = 0;
   function rgbOf(c) { var m = String(c || '').match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : null; }
   function barTarget() {
-    var bg = rgbOf(getComputedStyle(document.body).backgroundColor) || (document.documentElement.dataset.theme === 'dark' ? [24, 2, 6] : [255, 244, 230]);
+    var bg = rgbOf(getComputedStyle(document.body).backgroundColor) || (document.documentElement.dataset.theme === 'dark' ? [26, 3, 5] : [255, 244, 230]);
     if (document.querySelector('dialog[open]:not(.closing)')) bg = bg.map(function (v, i) { return v * .58 + [26, 12, 9][i] * .42; });   // the same tint as the sheet's backdrop
     return bg;
   }
