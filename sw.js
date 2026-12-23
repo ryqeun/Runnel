@@ -45,8 +45,11 @@ self.addEventListener('fetch', e => {
       }
       return res;
     } catch (err) {
-      const hit = (await caches.match(cacheKey(u))) || await caches.match(req, { ignoreSearch: true });
-      return hit || (req.mode === 'navigate' ? caches.match('index.html') : Response.error());
+      const hit = (await caches.match(cacheKey(u))) || await caches.match(req, { ignoreSearch: true }) ||
+        (req.mode === 'navigate' ? (await caches.match('./')) || await caches.match('index.html') : null);   // the page itself, from the scope root first
+      if (!hit) return Response.error();
+      // a copy saved after a redirect (the host sends /index.html on to /) is refused for a page load, so hand back a plain copy
+      return hit.redirected ? new Response(hit.body, { status: hit.status, statusText: hit.statusText, headers: hit.headers }) : hit;
     }
   })());
 });

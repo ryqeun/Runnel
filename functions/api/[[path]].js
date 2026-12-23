@@ -445,9 +445,10 @@ async function postScore(env, request, body) {
 
 async function getBoard(env, url) {
   const db = env.DB, diff = url.searchParams.get('diff'), date = url.searchParams.get('date') || '';
-  if (diff === 't' && date === 'all') return getAllTime(db, url.searchParams.get('uid'));
+  const q = url.searchParams.get('uid'), uid = UID_RE.test(q || '') ? q : null;   // a made-up id is just left out: no database read for it
+  if (diff === 't' && date === 'all') return getAllTime(db, uid);
   if (!['b', 'i', 'p', 't', 'w'].includes(diff) || !boardDayOk(date, diff)) return bad('Bad request.');   // only days that have maps, so made-up dates can't crowd the cache
-  if (diff === 't') return getTotal(db, date, url.searchParams.get('uid'));
+  if (diff === 't') return getTotal(db, date, uid);
   const rows = await remember('day:' + date + ':' + diff, 15e3, async () => (await db.prepare(
     'SELECT s.uid, p.name, p.av, p.num, s.count, s.pour, s.stones, COALESCE(t.n, 0) AS tries FROM gscores s JOIN players p ON p.uid = s.uid ' +
     'LEFT JOIN gtries t ON t.date = s.date AND t.diff = s.diff AND t.uid = s.uid ' +
@@ -459,7 +460,6 @@ async function getBoard(env, url) {
   ).bind(date, diff).all()).results || []);
   const total = all.length;
   let me = null;
-  const uid = url.searchParams.get('uid');
   const mine = uid && all.find(x => x.uid === uid);
   if (mine) {   // same order as the list: most fires first, then fewest tries
     const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);

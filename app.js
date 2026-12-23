@@ -429,7 +429,7 @@
     ['hints', 'ms', 'acc'].forEach(function (f) { if (f in x) x[f] = Math.max(0, +x[f] || 0); });   // damaged counters read as 0, never NaN
     if (P && k === key && d === diff) {   // the map is loaded: trust nothing the map itself can check
       x.stones = x.stones.filter(function (i, n, a) { return Number.isInteger(i) && canHoldStone(i) && a.indexOf(i) === n; });
-      x.pours.forEach(function (p) { p.s = p.s.filter(function (i) { return Number.isInteger(i) && canHoldStone(i); }); p.c = runPour(p.p, p.s).count; });
+      x.pours.forEach(function (p) { if (!Number.isInteger(p.p) || p.p < 0 || p.p >= W * W) p.p = P.spring !== undefined ? P.spring : P.pour; p.s = p.s.filter(function (i) { return Number.isInteger(i) && canHoldStone(i); }); p.c = runPour(p.p, p.s).count; });   // water always starts at the spring
     }
     return x;
   }
@@ -1116,12 +1116,11 @@
   function renderSide() {
     var side = $('side');
     if (!side || getComputedStyle(side).display === 'none') return;
-    var lvl = diff;
     $('sdTopTitle').textContent = 'Today\u2019s best players';
-    if (Date.now() - sideBoardAt > 20000) { sideBoardAt = Date.now(); loadSideBoard(lvl); }
+    if (Date.now() - sideBoardAt > 20000) { sideBoardAt = Date.now(); loadSideBoard(); }
   }
-  function loadSideBoard(lvl) {
-    var a = acct(), finished = trailState(todayKey()).state !== 'playing';
+  function loadSideBoard() {
+    var a = acct();
     api('board?diff=t&date=' + todayKey() + (a ? '&uid=' + a.uid : '')).then(function (j) {
       if (!j || !j.ok) throw 0;
       $('sdTop').innerHTML = j.top.length ? j.top.slice(0, 10).map(function (r) {
@@ -1566,9 +1565,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Days played across all levels: the friendly streak (any finished or attempted map counts). */
   function playedDays() {
     var set = {};
-    ['', ':b', ':p'].forEach(function (sfx) { Object.keys(store.get('hist' + sfx, {})).forEach(function (k) { set[k] = (set[k] || 0) | 1; }); });
+    var isDay = function (k) { return /^\d{4}-\d\d-\d\d$/.test(k); };   // a damaged key (an old version, a hand-edited backup) never bends the streak maths
+    ['', ':b', ':p'].forEach(function (sfx) { Object.keys(store.get('hist' + sfx, {})).filter(isDay).forEach(function (k) { set[k] = (set[k] || 0) | 1; }); });
     var won = {};   // gold only when every fire is out on all three levels that day
-    ['', ':b', ':p'].forEach(function (sfx) { var hh = store.get('hist' + sfx, {}); Object.keys(hh).forEach(function (k) { if (hh[k].b >= hh[k].p) won[k] = (won[k] || 0) + 1; }); });
+    ['', ':b', ':p'].forEach(function (sfx) { var hh = store.get('hist' + sfx, {}); Object.keys(hh).filter(isDay).forEach(function (k) { if (hh[k].b >= hh[k].p) won[k] = (won[k] || 0) + 1; }); });
     Object.keys(won).forEach(function (k) { if (won[k] >= 3) set[k] = 3; });
     return set;
   }
@@ -1590,7 +1590,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     Object.keys(set).forEach(function (k) { if (k < today && (!lp || k > lp)) lp = k; });
     if (!lp || !st.have) return;
     var gap = [], k = dayStep(lp, 1);
-    while (k < today) { if (!st.used[k]) gap.push(k); k = dayStep(k, 1); }
+    while (k < today && gap.length <= 2) { if (!st.used[k]) gap.push(k); k = dayStep(k, 1); }   // more than 2 missed days can't be covered: stop counting
     if (!gap.length || gap.length > st.have || gap.length > 2) return;
     var run = 0; k = lp; while (set[k] || st.used[k]) { if (set[k]) run++; k = dayStep(k, -1); }
     if (run < 2) return;   // nothing worth saving
@@ -2512,7 +2512,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('ioHelp').textContent = 'Making your code\u2026';
     if (a && a.uid && a.token) api('transfer', { uid: a.uid, token: a.token }).then(function (j) {
       if (j && j.ok && j.code) show(j.code, 'Paste this into Restore on your other device within 24 hours. It works once: your name moves there, and this device gets a new nickname. Don\u2019t share it.');
-      else if (j && j.status === 410 && j.gone) { var ag = acct(); if (ag && ag.uid === a.uid) { myAcct(true); renderName(); } show(null, 'This code brings your progress. Your leaderboard data was deleted, so there\u2019s no name to move.'); }
+      else if (j && j.status === 410 && j.gone) { var ag = acct(); if (ag && ag.uid === a.uid) newId(); show(null, 'This code brings your progress. Your leaderboard data was deleted, so there\u2019s no name to move.'); }
       else show(null, 'This code brings your progress. Your leaderboard name stays here (try again when online to move it too).');
     }, function () { show(null, 'This code brings your progress. Your leaderboard name stays here (try again when online to move it too).'); });
     else show(null, 'This code brings your stats, badges and settings to another device.');
@@ -2544,8 +2544,15 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
       store.set('lastBackup', exportCode());               // recovery copy of what was here before
-      Object.keys(localStorage).forEach(function (k) { if (k.indexOf('runnel:v1:') === 0 && !NOT_IN_CODE[k]) localStorage.removeItem(k); });   // this phone's account and unsent scores stay unless a name moves here
-      keys.forEach(function (k) { localStorage.setItem(k, data[k]); });
+      var mine = function () { return Object.keys(localStorage).filter(function (k) { return k.indexOf('runnel:v1:') === 0 && !NOT_IN_CODE[k]; }); };
+      var before = {}; mine().forEach(function (k) { before[k] = localStorage.getItem(k); });
+      mine().forEach(function (k) { localStorage.removeItem(k); });   // this phone's account and unsent scores stay unless a name moves here
+      try { keys.forEach(function (k) { localStorage.setItem(k, data[k]); }); }
+      catch (full) {   // storage full halfway: put this device's own progress back, never leave it half replaced
+        mine().forEach(function (k) { localStorage.removeItem(k); });
+        Object.keys(before).forEach(function (k) { try { localStorage.setItem(k, before[k]); } catch (e) {} });
+        toast('Not enough storage on this device to restore that code. Nothing was changed.'); return;
+      }
       closeDlg($('dlgIO')); diff = store.get('diff', 'i'); loadSettings(); applyTheme(); applyCosmetics();
       applySettings(); goToday(); helpIcon();   // a restored history can put How to play into the menu right away
       var pic = typeof data._av === 'number' && data._av >= 0 && data._av < AV_COUNT ? data._av : -1;
@@ -2611,8 +2618,21 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   function myAcct(fresh) {
     var a = acct();
-    if (fresh || !a || !a.uid || !a.token) { a = { uid: hex(8), token: hex(16), name: fresh ? null : (a && a.name) || null }; store.set('acct', a); }
+    if (fresh || !a || !a.uid || !a.token) { a = { uid: hex(8), token: hex(16), name: fresh ? null : (a && a.name) || null }; store.set('acct', a); store.set('keyRotated', 1); }   // a key made here was never inside a backup code, so it needs no swap
     return a;
+  }
+  /* A brand-new leaderboard id has no earlier maps on the server, so an Intermediate or Pro score waiting in the outbox would be
+     refused ("Clear the earlier map first") and lost. So every waiting day goes again from its first try (core.js resendFromStart). */
+  function rebuildOutbox() {
+    var box = store.get('outbox', []);
+    if (box.length) store.set('outbox', R.resendFromStart(box, function (d, k) { return store.get(dk(k, d), null); }, store.get('offBoard', '')));
+  }
+  function newId(rebuild) { myAcct(true); renderName(); if (rebuild !== false) rebuildOutbox(); }
+  /* The key swap's reply was lost but the server took the new key: use it (keeps the name, picture and number). */
+  function adoptPending() {
+    var a = acct();
+    if (!a || !a.pending || a.pending === a.token) return false;
+    a.token = a.pending; delete a.pending; store.set('acct', a); return true;
   }
   var API_MS = 8000;   // a request that hangs longer is given up (a hung one would leave scores waiting forever)
   function api(path, body) {
@@ -2642,8 +2662,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var next = a.pending || hex(16);
     a.pending = next; store.set('acct', a);   // saved before asking, so a lost reply can't strand this phone
     api('rotate', { uid: a.uid, token: a.token, next: next }).then(function (j) {
-      if (j && j.ok && !j.fresh) store.set('acct', { uid: a.uid, token: next, name: a.name || null });
-      else if (j && j.ok) { delete a.pending; store.set('acct', a); }
+      var cur = acct();   // read again: a name or picture saved meanwhile stays, and a newer id is never written over
+      if (j && j.ok && cur && cur.uid === a.uid) { if (!j.fresh) cur.token = next; delete cur.pending; store.set('acct', cur); }
       if (j && j.ok) store.set('keyRotated', 1);
       rotating = false; flushScores();
     }, function () { rotating = false; });
@@ -2652,7 +2672,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   setTimeout(function () {   // has this phone's name moved to another phone? Then say so now, not at the next score
     var a = acct(); if (!a || !a.uid || !a.token || rotating || !store.get('keyRotated', 0)) return;
     api('check', { uid: a.uid, token: a.token }).then(function (j) {
-      if (j && j.status === 401 && !(a.pending && a.pending !== a.token)) { myAcct(true); renderName(); toast('Your leaderboard name moved to another device. This one has a new nickname now.'); }
+      if (j && j.status === 401 && !(a.pending && a.pending !== a.token)) { newId(); toast('Your leaderboard name moved to another device. This one has a new nickname now.'); }
     }, function () {});
   }, 6000);
   function flushScores() {
@@ -2666,15 +2686,14 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (j && j.ok) store.set('hasRecords', true);
       if (j && j.ok && j.uid && j.token) store.set('acct', { uid: j.uid, token: j.token, name: a.name || null });
       if (j && j.status === 401) {
-        var a1 = acct();
-        if (a1 && a1.pending && a1.pending !== a1.token) { store.set('acct', { uid: a1.uid, token: a1.pending, name: a1.name || null }); flushScores(); return; }   // a key swap whose reply was lost
-        myAcct(true); toast('Your leaderboard name moved to another device. This one has a new nickname now.'); flushScores(); return;
+        if (adoptPending()) { flushScores(); return; }   // a key swap whose reply was lost
+        var a1 = acct(); if (a1 && a1.uid === a.uid) newId();   // (another tab may have moved on already)
+        toast('Your leaderboard name moved to another device. This one has a new nickname now.'); flushScores(); return;
       }
       if (j && j.status === 410 && j.gone) {   // this id was deleted (maybe a Delete whose reply never arrived): it never comes back, so start a new nickname
-        var a2 = acct(); if (a2 && a2.uid === a.uid) { myAcct(true); renderName(); }
-        if (!x.re && (x.diff === 'w' || store.get('offBoard', '') !== x.date)) {   // ...and send these scores once more under it, instead of dropping them
-          store.set('outbox', R.resendFromStart(store.get('outbox', []), function (d, k) { return store.get(dk(k, d), null); }, store.get('offBoard', ''))); flushScores(); return;   // each waiting day again from its first try (core.js)
-        }
+        var a2 = acct(), again = !x.re && (x.diff === 'w' || store.get('offBoard', '') !== x.date);   // ...and send these scores once more under it, instead of dropping them (a resent one never loops)
+        if (a2 && a2.uid === a.uid) newId(again); else if (again) rebuildOutbox();
+        if (again) { flushScores(); return; }
       }
       if (j && j.closed && !flushScores.toldLate) { flushScores.toldLate = true; toast('A late score from ' + (x.diff === 'w' ? 'an earlier week' : dayName(x.date)) + ' missed the leaderboard. It\u2019s still saved on this device.'); }   // dropped below: say so once, never silently
       if (j && j.status === 429) { retryFlush(); return; }   // too busy: keep the score and send it later
@@ -2818,14 +2837,18 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('mpName').textContent = nm || 'Your profile'; $('mpPid').textContent = myNum() ? 'Player #' + myNum() : 'Picture, name and player number';
   }
   function saveName(name, again) {
+    if (rotating) { setTimeout(function () { saveName(name, again); }, 250); return; }   // a key swap is on its way: send with the key it ends on
     var a = myAcct(), btn = $('nameSave');
     $('nameErr').textContent = ''; btn.disabled = true; btn.classList.add('busy');
     var done = function () { btn.disabled = false; btn.classList.remove('busy'); };
     api('name', { uid: a.uid, token: a.token, name: name, av: pickAv >= 0 ? pickAv : myAv() }).then(function (j) {
-      if (j && (j.status === 401 || j.status === 410) && !again) { myAcct(true); done(); saveName(name, true); return; }   // this key stopped working, or this player was deleted: start again as a new player
+      if (j && j.status === 401 && adoptPending()) { done(); saveName(name, again); return; }   // a key swap whose reply was lost
+      if (j && (j.status === 401 || j.status === 410) && !again) { newId(); done(); saveName(name, true); return; }   // this key stopped working, or this player was deleted: start again as a new player
       done();
       if (!j || !j.ok) { $('nameErr').textContent = serverSays(j, 'Couldn\u2019t save your name right now. Try again in a minute.', true); return; }
-      store.set('acct', { uid: j.uid, token: j.token || a.token, name: j.name, num: j.num || a.num, av: j.av >= 0 ? j.av : (pickAv >= 0 ? pickAv : myAv()) });
+      var cur = acct(); cur = cur && cur.uid === j.uid ? cur : {};   // anything else kept on the account (a waiting key swap) stays
+      cur.uid = j.uid; cur.token = j.token || cur.token || a.token; cur.name = j.name; cur.num = j.num || a.num; cur.av = j.av >= 0 ? j.av : (pickAv >= 0 ? pickAv : myAv());
+      store.set('acct', cur);
       if (j.name) { var hv = store.get('badges', {}); if (!hv.named) { hv.named = key; store.set('badges', hv); badgeToast('named'); } }
       renderName(); var nb = $('dlgName').dataset.back; if (nb) sheetBack($('dlgName')); else closeDlg($('dlgName')); if (nb === 'dlgBoard' || $('dlgBoard').open) setTimeout(loadBoard, 260); toast(j.name ? 'Saved. You\u2019re ' + j.name + ' on leaderboards.' : 'Saved. You\u2019re ' + myAlias() + ' on leaderboards.');
     }, function () { done(); $('nameErr').textContent = 'No connection right now. Try again in a moment.'; });
@@ -3664,7 +3687,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         if (j && j.ok) {
           forgetting = false; clearTimeout(retryFlush.t);
           var td = todayKey(), keep = store.get('outbox', []).filter(function (x) { return x.diff === 'w' || x.date !== td; });   // only today's daily scores stay off the board: a waiting Weekly try or a late score from another day still goes, under the new nickname
-          store.set('outbox', keep); store.set('hasRecords', false); store.set('offBoard', td); $('rowForget').hidden = true; myAcct(true); renderName();
+          store.set('outbox', keep); store.set('hasRecords', false); store.set('offBoard', td); $('rowForget').hidden = true; newId();   // a late Intermediate or Pro score goes again from that day's first try
           toast('Deleted. Your scores count again from tomorrow.'); if (keep.length) flushScores(); return;
         }
         forgetting = false; flushScores();
@@ -4171,13 +4194,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   (function tidySavedMaps() {
     try {
       var cut = dayStep(todayKey(), -60), keys = Object.keys(localStorage);
-      keys.forEach(function (lk) {
+      keys.forEach(function (lk) { try {   // one damaged entry never stops the rest
         var m = /^runnel:v1:pz:(?:v\d:)?([bipw]?)(\d{4}-\d\d-\d\d)$/.exec(lk); if (!m) return;
         var played = (m[1] ? [m[1]] : ['b', 'i', 'p']).some(function (d) { return localStorage.getItem('runnel:v1:' + dk(m[2], d)) !== null; });
         if (m[2] < cut && !played) { localStorage.removeItem(lk); return; }
         var v = localStorage.getItem(lk);
         if (v && v.indexOf('"stones"') >= 0) { var o = JSON.parse(v); if (o && typeof o === 'object') { delete o.stones; localStorage.setItem(lk, JSON.stringify(o)); } }
-      });
+      } catch (e) {} });
     } catch (e) {}
   })();
   $('boardLoading') && ($('boardLoading').hidden = false);

@@ -566,4 +566,26 @@ await t('after a 410 the phone resends a day from its first try, so its Intermed
   assert.ok(sql.prepare("SELECT 1 FROM gscores WHERE uid = ? AND diff = 'i'").get(fresh), 'the Intermediate score is kept');
 });
 
+await t('a made-up player id on a board request costs no database read and shows no player', async () => {
+  for (const q of ['diff=b&date=' + today, 'diff=t&date=' + today, 'diff=t&date=all']) {
+    await call('GET', '/api/board?' + q);   // warm the lists' short cache
+    const before = seenQ.length;
+    const [s, r] = await call('GET', '/api/board?' + q + '&uid=' + encodeURIComponent("x' OR 1=1 --"));
+    assert.strictEqual(s, 200, q); assert.strictEqual(r.me, null, q); assert.strictEqual(r.num, null, q);
+    assert.ok(!seenQ.slice(before).some(x => /FROM players WHERE uid/.test(x)), 'no player lookup for ' + q);
+  }
+});
+await t('after a Delete, a late Intermediate score from yesterday goes again from that day\u2019s first try', async () => {
+  const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10), YB = R.makeDaily(y, 'b'), YI = R.makeDaily(y, 'i');
+  const waiting = [{ diff: 'i', date: y, stones: YI.stones, t: 2 }, { diff: 'w', date: R.weekKey(today), stones: [], t: 1 }];
+  const recs = { b: { pours: [{ s: YB.stones }] }, i: { pours: [{ s: [] }, { s: YI.stones }] } };
+  const box = R.resendFromStart(waiting, (d, k) => (k === y ? recs[d] : d === 'w' ? { pours: [{ s: [] }] } : null) || null, today);
+  assert.deepStrictEqual(box.map(x => x.diff + x.t), ['b1', 'i1', 'i2', 'w1']);
+  assert.ok(box.every(x => x.re), 'marked as resent, so a second 410 never loops');
+  const uid = 'feedfacecafe0c05', token = 'f'.repeat(32);
+  for (const x of box.filter(z => z.diff !== 'w')) assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: x.diff, date: x.date, stones: x.stones, t: x.t }))[0], 200, x.diff + x.t);
+  const row = sql.prepare("SELECT count FROM gscores WHERE uid = ? AND diff = 'i' AND date = ?").get(uid, y);
+  assert.strictEqual(row.count, YI.par, 'the late Intermediate score is kept');
+});
+
 console.log(pass, 'api tests passed');
