@@ -4084,3 +4084,14 @@ p, .hint, .small, small, .tip b + span, .demo.step p, .rushrules li, .mrow-t sma
 @media (orientation: portrait) and (max-width: 420px) {
   html:not(.large) .app { padding-left: max(8px, env(safe-area-inset-left)) !important; padding-right: max(8px, env(safe-area-inset-right)) !important; }
 }
+@media (orientation: portrait) and (max-width: 699px) {
+  /* a finished map: the message line takes the height it needs, the buttons under it are a little more compact */
+  html:not(.large) .app:has(#pourDock[hidden]) .ctl-bot .hint { height: auto; min-height: var(--ht) !important; }
+  html:not(.large) .app .ctl-bot .nextbox { gap: 6px; }
+  html:not(.large) .app .ctl-bot .nextbox .cta { margin: 0 !important; }
+  html:not(.large) .app .ctl-bot .nextbox .cta.big { min-height: 0 !important; height: 48px; padding-top: 0 !important; padding-bottom: 0 !important; }
+  html:not(.large) .app .ctl-bot .nextbox .cta.alt { min-height: 0 !important; height: 44px; padding-top: 0 !important; padding-bottom: 0 !important; }
+  /* 11. While the water runs (and the short moment after a win) Pour and the How link keep their place, so nothing under the map jumps */
+  html:not(.large) .app:has(#nextBox[hidden]) #pourDock[hidden] { display: grid !important; visibility: hidden; }
+  html:not(.large) .app:has(#nextBox[hidden]):has(#pourDock[hidden]) #howLink[hidden] { display: flex !important; visibility: hidden; }
+}
