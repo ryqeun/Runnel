@@ -3502,3 +3502,6 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] body #stUndo { background: #1C0307 !important; color: #FFF4E6 !important; box-shadow: inset 0 0 0 1px #3A0C14, 0 2px 0 #060001 !important; }
 :root[data-theme="dark"] body #stUndo[disabled] { opacity: 1 !important; background: #170306 !important; color: #A9878D !important; box-shadow: inset 0 0 0 1px #2A070D !important; }
 :root[data-theme="dark"] body #stUndo .ucount { background: #2E0810 !important; color: inherit !important; }
+/* Build 133: sheets and their cards one step darker too, same spacing between layers */
+:root[data-theme="dark"] { --card: #33090F !important; --track: #33090F !important; }
+:root[data-theme="dark"] dialog, :root[data-theme="dark"] .dlg-head { background-color: #1D0408 !important; }
