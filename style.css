@@ -1,5 +1,20 @@
 /* Runnel — Spry palette (maroon, cream, gold, brown ink) + Runnel water and terrain.
    Flat fills with one shadow tone, chunky rounded type, marker-thick outlines. */
+/* Build 135: round 5 play fixes */
+body .headsup { top: calc(env(safe-area-inset-top) + 10px) !important; bottom: auto !important; transform: translate(-50%, -160%); }   /* tips sit at the top, clear of the stone tray */
+body .headsup.on { transform: translate(-50%, 0); }
+#dlgDone .weeklegend[hidden], #abSocial[hidden], #dlgAbout .soc[hidden], #dlgAbout .fieldlbl[hidden], #abContact[hidden], #abPick .cpick[hidden] { display: none !important; }
+.lvlcap { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: center; }
+.bchip.bsum { background: var(--gold) !important; color: #3A1A12 !important; }
+.lvplant { width: 26px; height: 26px; display: block; }
+#dlgDone .tmap .tg.lvtg { position: relative; color: #28120A !important; }
+#dlgDone .tmap .tg.lvtg em { position: absolute; right: -6px; bottom: -6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-style: normal; background: var(--card); box-shadow: 0 0 0 2px var(--card); color: var(--ink); }
+#dlgDone .tmap .tg.lvtg em .ico { width: 14px; height: 14px; }
+#dlgDone .tmap .tg.lvtg.gS em { color: #B7791F; }
+#learnEnd .le-grid.le-pl { display: grid !important; place-items: center; border-radius: 14px !important; color: #28120A; box-shadow: inset 0 0 0 1px rgba(40, 18, 10, .2), 0 2px 0 rgba(40, 18, 10, .18) !important; }
+#learnEnd .le-grid.le-pl.lv-b { background: var(--tc-b) !important; } #learnEnd .le-grid.le-pl.lv-i { background: var(--tc-i) !important; } #learnEnd .le-grid.le-pl.lv-p { background: var(--tc-p) !important; }
+#learnEnd .le-grid.le-pl .lvplant { width: 28px; height: 28px; }
+
 @font-face {
   font-family: "Fredoka"; src: url("fonts/fredoka.woff2") format("woff2");
   font-weight: 300 700; font-display: swap;

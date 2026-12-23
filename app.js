@@ -25,7 +25,10 @@
       '<dialog id="dlgRushGo" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>Rush</h2>' +
       '<ul class="rushrules"><li><b>90 seconds.</b> Play as many maps as you can.</li><li><b>One pour per map,</b> then the next map comes. Pouring with no stone costs 3 seconds.</li>' +
       '<li><b>10 points a fire.</b> Put out every fire to double the points and add 2 seconds (up to 30 seconds a run). Quick clears earn extra points.</li><li><b>Clears in a row</b> build a combo bonus.</li><li><b>Stuck?</b> Skip a map: it costs 5 seconds and your combo.</li></ul>' +
-      '<p class="small" id="rushGoBest"></p><button class="cta big" type="button" id="rushGo">Start</button><button class="cta alt" type="button" data-close>Not now</button></dialog>';
+      '<p class="small" id="rushGoBest"></p><button class="cta big" type="button" id="rushGo">Start</button><button class="cta alt" type="button" data-close>Not now</button></dialog>' +
+      '<dialog id="dlgRushEnd" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>End this Rush run?</h2>' +
+      '<p class="askline" id="rushEndLine">The clock is paused.</p><p class="small">Your points so far are kept as your last run.</p>' +
+      '<div class="tools two"><button class="cta alt" type="button" data-close id="rushKeep">Keep playing</button><button class="cta" type="button" id="rushEndYes">End</button></div></dialog>';
     while (box.firstChild) document.body.appendChild(box.firstChild);
     var dock = document.getElementById('pourDock');   // Hint sits beside Pour, so it is on screen on every level
     if (dock) dock.insertAdjacentHTML('beforeend', '<button class="chip hintbtn pourhint" type="button" id="chipHint" hidden></button>');
@@ -88,7 +91,7 @@
     var c = function (ico, txt, lbl, cls) { return '<span class="lvc' + (cls ? ' ' + cls : '') + '" title="' + lbl + '">' + ico + (txt !== '' ? '<b>' + txt + '</b>' : '') + '</span>'; };
     return '<span class="lvchips" role="img" aria-label="' + DIFF[d].name + ': ' + blurb(d) + '"><span class="lvc lvn">' + DIFF[d].name + '</span>' +
       c(FIRE_ICON, f, f + ' fires', 'c-fire') + c(CHIP.stone, '×' + st, st + ' stones') +
-      (d !== 'b' ? c(CHIP.rock, '', 'rocks') : c(CHIP.arrow, '', 'arrows help', 'c-arrow')) + (d === 'p' ? c(CHIP.hole, '', 'holes') : '') +
+      (d !== 'b' ? c(CHIP.rock, '', 'rocks') : c(CHIP.arrow, '', 'arrows after your first pour', 'c-arrow')) + (d === 'p' ? c(CHIP.hole, '', 'holes') : '') +
       c(CHIP.tries, triesFor(d), triesFor(d) + ' tries') + '</span>';
   }
   /* The level's pieces, always under the map on every level: a few clear labelled chips (the level and tries are already shown above) */
@@ -121,7 +124,11 @@
     if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
     el.innerHTML = '<span class="hu-ic hu-' + kind + '">' + (CHIP[kind] || '') + '</span><span class="hu-t"><b>' + title + '</b>' + text + '</span>';
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
-    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 4600);
+    clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, 6000);
+    /* Build 135: it sits at the top, clear of the stones, and the first tap anywhere puts it away (the tap still does its job) */
+    if (el._off) document.removeEventListener('pointerdown', el._off, true);
+    el._off = function () { document.removeEventListener('pointerdown', el._off, true); el._off = null; clearTimeout(el._t); el.classList.remove('on'); };
+    setTimeout(function () { if (el._off && el.classList.contains('on')) document.addEventListener('pointerdown', el._off, true); }, 0);
   }
   /* A short public ID per player, for checking who is who (made from the private id, can't be turned back into it) */
   function pidOf(uid) {
@@ -442,6 +449,11 @@
     lock: ico('M7 11V8a5 5 0 0 1 10 0v3M5.5 11h13v9.5h-13z'),
     dash: ico('M7 12h10')
   };
+  /* Build 135: one mark per level everywhere it is shown (greeting, tutorial, results): sprout, sapling, pine */
+  var LV_PLANT = { b: 'M12 20.5v-8M12 12.5C12 8.8 9.4 6.5 5 6.5c0 3.9 2.7 6 7 6zM12 10.5c0-3.5 2.4-6 6.5-6 0 3.5-2.4 6-6.5 6z',
+    i: 'M12 21V5.5M12 16.5c0-2.9-2.2-4.6-6-4.6 0 2.9 2.2 4.6 6 4.6zM12 12.8c0-2.9 2.2-4.6 6-4.6 0 2.9-2.2 4.6-6 4.6zM12 8.4c0-2.3-1.6-3.9-4.2-4.2-.2 2.4 1.4 4 4.2 4.2z',
+    p: 'M12 21.5v-2.7M12 2.6 7.6 8.4h2.5l-4.3 5.3h2.9L4.6 18.8h14.8l-4.1-5.1h2.9l-4.3-5.3h2.5z' };
+  function lvPlant(d) { return '<svg class="lvplant" viewBox="0 0 24 24" aria-hidden="true"><path d="' + LV_PLANT[d] + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
   /* ---------- board ---------- */
   var FIRE_ICON = '<svg class="ficon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg>';
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><g class="eyes"><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/></g><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
@@ -486,7 +498,8 @@
       var k = marks[i], id = i + k;
       if (old[id]) { delete old[id]; return; }
       var r = document.createElement('span'); r.className = 'hring ' + k; r.dataset.i = i; r.dataset.k = k; r.setAttribute('aria-hidden', 'true');
-      r.style.gridArea = ((i / w | 0) + 1) + ' / ' + (i % w + 1); host.appendChild(r);
+      /* Both end lines given: an absolutely placed grid item with only start lines runs to the grid's far edges */
+      r.style.gridArea = ((i / w | 0) + 1) + ' / ' + (i % w + 1) + ' / span 1 / span 1'; host.appendChild(r);
     });
     Object.keys(old).forEach(function (id) { old[id].remove(); });
   }
@@ -510,7 +523,7 @@
     if (fx) { board.style.setProperty('--rvd', rvd + 'ms'); board.style.setProperty('--rx', ((sp % W + .5) / W * 100).toFixed(1) + '%'); board.style.setProperty('--ry', (((sp / W | 0) + .5) / W * 100).toFixed(1) + '%'); }
     clearTimeout(board._et); board._et = setTimeout(function () { board.classList.remove('enter', 'modein', 'swapin'); }, fx ? rvd + 1700 : 400);
     if (ghost) {   // with the wave: it goes once the last square has landed; a plain swap: a quick cross-fade
-      var gd = fx ? (2 * W - 2) * 34 + 380 : 200;
+      var gd = fx ? 0 : 200;   // Build 135: on a level switch the old map fades at once, so two maps never show through each other
       ghost.style.setProperty('--gd', gd + 'ms');
       setTimeout(function () { ghost.remove(); }, gd + 260);
     }
@@ -991,7 +1004,17 @@
     $('rushGoBest').hidden = !rb;
     pushDlg('dlgRushGo');   // from the Play sheet it slides in over it, with a Back to Play
   }
-  $('rushGo').addEventListener('click', function () { closeDlg($('dlgRushGo')); startRush(); });
+  $('rushGo').addEventListener('click', function () { if (rush) { guardRush(startRush); return; } closeDlg($('dlgRushGo')); startRush(); });
+  /* Build 135: nothing ends a running Rush without asking. The ask is a sheet, so the clock stays paused while you decide. */
+  var rushAfter = null;
+  function guardRush(go) {
+    if (!rush) { go(); return; }
+    rushAfter = go;
+    $('rushEndLine').textContent = 'The clock is paused at ' + Math.ceil(rush.left / 1000) + ' seconds, with ' + rush.score + (rush.score === 1 ? ' point.' : ' points.');
+    pushDlg('dlgRushEnd');
+  }
+  $('rushEndYes').addEventListener('click', function () { var go = rushAfter; rushAfter = null; closeDlg($('dlgRushEnd')); if (go) go(); });
+  $('dlgRushEnd').addEventListener('close', function () { rushAfter = null; });
   function rushMap() {
     var st = rushStep(rush.maps), n = rush.nextSeed || ((Math.random() * 1e9) | 0);
     practice = { n: n, size: st[0], rush: true };
@@ -1822,7 +1845,19 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     shutting.forEach(function (d) { if (d._shut) d._shut(); });
     tapThru = { x: e.clientX, y: e.clientY, t: Date.now() };
   }, true);
+  var tapLate = 0, tapSelf = false;
+  window.addEventListener('pointerup', function () {   // Build 135: if the browser drops the click (the press began on the sheet), the tap still lands
+    var tt = tapThru; if (!tt) return;
+    setTimeout(function () {
+      if (tapThru !== tt) return;   // a click came: the handler below took care of it
+      tapThru = null; tapLate = Date.now() + 500;   // a late click from this same tap is swallowed, so nothing is pressed twice
+      var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
+      if (hit && !hit.disabled && !document.querySelector('dialog[open]:not(.closing)')) { tapSelf = true; try { hit.click(); } finally { tapSelf = false; } }
+    }, 120);
+  }, true);
   window.addEventListener('click', function (e) {
+    if (tapSelf) return;
+    if (tapLate) { var late = Date.now() < tapLate; tapLate = 0; if (late) { e.preventDefault(); e.stopPropagation(); return; } }
     var tt = tapThru; tapThru = null;
     if (!tt || Date.now() - tt.t > 1500 || e.target.closest && e.target.closest('button, a, input, select, textarea, label, summary, [role="button"], [tabindex]')) return;
     var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
@@ -1903,7 +1938,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var m = mapInfo(d, k), open = mapOpen(d, k), g = m.perfect ? (m.tries === 1 ? 'S' : m.tries === 2 ? 'A' : 'B') : m.closed ? 'D' : '';
       if (m.tries) tot += m.best; if (m.perfect) { won++; perf++; }
       tiles += '<button class="tmap' + (d === diff ? ' on' : '') + (open && m.tries ? '' : ' off') + '" data-mapv="' + d + '" aria-pressed="' + (d === diff) + '"' + (m.tries ? '' : ' disabled') + '>' +
-        '<span class="tg g' + (g || 'x') + '">' + (m.perfect ? (m.tries === 1 ? ICO.star : ICO.ok) : m.closed ? ICO.no : open ? ICO.dash : ICO.lock) + '</span>' +
+        '<span class="tg lvtg g' + (g || 'x') + '">' + lvPlant(d) + (m.perfect ? '<em>' + (m.tries === 1 ? ICO.star : ICO.ok) + '</em>' : m.closed ? '<em>' + ICO.no + '</em>' : open ? '' : '<em>' + ICO.lock + '</em>') + '</span>' +   // the level's plant, with how it went in a small badge (as on the greeting)
         '<b>' + DIFF[d].name + '</b> <small>' + (m.perfect ? (m.tries === 1 ? 'first try' : 'in ' + m.tries + ' tries') + ((store.get(dk(k, d), {}).ms) ? ' \u00B7 ' + clock(store.get(dk(k, d), {}).ms) : '') : m.tries ? m.best + ' of ' + m.par + ' fires' : open ? 'not played' : 'locked') + '</small>' + (m.tries && m.hints ? '<small class="tm-hint">with a hint</small>' : '') + '</button>';
     });
     $('doneMaps').innerHTML = tiles;
@@ -1941,6 +1976,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     }
     $('doneWeek').innerHTML = wk;
     $('doneWeek').hidden = (wkn.before || 0) >= 6;   // a strip with only today on it says nothing yet
+    var wlg = document.querySelector('#dlgDone .weeklegend'); if (wlg) wlg.hidden = $('doneWeek').hidden;   // no strip, no key for it
     $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with all 3 maps cleared, ' + (wkn.none || 0) + ' with no play');   // the strip in words, not colour alone
     $('doneBonus').hidden = true;
     if (ts.state !== 'playing') store.set('trailSeen:' + k, true);
@@ -3140,7 +3176,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   function shelfBadge(id) { var f = null; SHELVES.forEach(function (sh) { sh[1].forEach(function (x) { if (x.id === id) f = x; }); }); return f; }
   function badgeName(id) { var f = shelfBadge(id); if (f) return f; for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return { name: id, d: '' }; }
-  function badgeToast(ids) { if (settings.calm) return; ids = [].concat(ids).filter(shelfBadge); if (!ids.length) return; toast(ids.length === 1 ? 'New badge: ' + badgeName(ids[0]).name : ids.length + ' new badges: ' + ids.map(function (id) { return badgeName(id).name; }).join(', ')); }   // badges earned outside a map (sharing, leaderboard, name)
+  function badgeToast(ids) { if (settings.calm) return; ids = [].concat(ids).filter(shelfBadge); if (!ids.length) return; toast(ids.length === 1 ? 'New badge: ' + badgeName(ids[0]).name : ids.length === 2 ? '2 new badges: ' + ids.map(function (id) { return badgeName(id).name; }).join(' and ') : ids.length + ' new badges. See them in Menu \u203A Badges.'); }   // badges earned outside a map (sharing, leaderboard, name)
   var popQ = [], popBusy = false;
   function afterPops(cb) { var t = 0; (function wait() { if (popBusy && t < 8) { t++; setTimeout(wait, 200); } else cb(); })(); }
   function clearPops() { popQ.length = 0; var el = $('topop'); el.classList.remove('on'); if (el.hidePopover) try { el.hidePopover(); } catch (e) {} }
@@ -3200,15 +3236,16 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var a = levelOf(rw.xp0), z = levelOf(rw.xp1), first = !rw.seen;
     var up = z.lv > a.lv, un = unlocksBetween(a.lv, z.lv);
     var shown = rw.badges.filter(shelfBadge);   // only badges that mean something are announced
-    var badgesHtml = shown.slice(0, 2).map(function (id) { var bd = badgeName(id); return '<button type="button" class="bchip" data-bdef="' + esc(bd.d) + '" aria-expanded="false" title="' + esc(bd.d) + '">\u2605 ' + esc(bd.name) + '</button>'; }).join('') +   // tap a badge to read what it means (no hover on a phone)
-      (shown.length > 2 ? '<button class="bchip more" id="doneMoreBadges" aria-label="See all ' + shown.length + ' new badges">+' + (shown.length - 2) + ' more</button>' : '');
+    var badgesHtml = shown.length > 2 ? '<button type="button" class="bchip more bsum" id="doneMoreBadges" aria-label="See your ' + shown.length + ' new badges">\u2605 ' + shown.length + ' new badges \u00B7 see them</button>' : shown.slice(0, 2).map(function (id) { var bd = badgeName(id); return '<button type="button" class="bchip" data-bdef="' + esc(bd.d) + '" aria-expanded="false" title="' + esc(bd.d) + '">\u2605 ' + esc(bd.name) + '</button>'; }).join('') +   // tap a badge to read what it means (no hover on a phone)
+      '';   // Build 135: three or more arrive as one summary chip, not a row of them
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
     nbEl.hidden = !badgesHtml;
     nbEl.innerHTML = badgesHtml ? '<div class="newbadges">' + badgesHtml + '</div><p class="bdef" id="doneBadgeDef" aria-live="polite"></p>' : '';
     var stk = lifeStats().streak;
     var newbie = Object.keys(playedDays()).length < 3;   // the first days keep this to drops and the streak
     el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>' + (newbie ? '' : 'Rank ' + (z.lv + 1)) + (stk > 1 ? (newbie ? '' : ' \u00B7 ') + stk + '-day streak' : '') + '</small></div>' +
-      '<div class="lvlbar" aria-hidden="true"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
+      '<div class="lvlbar" role="progressbar" aria-label="Drops toward your next rank" aria-valuemin="0" aria-valuemax="' + z.need + '" aria-valuenow="' + z.into + '"><i style="width:' + Math.round(z.into / z.need * 100) + '%"></i></div>' +   // one line: drops fill your level
+      '<p class="lvlcap">' + z.into + ' of ' + z.need + ' drops to Rank ' + (z.lv + 2) + '</p>' +   // Build 135: the bar says what it fills
       (up && first ? '<p class="levelup">Rank up!' + (un.length ? ' New in your Collection: ' + un.join(', ') + '.' : '') + '</p>' : '');
     if (first) {
       markRewardsSeen(key);
@@ -3348,7 +3385,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function learnEndArt() {
     $('leBadge').innerHTML = '<i class="le-halo"></i><i class="le-halo"></i>' + iconMap(3, [[1, 0], [2, 1], [0, 2]], { thick: 12, cls: 'im-check', fast: true });   // the tick is a river: down into the dip, then up to the spark
     var lv = [[3, [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2]], {}], [4, [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2], [3, 2], [3, 3]], { rock: [[2, 1]] }], [5, [[0, 0], [0, 1], [1, 1], [2, 1], [2, 2], [2, 3], [3, 3], [4, 3], [4, 4]], { rock: [[1, 3]], hole: [[3, 1]] }]];
-    document.querySelectorAll('#learnEnd .le-grid').forEach(function (g, i) { g.innerHTML = iconMap(lv[i][0], lv[i][1], lv[i][2]); g.style.setProperty('--row', i); });
+    var line = { b: '5\u00D75 \u00B7 2 stones \u00B7 arrows after your first pour', i: '7\u00D77 \u00B7 2 stones \u00B7 rocks', p: '8\u00D78 \u00B7 3 stones \u00B7 rocks and <b>holes</b>' };   // Build 135: arrows come after the first pour, so the card says so
+    document.querySelectorAll('#learnEnd .le-trail li').forEach(function (li, i) {
+      var d = ORDER[i]; if (!d) return;
+      li.innerHTML = '<span class="le-grid le-pl lv-' + d + '" aria-hidden="true" style="--row:' + i + '">' + lvPlant(d) + '</span><span class="le-txt"><b>' + DIFF[d].name + '</b><span>' + line[d] + ' \u00B7 ' + triesFor(d, todayKey()) + ' tries</span></span>';
+    });
+    void lv;
   }
   var cardN = 0;
   var LEARN_TITLES = { learnWelcome: 'Welcome to Runnel', learnCards: 'How it works', learnTry: 'Quick tutorial', learnEnd: 'You\u2019re ready' };
@@ -3802,7 +3844,13 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.querySelectorAll('#abSocial [data-soc]').forEach(function (a) {
       var v = SOCIAL[a.dataset.soc]; a.classList.toggle('soon', !v);
       a.href = v ? (a.dataset.soc === 'email' ? 'mailto:' + v : v) : '#'; if (v && a.dataset.soc !== 'email') { a.target = '_blank'; a.rel = 'noopener'; }
+      a.hidden = !v;   // Build 135: a link with no address yet is left out, not shown as a dead "#"
     });
+    var anySoc = Object.keys(SOCIAL).some(function (k) { return SOCIAL[k]; }), anyMail = Object.keys(MAIL).some(function (k) { return MAIL[k]; });
+    $('abSocial').hidden = !anySoc; var sl = $('abSocial').previousElementSibling; if (sl && sl.classList.contains('fieldlbl')) sl.hidden = !anySoc;
+    document.querySelectorAll('#abPick [data-mail]').forEach(function (a) { a.hidden = !MAIL[a.dataset.mail]; });
+    $('abContact').hidden = !anyMail; var cl = $('abContact').previousElementSibling; if (cl && cl.classList.contains('fieldlbl')) cl.hidden = !anyMail;
+    if (!anyMail) $('abPick').hidden = true;
     pushDlg('dlgAbout');
   }
   $('btnAbout').addEventListener('click', openAbout);
@@ -3910,13 +3958,14 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.querySelectorAll('#dlgDiff .diffopt').forEach(function (x) { var me = x === b; x.classList.toggle('current', me); x.classList.remove('on'); if (x.hasAttribute('aria-pressed')) x.setAttribute('aria-pressed', String(me)); });
   }
   document.querySelectorAll('[data-diff]').forEach(function (b) {
-    b.addEventListener('click', function () { if (b.disabled) return; pickMark(b); closeDlg($('dlgDiff')); setDiff(b.dataset.diff, true); });
+    b.addEventListener('click', function () { if (b.disabled) return; if (rush) { guardRush(function () { setDiff(b.dataset.diff, true); }); return; } pickMark(b); closeDlg($('dlgDiff')); setDiff(b.dataset.diff, true); });
   });
   document.querySelectorAll('[data-mode]').forEach(function (b) {   // Rush and Practice live only here, next to today's levels
     b.addEventListener('click', function () {
       pickMark(b);
       if (b.dataset.mode === 'rush') { askRush(); return; }   // Rush and Past days open a sheet of their own over Play, with a Back to it
       if (b.dataset.mode === 'past') { openPast(); return; }
+      if (rush) { guardRush(function () { modeFx = 1; if (b.dataset.mode === 'weekly') loadWeekly(); else loadPractice(); }); return; }
       closeDlg($('dlgDiff'));
       if (b.dataset.mode === 'weekly') { if (!(diff === 'w' && !practice)) { modeFx = 1; loadWeekly(); } }
       else if (!(practice && !practice.rush && !practice.past)) { modeFx = 1; loadPractice(); }
@@ -3924,6 +3973,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   });
   $('pastList').addEventListener('click', function (e) {
     var b = e.target.closest('[data-pk]'); if (!b) return;
+    if (rush) { guardRush(function () { modeFx = 1; loadPast(b.dataset.pk, b.dataset.pd); }); return; }
     closeDlg($('dlgPast')); modeFx = 1; loadPast(b.dataset.pk, b.dataset.pd);
   });
   function openPicker() {   // the level button, the menu's "More ways to play" and the results all open this one picker
