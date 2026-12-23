@@ -3600,3 +3600,12 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn { border: 0 !important; box-shadow: 0 2px 0 #050000 !important; }
 :root[data-theme="dark"] body .plates { background: #4A1418 !important; }
 :root[data-theme="dark"] body .plate { background: #2E0A0D !important; }
+/* Build 133, mirror critic round 6: knob the same in both states like light, readable locked row, quieter tray and grabber */
+:root[data-theme="dark"] .switch i, :root[data-theme="dark"] .switch:not([aria-checked="true"]) i, :root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5E0E16 !important; border-color: #FFF4E6 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked { opacity: .7 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b { color: #9A7F7D !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: #7D6362 !important; }
+:root[data-theme="dark"] dialog::before { background: #3A0F13 !important; }
+:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #3E0F13, #2E090D) !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), inset 0 -2px 0 rgba(0, 0, 0, .35) !important; }
+:root[data-theme="dark"] body .plate { background: #1A0405 !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { border: 1px solid #2A080C !important; }
