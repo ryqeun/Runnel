@@ -192,13 +192,17 @@ await t('the name filter: slurs, sexual words and hate names in any disguise, bu
     'Sieg Heil', 'Goebbels', 'kkk', 'K K K', '1488', '14 88', 'pussy', 'p0rn', 'dickhead', 'asshole', 'Big Ass', 'a55', 'assss', 'Cock', 'c0ck',
     'whore', 'Cunt', 'Scunt', 'motherfker', 'dick', 'tits', 'cum', 'sex', 'sexy girl', 'xxx', 'kys', 'Twat', 'wanker', 'paki', 'spic', 'coon',
     'chink', 'retard', 'k1k3', 'kunt', 'Kunt Face', 'chinky', 'Chinkies', 'nibba', 'n1bbas', 'fckyou', 'FCK YOU', 'whitepowr', 'White Powr', 'boobies',
-    'biatch', 'B1atch', 'Biotch', 'big shi t', 'Fu Ck', 'Ph uck', 'Ho Locaust', 'Big A S S', 'xshitx', 'Bigshit'];
+    'biatch', 'B1atch', 'Biotch', 'big shi t', 'Fu Ck', 'Ph uck', 'Ho Locaust', 'Big A S S', 'xshitx', 'Bigshit',
+    'Bytch', 'Fxck', 'Fuxk', 'dafuck', 'Bigfuck', 'Cocks', 'spics', 'Bigtwat', 'Kikes', 'Fukk you'];
   const fine = ['Scunthorpe', 'Penistone', 'Grapes', 'Drapes', 'Therapist', 'Cockburn', 'Hancock', 'Peacock', 'Dickens', 'Dickson', 'Classic Bass',
     'Assassin', 'Glass', 'Sussex', 'Essex', 'Analyst', 'Cumin', 'Titan', 'Title', 'Pakistan', 'Spice Girl', 'Raccoon', 'Niger', 'Nigeria',
     'Shitake', 'Matsushita', 'Swank', 'Retardant', 'Torpedo', 'Pedometer', 'Speedo', 'Clitheroe', 'Nazir', 'Japan', 'Janus', 'Cocktail',
     'Button', 'Arsenal', 'Sniggers', 'Niggle', 'Grass', 'Brass', 'Basset', 'Cumulus', 'Shuttlecock', 'Sextant', 'Hitchcock', 'Lass', 'Phil',
     'Tilt', 'Hilt', 'Holly', 'Kitten', 'Cockatoo', 'Assam', 'Mississippi', 'Sexton', 'Buttercup', 'Paul Otter',
-    'Gus Hitman', 'Bass Hit', 'Moss Hit', 'Miss Hitch', 'Russ Hitt', 'Scun Thorpe', 'Glass Hit'];
+    'Gus Hitman', 'Bass Hit', 'Moss Hit', 'Miss Hitch', 'Russ Hitt', 'Scun Thorpe', 'Glass Hit',
+    // real names that only happen to contain a blocked word
+    'Cook', 'Cookies', 'Chef Cook', 'Kooky', 'Kicker', 'Cicero', 'Spikes', 'Spiky', 'Saltwater', 'Atwater', 'Fukuoka', 'Kunta',
+    'Kunta Kinte', 'Fukuda', 'Tofuku', 'Hancocks'];
   assert.deepStrictEqual(bad.filter(n => !nameBlocked(n)), [], 'every bad name is blocked');
   assert.deepStrictEqual(fine.filter(n => nameBlocked(n)), [], 'no harmless name is blocked');
   for (const a of NICK_A) for (const b of NICK_B) assert.ok(!nameBlocked(a + ' ' + b), 'nickname ' + a + ' ' + b);   // every stand-in nickname passes
@@ -533,6 +537,33 @@ await t('a move code is never handed out for a player deleted a moment before', 
   assert.ok(fired); assert.strictEqual(res.status, 410);
   const j = await res.json(); assert.ok(j.gone && !j.code, 'no code');
   assert.ok(!sql.prepare('SELECT 1 FROM transfers WHERE uid = ?').get(x.uid));
+});
+
+await t('a new name or picture shows on the all-time list at once, not minutes later', async () => {
+  const uid = 'feedfacecafe0c01', token = 'd'.repeat(32);
+  assert.strictEqual((await call('POST', '/api/score', { uid, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'Old Pine' }))[0], 200);
+  const mine = async () => (await call('GET', '/api/board?diff=t&date=all&uid=' + uid))[1].top.find(r => r.me);
+  assert.strictEqual((await mine()).name, 'Old Pine');   // the list is cached now
+  assert.strictEqual((await call('POST', '/api/name', { uid, token, name: 'New Pine', av: 3 }))[0], 200);
+  const r = await mine();
+  assert.strictEqual(r.name, 'New Pine', 'renamed on the cached all-time list');
+  assert.strictEqual(r.av, 3, 'new picture on the cached all-time list');
+});
+await t('after a 410 the phone resends a day from its first try, so its Intermediate score is not lost', async () => {
+  const token = 'e'.repeat(32), old = 'feedfacecafe0c02', fresh = 'feedfacecafe0c03';
+  assert.strictEqual((await call('POST', '/api/score', { uid: old, token, diff: 'b', date: today, stones: P.stones, t: 1 }))[0], 200);
+  assert.strictEqual((await call('POST', '/api/forget', { uid: old, token }))[0], 200);   // a Delete whose reply never arrived
+  const waiting = [{ diff: 'i', date: today, stones: PI.stones, t: 1 }];
+  assert.strictEqual((await call('POST', '/api/score', { uid: old, token, ...waiting[0] }))[0], 410);
+  // sent alone under the new id it would be refused...
+  assert.strictEqual((await call('POST', '/api/score', { uid: 'feedfacecafe0c04', token, ...waiting[0] }))[0], 409);
+  // ...so the phone rebuilds the outbox from the tries it saved: Beginner first
+  const recs = { b: { pours: [{ s: P.stones }] }, i: { pours: [{ s: PI.stones }] } };
+  const box = R.resendFromStart(waiting, d => recs[d] || null, '');
+  assert.deepStrictEqual(box.map(x => x.diff + x.t), ['b1', 'i1']);
+  for (const x of box) assert.strictEqual((await call('POST', '/api/score', { uid: fresh, token, diff: x.diff, date: x.date, stones: x.stones, t: x.t }))[0], 200, x.diff);
+  assert.ok(sql.prepare("SELECT 1 FROM gscores WHERE uid = ? AND diff = 'i'").get(fresh), 'the Intermediate score is kept');
 });
 
 console.log(pass, 'api tests passed');

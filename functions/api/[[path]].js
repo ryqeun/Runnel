@@ -10,7 +10,7 @@ const SCHEMA = [
   'CREATE INDEX IF NOT EXISTS gscores_board ON gscores (date, diff, count DESC, ts)',
   'CREATE INDEX IF NOT EXISTS gscores_uid ON gscores (uid)',
   'CREATE TABLE IF NOT EXISTS gtries (date TEXT NOT NULL, diff TEXT NOT NULL, uid TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (date, diff, uid))',
-  // each player's tries over every day, read by the all-time list (covers the whole GROUP BY, so no table look-ups)
+  // each player's tries, found by player: used when a player deletes their data and by the one-time all-time fill
   'CREATE INDEX IF NOT EXISTS gtries_uid ON gtries (uid, diff, n)',
   // each player's all-time sums over the daily maps (weekly kept out), kept up to date as scores and tries come in,
   // so the all-time list reads one row per player instead of adding up every score ever sent
@@ -46,26 +46,31 @@ function weekOk(date) {   // a Monday whose week is open somewhere in the world 
   return now >= t - 14 * 36e5 && now <= t + 8 * 864e5;
 }   // Pro has 4 tries from EASY_FROM (same as app.js triesFor)
 // Names nobody may pick. ANY words are blocked anywhere in the name, even hidden inside other letters or split up
-// ("f.u.c.k", "Ph uck"); WHOLE words only as a whole word or the whole name, because they hide inside harmless
-// ones ("ass" in "glass", "cock" in "peacock", "rape" in "grapes"). Both are matched after the name is normalised
-// (normForms), with any letter allowed to repeat ("fuuuck"). SAFE words are taken out first, so a town or a name that
-// only happens to contain a bad word ("Scunthorpe", "Penistone", "therapist") still works.
+// ("f.u.c.k", "Ph uck"); START words only where a word starts or ends, because they hide inside harmless names ("twat" in
+// "Atwater", "kike" in "Cicero", "fuk" in "Tofuku"), though "fuck" spelled out with its ck still counts anywhere
+// ("dafuck"); WHOLE words only as a whole word or the whole name, because they hide inside harmless ones ("ass" in
+// "glass", "cock" in "peacock", "rape" in "grapes"). All are matched after the name is normalised (normForms), with
+// any letter allowed to repeat ("fuuuck"). SAFE words are taken out first, so a town or a name that only happens to
+// contain a bad word ("Scunthorpe", "Penistone", "therapist", "Cook") still works.
 const BLOCK_ANY = [
   // swearing and sexual words
-  'fuck', 'fcuk', 'motherf', 'shit', 'bitch', 'cunt', 'twat', 'wank', 'whore', 'slut', 'pussy', 'dildo', 'porn', 'penis', 'vagina',
+  'fcuk', 'fxck', 'fuxk', 'motherf', 'shit', 'bitch', 'bytch', 'cunt', 'wank', 'whore', 'slut', 'pussy', 'dildo', 'porn', 'penis', 'vagina',
   'biatch', 'biotch', 'cocksuck', 'dickhead', 'asshole', 'arsehole', 'dumbass', 'jackass', 'fatass', 'asshat', 'jizz', 'cumshot', 'blowjob', 'handjob',
   'rimjob', 'milf', 'hentai', 'orgasm', 'masturbat', 'bollock', 'clit', 'pedo', 'paedo', 'incest', 'bestial', 'molest', 'bukkake', 'fckyou',
   // slurs
-  'nigg', 'nigga', 'nibba', 'faggot', 'kike', 'gook', 'wetback', 'raghead', 'towelhead', 'tranny', 'retard', 'beaner', 'chingchong', 'golliwog',
+  'nigg', 'nigga', 'nibba', 'faggot', 'gook', 'wetback', 'raghead', 'towelhead', 'tranny', 'retard', 'beaner', 'chingchong', 'golliwog',
   // hate figures, groups and slogans
   'hitler', 'himmler', 'goebbels', 'mengele', 'eichmann', 'heydrich', 'mussolini', 'polpot', 'binladen', 'alqaeda', 'neonazi', 'nazism',
   'kkk', 'kukluxklan', 'siegheil', 'whitepow', 'whitepride', 'holocaust', 'auschwitz', 'genocide'
 ];
-const BLOCK_WHOLE = ['ass', 'arse', 'anal', 'anus', 'cock', 'dick', 'tit', 'tits', 'boob', 'boobs', 'cum', 'sex', 'sexy', 'nude', 'horny',
-  'xxx', 'semen', 'fck', 'stfu', 'rape', 'raped', 'rapist', 'fag', 'negro', 'coon', 'spic', 'chink', 'paki', 'dyke', 'spaz', 'homo',
+const BLOCK_START = ['fuck', 'twat', 'kike'];
+const BLOCK_WHOLE = ['ass', 'arse', 'anal', 'anus', 'dick', 'tit', 'tits', 'boob', 'boobs', 'cum', 'sex', 'sexy', 'nude', 'horny',
+  'xxx', 'semen', 'fck', 'stfu', 'rape', 'raped', 'rapist', 'fag', 'negro', 'coon', 'chink', 'paki', 'dyke', 'spaz', 'homo',
   'jap', 'sambo', 'nazi', 'heil', 'kys'];
+const BLOCK_BARE = ['cock', 'spic'];   // WHOLE words that take only a plain -s ("Cocks"), never -es or -y, so "Spikes", "Spiky" and "Kooky" pass
 const BLOCK_SAFE = ['scunthorpe', 'penistone', 'therapist', 'snigger', 'niggle', 'shitake', 'shiitake', 'matsushita', 'swank',
-  'retardant', 'torpedo', 'speedo', 'pedometer', 'clitheroe', 'cocktail', 'hitchcock'];
+  'retardant', 'torpedo', 'speedo', 'pedometer', 'clitheroe', 'cocktail', 'hitchcock', 'cook', 'cookie', 'kooky', 'kicker',
+  'cicero', 'spike', 'spiky', 'saltwater', 'atwater', 'fukuoka', 'fukuda', 'fukushima', 'fukuyama', 'fukui', 'kunta'];
 // The forms a name is checked in: lower case, digits read as the letters they stand for (1 as i and as l, and an l that
 // looks like a capital I as i), and sounds that spell the same word (ph = f, ck, c and q = k, v = u). Separators go.
 // The l-as-i form is only used for ANY words: for short WHOLE words it would turn "Tilt" into "tiit".
@@ -83,8 +88,10 @@ const normWord = w => normForms(w)[0];
 // "fuck" -> f+u+k+ ; a WHOLE word may also end in -s, -es, -z, -y or -ies ("chinky", "boobies"). A doubled letter must stay doubled ("ass" -> a+s{2,}), so "as" or "Niger" are not "ass" or "nigger".
 const repPattern = w => normWord(w).replace(/(.)\1*/g, run => run.length > 1 ? run[0] + '{' + run.length + ',}' : run[0] + '+');
 const ANY_RE = new RegExp(BLOCK_ANY.map(repPattern).join('|'));
-const ANY_START_RE = new RegExp('^(?:' + BLOCK_ANY.map(repPattern).join('|') + ')');
-const WHOLE_RE = new RegExp('^(?:' + BLOCK_WHOLE.map(repPattern).join('|') + ')(?:e?s|z|y|ies)?$');
+const ANY_START_RE = new RegExp('^(?:' + BLOCK_ANY.concat(BLOCK_START).map(repPattern).join('|') + ')');
+const WHOLE_RE = new RegExp('^(?:' + BLOCK_WHOLE.map(repPattern).join('|') + ')(?:e?s|z|y|ies)?$|^(?:' + BLOCK_BARE.map(repPattern).join('|') + ')s?$');
+const START_END_RE = new RegExp('(?:' + BLOCK_START.map(repPattern).join('|') + ')s?$');   // ...or where one ends ("Bigtwat")
+const FUCK_RE = /(?:f|ph)+[uv]+c+k+/;   // spelled out with its ck, it counts anywhere in a word ("dafuck", "x_fuck_x")
 const SAFE_RE = new RegExp([...new Set(BLOCK_SAFE.flatMap(w => normForms(w)))].join('|'), 'g');
 // An ANY word counts anywhere inside one word ("Xshitx"), but across words only when it starts where a word starts
 // ("f.u.c.k", "Ph uck", "big shi t"): "Gus Hitman" and "Bass Hit" only happen to spell one across the gap.
@@ -95,9 +102,10 @@ export function nameBlocked(name) {
   const words = lc.split(/[^a-z0-9]+/).filter(Boolean), runs = [];
   for (let i = 0; i < words.length; i++) for (let j = i + 2; j <= words.length; j++) runs.push(words.slice(i, j).join(''));
   const clean = f => f.replace(SAFE_RE, '');   // one pass, so a safe word can't hide a bad one around it
-  if (words.some(w => normForms(w).some(f => ANY_RE.test(clean(f))))) return true;
+  if (words.some(w => FUCK_RE.test(w.replace(/[0-9]/g, '')))) return true;
+  if (words.some(w => normForms(w).some(f => ANY_RE.test(clean(f)) || ANY_START_RE.test(clean(f)) || START_END_RE.test(clean(f))))) return true;
   if (runs.some(r => normForms(r).some(f => ANY_START_RE.test(clean(f))))) return true;
-  return words.concat(runs).some(w => normForms(w, false).some(f => WHOLE_RE.test(f)));
+  return words.concat(runs).some(w => normForms(w, false).some(f => WHOLE_RE.test(clean(f))));
 }
 // Run statements as one all-or-nothing step and give back the last one's first row (D1's batch answers each statement's rows).
 async function lastRow(db, list) {
@@ -131,7 +139,8 @@ async function rememberAll(make) {
 }
 const forgetAll = () => { memo.clear(); allMemo = null; };
 // A new score clears its own day's lists. The all-time list is not cleared (re-reading every score after each new one would
-// use up D1's free reads): it simply lives ALL_MS, so it is at most a few minutes behind.
+// use up D1's free reads): it simply lives ALL_MS, so it is at most a few minutes behind. A rename, a new picture and a
+// delete do clear it (forgetAll), on the server copy that took the request; other copies catch up within ALL_MS.
 const forgetDay = date => { for (const k of memo.keys()) if (k.includes(date)) memo.delete(k); };
 const ALL_MS = 3 * 6e4;
 // Leaderboard days that exist: from puzzle #1 (core.js EPOCH) to tomorrow in UTC (a day opens first at UTC+14).
@@ -147,7 +156,7 @@ function boardDayOk(date, diff) {
 const ADJ = ['Quiet', 'Swift', 'Mossy', 'Sunny', 'Misty', 'Brave', 'Gentle', 'Clever', 'Rapid', 'Calm', 'Bright', 'Lucky', 'Pebble', 'Rainy', 'Cozy', 'Nimble'];
 const ANIMAL = ['Otter', 'Heron', 'Frog', 'Newt', 'Beaver', 'Trout', 'Duck', 'Kingfisher', 'Salmon', 'Turtle', 'Dragonfly', 'Swan', 'Crab', 'Moose', 'Eel', 'Vole'];
 // Nicknames: two words, one per player number, never repeated (10,000 pairs, shuffled so neighbours don't look alike)
-export const NICK_A = ["Amber", "Ancient", "Autumn", "Bold", "Brave", "Breezy", "Bright", "Brisk", "Calm", "Clever", "Cloudy", "Cosmic", "Cozy", "Crisp", "Curious", "Daring", "Dewy", "Dusty", "Eager", "Early", "Earthy", "Fancy", "Fiery", "Fizzy", "Fluffy", "Foggy", "Frosty", "Gentle", "Gilded", "Glad", "Glowing", "Golden", "Grand", "Happy", "Hardy", "Hasty", "Hidden", "Humble", "Icy", "Jolly", "Keen", "Kind", "Lively", "Lucky", "Lunar", "Mellow", "Merry", "Mighty", "Misty", "Mossy", "Nimble", "Noble", "Olive", "Pebbly", "Peppy", "Plucky", "Polar", "Proud", "Quick", "Quiet", "Rainy", "Rapid", "Rosy", "Royal", "Rusty", "Sandy", "Shady", "Shiny", "Silent", "Silver", "Sleepy", "Smooth", "Snowy", "Solar", "Sparky", "Speedy", "Steady", "Stormy", "Sunny", "Swift", "Tidy", "Tiny", "Velvet", "Vivid", "Warm", "Wavy", "Wild", "Windy", "Wise", "Witty", "Woolly", "Zesty", "Zippy", "Cheery", "Dreamy", "Mild", "Lofty", "Sturdy", "Spotty", "Hushed"];
+export const NICK_A = ["Amber", "Ancient", "Autumn", "Bold", "Brave", "Breezy", "Bright", "Brisk", "Calm", "Clever", "Cloudy", "Cosmic", "Cosy", "Crisp", "Curious", "Daring", "Dewy", "Dusty", "Eager", "Early", "Earthy", "Fancy", "Fiery", "Fizzy", "Fluffy", "Foggy", "Frosty", "Gentle", "Gilded", "Glad", "Glowing", "Golden", "Grand", "Happy", "Hardy", "Hasty", "Hidden", "Humble", "Icy", "Jolly", "Keen", "Kind", "Lively", "Lucky", "Lunar", "Mellow", "Merry", "Mighty", "Misty", "Mossy", "Nimble", "Noble", "Olive", "Pebbly", "Peppy", "Plucky", "Polar", "Proud", "Quick", "Quiet", "Rainy", "Rapid", "Rosy", "Royal", "Rusty", "Sandy", "Shady", "Shiny", "Silent", "Silver", "Sleepy", "Smooth", "Snowy", "Solar", "Sparky", "Speedy", "Steady", "Stormy", "Sunny", "Swift", "Tidy", "Tiny", "Velvet", "Vivid", "Warm", "Wavy", "Wild", "Windy", "Wise", "Witty", "Woolly", "Zesty", "Zippy", "Cheery", "Dreamy", "Mild", "Lofty", "Sturdy", "Spotty", "Hushed"];
 export const NICK_B = ["Otter", "Heron", "Frog", "Newt", "Beaver", "Trout", "Duck", "Salmon", "Turtle", "Swan", "Crab", "Moose", "Eel", "Vole", "Badger", "Bison", "Robin", "Wren", "Finch", "Falcon", "Hawk", "Owl", "Raven", "Crane", "Stork", "Puffin", "Seal", "Walrus", "Whale", "Dolphin", "Shark", "Squid", "Oyster", "Clam", "Lobster", "Shrimp", "Pike", "Carp", "Minnow", "Toad", "Gecko", "Lizard", "Iguana", "Koala", "Panda", "Lemur", "Llama", "Alpaca", "Camel", "Zebra", "Hippo", "Rhino", "Tiger", "Lion", "Lynx", "Puma", "Jaguar", "Ocelot", "Fox", "Wolf", "Coyote", "Hare", "Rabbit", "Mole", "Shrew", "Ferret", "Mink", "Marten", "Weasel", "Stoat", "Raccoon", "Skunk", "Possum", "Gopher", "Marmot", "Beetle", "Cricket", "Firefly", "Moth", "Bee", "Wasp", "Hornet", "Ant", "Snail", "Slug", "Pebble", "Brook", "River", "Canyon", "Glacier", "Meadow", "Willow", "Maple", "Cedar", "Birch", "Aspen", "Fern", "Lotus", "Comet", "Breeze"];
 const NICK_N = NICK_A.length * NICK_B.length, NICK_P = 7919;   // 7919 is prime, so number -> pair is one to one
 export function aliasForNum(num) { const i = (Number(num) * NICK_P) % NICK_N; return NICK_A[i % NICK_A.length] + ' ' + NICK_B[Math.floor(i / NICK_A.length)]; }
@@ -243,13 +252,24 @@ async function init(db) {
     try { await db.prepare('ALTER TABLE players ADD COLUMN av INTEGER').run(); } catch (e) { /* already there */ }
     await db.prepare("INSERT OR IGNORE INTO meta (k) VALUES ('av1')").run();
   }
-  if (!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'gtotals1'").first())) await backfillTotals(db);
   if (!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'nopush1'").first())) {  // once: daily reminders were removed, so forget every push address and the signing key
     await db.prepare('DROP TABLE IF EXISTS pushsubs').run();
     await db.prepare('DROP TABLE IF EXISTS keystore').run();
     await db.prepare("INSERT OR IGNORE INTO meta (k) VALUES ('nopush1')").run();
   }
   ready = true;
+}
+// The one-time fill below can read every score ever saved, so no player's request waits on it: it runs after the answer is
+// sent (waitUntil), once per server copy until it is marked done. It is one statement, so a copy that starts it again
+// meanwhile only writes the same sums.
+let totalsJob = null, totalsDone = false;
+function ensureTotals(db, context) {
+  if (totalsDone || totalsJob) return;
+  totalsJob = (async () => {
+    if (!(await db.prepare("SELECT 1 AS x FROM meta WHERE k = 'gtotals1'").first())) await backfillTotals(db);
+    totalsDone = true;
+  })().catch(() => {}).finally(() => { totalsJob = null; });   // a failed fill is tried again by a later request
+  if (context && typeof context.waitUntil === 'function') context.waitUntil(totalsJob);
 }
 // Once: fill the all-time sums from the scores already saved. One statement, so it sees every score at one moment, and it
 // overwrites (never skips) a row a new score made meanwhile: that score is in the sums it reads, so nothing counts twice.
@@ -355,10 +375,11 @@ async function postScore(env, request, body) {
 
   let player = await auth(db, body.uid, body.token), fresh = null;
   if (player === 'wrong') return bad('This device\u2019s leaderboard key no longer works.', 401);
-  if (!player && PREV[diff]) return bad('Clear the earlier map first.', 409);
+  const own = !player && ownKeys(body) ? { uid: String(body.uid), token: String(body.token) } : null;
+  // a deleted id hears 410 on every level (not "clear the earlier map"), so the phone moves all its waiting scores to a new id
+  if (!player && PREV[diff]) return own && await wasDeleted(db, own.uid) ? json({ ok: false, error: GONE, gone: true }, 410) : bad('Clear the earlier map first.', 409);
   if (!player) {
     if (await limited(db, 'newAcct', await connKey(env, request))) return bad(SLOW, 429);
-    const own = ownKeys(body) ? { uid: String(body.uid), token: String(body.token) } : null;
     if (own && await wasDeleted(db, own.uid)) return json({ ok: false, error: GONE, gone: true }, 410);
     try { fresh = await createPlayer(db, null, own); } catch (e) { if (e.gone) return json({ ok: false, error: GONE, gone: true }, 410); throw e; }
     player = { uid: fresh.uid, name: fresh.name || null };
@@ -524,6 +545,7 @@ async function postName(env, request, body) {
   try { await db.prepare('UPDATE players SET name = ?, name_lc = ? WHERE uid = ?').bind(n.name, n.lc || null, player.uid).run(); }
   catch (e) { return bad('That name is taken. Try another.'); }
   if (avOk(body.av)) await db.prepare('UPDATE players SET av = ? WHERE uid = ?').bind(body.av, player.uid).run();
+  forgetAll();   // the new name and picture show on this server copy's lists at once (other copies catch up within their cache times)
   const nr = await db.prepare('SELECT num FROM players WHERE uid = ?').bind(player.uid).first();
   return json({ ok: true, uid: player.uid, name: n.name, av: avOk(body.av) ? body.av : avFor(player.uid), num: nr && nr.num });
 }
@@ -583,7 +605,7 @@ async function postForget(env, request, body) {
   // writes only while the player still exists, so nothing it sends can land after the delete.
   await db.batch([db.prepare('INSERT OR IGNORE INTO gone (uid_hash, ts) VALUES (?, ?)').bind(await goneHash(player.uid), Date.now())]
     .concat(['gscores', 'gtries', 'gtotals', 'transfers', 'players'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE uid = ?').bind(player.uid))));
-  forgetAll();   // a deleted player leaves every list straight away
+  forgetAll();   // this server copy's lists drop the player at once; other copies catch up within their cache times (seconds for a day, ALL_MS for all time)
   return json({ ok: true, gone: true });
 }
 
@@ -610,6 +632,7 @@ export async function onRequest(context) {
   try {
     if (await edgeLimited(env, await connKey(env, request))) return bad(SLOW, 429);
     await init(env.DB);
+    ensureTotals(env.DB, context);
     const route = url.pathname.replace(/^\/api\/?/, '');
     if (request.method === 'GET' && route === 'board') return await getBoard(env, url);
     if (request.method === 'POST') {
