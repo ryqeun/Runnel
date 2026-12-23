@@ -349,8 +349,8 @@
      but with that day's own map and level rules. A cleared replay is remembered so the list can tick it. */
   function pastDays() { var out = [], t = todayKey(); for (var n = 1; n <= 60; n++) { var k = dayStep(t, -n); if (R.puzzleNumber(k) < 1) break; out.push(k); } return out; }
   function pastMark(k, d) {
-    var h = store.get(hk(d), {})[k], w = store.get('pastWins', {});
-    return (h && h.b >= h.p) || w[d + k] ? 'won' : h ? 'tried' : '';
+    var h = store.get(hk(d), {})[k], w = store.get('pastWins', {}), t = store.get('pastTried', {});
+    return (h && h.b >= h.p) || w[d + k] ? 'won' : h || t[d + k] ? 'tried' : '';   // tried: played (that day, or replayed here) but not cleared
   }
   function openPast(title) {
     $('dlgPast').querySelector('h2').textContent = title || 'Past days';   // the sheet is named after the button that opened it
@@ -358,7 +358,7 @@
     $('pastList').innerHTML = days.length ? days.map(function (k) {
       return '<li><span class="pdate"><b>#' + R.puzzleNumber(k) + '</b>' + dayName(k) + '</span><span class="plv">' + ORDER.map(function (d) {
         var m = pastMark(k, d);
-        return '<button type="button" class="pbtn tier-' + d + (m ? ' ' + m : '') + '" data-pk="' + k + '" data-pd="' + d + '" aria-label="' + lv[d] + ', ' + dayName(k) + (m === 'won' ? ', cleared' : m === 'tried' ? ', played' : '') + '"><i aria-hidden="true"></i></button>';
+        return '<button type="button" class="pbtn tier-' + d + (m ? ' ' + m : '') + '" data-pk="' + k + '" data-pd="' + d + '" aria-label="' + lv[d] + ', ' + dayName(k) + (m === 'won' ? ', cleared' : m === 'tried' ? ', played, not cleared' : '') + '"><i aria-hidden="true"></i></button>';
       }).join('') + '</span></li>';
     }).join('') : '<li class="pempty">Runnel started today. Past days show up from tomorrow.</li>';
     pushDlg('dlgPast');
@@ -468,12 +468,27 @@
     b.dataset.i = i;
     b.innerHTML = '<span class="n">' + h + '</span><span class="w"></span><span class="s"></span>' +
       '<span class="fa fu"></span><span class="fa fd"></span><span class="fa fl"></span><span class="fa fr"></span><span class="pool"></span>' +
-      (rock ? '<span class="rk" aria-hidden="true"></span>' : '') + (sink ? '<span class="sk" aria-hidden="true"></span>' : '') + '<span class="fg" aria-hidden="true"></span><span class="hl" aria-hidden="true"></span>' +
+      (rock ? '<span class="rk" aria-hidden="true"></span>' : '') + (sink ? '<span class="sk" aria-hidden="true"></span>' : '') + '<span class="fg" aria-hidden="true"></span>' +
       (flower ? '<span class="flw" aria-hidden="true">' + FIRE_SVG + '</span>' : '') + (spring ? '<span class="drip" aria-hidden="true">' + DRIP_SVG + '</span>' : '');
     b.dataset.label = 'Row ' + ((i / w | 0) + 1) + ', column ' + (i % w + 1) + (spring ? ', Drip: the water starts here, height ' + h : flower ? ', fire, height ' + h : rock ? ', rock' : sink ? ', hole, height ' + h : ', height ' + h);
     b.setAttribute('aria-label', b.dataset.label);
     if (rock) b.setAttribute('aria-disabled', 'true');   // a rock can't take a stone
     return b;
+  }
+  /* Rings on squares (the hint, the tutorial's target and its split square): their own layer in the board's grid, above
+     the water and the stones and under the height chip, so a ring is never hidden by the stream running through it.
+     marks: { index: 'hint' | 'mark' } */
+  function ringsOn(list, w, marks) {
+    var host = list[0] && list[0].parentNode; if (!host) return;
+    var old = {};
+    Array.prototype.forEach.call(host.children, function (e) { if (e.classList.contains('hring')) old[e.dataset.i + e.dataset.k] = e; });
+    Object.keys(marks).forEach(function (i) {
+      var k = marks[i], id = i + k;
+      if (old[id]) { delete old[id]; return; }
+      var r = document.createElement('span'); r.className = 'hring ' + k; r.dataset.i = i; r.dataset.k = k; r.setAttribute('aria-hidden', 'true');
+      r.style.gridArea = ((i / w | 0) + 1) + ' / ' + (i % w + 1); host.appendChild(r);
+    });
+    Object.keys(old).forEach(function (id) { old[id].remove(); });
   }
   var modeFx = 0;
   function buildBoard() {
@@ -711,7 +726,7 @@
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
     $('pourDock').hidden = (isDone() && !(rush && rush.busy)) || perfect || !!(practice && !practice.rush && practice.won);   // in Rush the button stays put (disabled) between maps, so nothing flickers
     $('pourGo').disabled = !!(rush && rush.busy);
-    $('pourGo').textContent = rush && rush.busy && !rush.endAtSet ? 'Get ready\u2026' : day.pours.length && !practice ? 'Pour again' : 'Pour';
+    $('pourGo').textContent = rush && rush.busy && !rush.endAtSet ? 'Get ready\u2026' : day.pours.length && !practice && sameStones(day.pours[day.pours.length - 1].s, day.stones) ? 'Pour again' : 'Pour';   // "again" only while the stones are the ones just poured; move one and it is a new Pour
     var newbie = Object.keys(store.get('hist', {})).length + Object.keys(store.get('hist:b', {})).length + Object.keys(store.get('hist:p', {})).length < 3;
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
     $('tray').classList.toggle('cue', armed);
@@ -738,6 +753,7 @@
       var bare = runPour(P.spring !== undefined ? P.spring : P.pour, []);
       dirs = day.stones.length ? null : Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });   // once a stone is down the old arrows would be wrong, and new ones would give the answer away
     }
+    if (dirs && day.pours.length) dirs = Array.prototype.map.call(dirs, function (d) { return d === 16 ? 0 : d; });   // "water stops here" is a guess about the bare land: once water has really run, only its own ring shows where it stopped
     curDirs = dirs;
     var ps = perfect ? perfectSol || { pour: P.pour, stones: answerOf(P) } : null;   // the answer is worked out only when it is shown
     var still = perfect ? (flipRiver ? null : runPour(ps.pour, ps.stones)) : preview ? null : flipRiver ? null : view;   // the water that stays on the map (not a preview)
@@ -746,7 +762,9 @@
     else if (!anim) paint(cells, W, still, showStones, null, false, dirs);
     if (!anim) { var ends = endsOf(still, W); cells.forEach(function (c, i) { c.classList.toggle('end', ends.indexOf(i) >= 0); }); }   // one ring where the water stops, on every level
     paintFog();   // only the pour on show tints the map: an older pour leaves no trail behind once the stones change
-    cells.forEach(function (c, i) { c.classList.toggle('glow', hintCells.indexOf(i) >= 0 && !perfect && !isDone()); });   // a hint stays lit until the map ends or its stone is placed
+    var hr = {};
+    cells.forEach(function (c, i) { var on = hintCells.indexOf(i) >= 0 && !perfect && !isDone(); c.classList.toggle('glow', on); if (on) hr[i] = 'hint'; });   // a hint stays lit until the map ends or its stone is placed
+    ringsOn(cells, W, hr);
 
     var chips = '', b = bestPour(), nx = practice ? null : nextMap(), wonMap = !!b && b.c >= winNeed(P.par), next = '';
     if (!practice && diff === 'w') {
@@ -1122,16 +1140,15 @@
   /* Bigger maps (desktop) get bigger numbers and arrows. The map's width itself is set in style.css alone: on phones it is
      always the full width less a slim margin, in every state (playing, won, a new map), and if the controls under it
      don't fit the page scrolls (the stone tray is never cut off). Measured at most once a frame. */
-  var fitRaf = 0;
-  function fitBoard() { if (!fitRaf) fitRaf = requestAnimationFrame(function () { fitRaf = 0; fitNow(); }); }
-  function fitNow() {
+  var sizeRaf = 0;
+  function sizeBoard() { if (!sizeRaf) sizeRaf = requestAnimationFrame(function () { sizeRaf = 0; sizeNow(); }); }
+  function sizeNow() {
     var b = $('board');
     if (!b || !W) return;
     if (b.style.width) b.style.width = '';   // an inline width from an older build never sticks
     var kk = Math.max(1, Math.min(2.2, b.clientWidth / W / 58)).toFixed(2);
     if (b.style.getPropertyValue('--k') !== kk) b.style.setProperty('--k', kk);
   }
-  function sizeBoard() { fitBoard(); }
 
   /* ---------- input ---------- */
   function onCell(i) {
@@ -1255,6 +1272,7 @@
         pourNote = r.count + ' of ' + P.flowers.length + ' fires out. All of them have to go out in one pour: move a stone and try again.';
       }
       if (practice && practice.rush) { rushScored(r); return; }
+      if (practice && practice.past) { var ptr = store.get('pastTried', {}); if (!ptr[practice.pd + practice.past]) { ptr[practice.pd + practice.past] = 1; store.set('pastTried', ptr); } }   // Past days marks a replayed day that isn't cleared yet
       if (practice && practice.past && r.count >= P.par && !practice.won) {   // a replayed day: its own moment, but no ladder or score
         practice.won = true; var pwn = store.get('pastWins', {}); pwn[practice.pd + practice.past] = 1; store.set('pastWins', pwn);
         var wonDay = day; setTimeout(function () { if (day !== wonDay) return; winBanner(day.pours.length, 0); confetti(false); }, 250);
@@ -2140,7 +2158,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var DEMOS = [
     { w: 4, h: [7, 3, 1, 1, 5, 7, 9, 2, 3, 3, 2, 2], pour: 0, stones: [], fires: [3, 10] },
     { w: 4, h: [7, 3, 1, 1, 5, 7, 9, 2, 3, 3, 2, 2], pour: 0, stones: [1], fires: [3, 10] },
-    { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], pour: 1, stones: [], fires: [6, 8] }
+    { w: 4, h: [4, 9, 4, 8, 3, 9, 3, 5, 2, 6, 2, 5], pour: 1, stones: [], fires: [8, 10] }   // the same 4 x 3 size as the other two
   ];
   var demoTimer = 0;
   function openHelp() {
@@ -2523,7 +2541,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       var data = JSON.parse(decodeURIComponent(escape(atob(raw.slice(8)))));
       if (!data || typeof data !== 'object' || Array.isArray(data)) throw 0;
       var ticket = typeof data._t === 'string' && /^[0-9a-f]{24}$/.test(data._t) ? data._t : null;
-      var okKey = /^runnel:v1:(gd:[bipw]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p|:w)?|pz:(v[3456]:)?[bipw]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|friends|shield|pastWins|pastTold|practiceTold|installAsk|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[456]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+|practiceWins|badgeQ)$/;
+      var okKey = /^runnel:v1:(gd:[bipw]:\d{4}-\d\d-\d\d|day:(b:|p:)?\d{4}-\d\d-\d\d|hist(:b|:p|:w)?|pz:(v[3456]:)?[bipw]\d{4}-\d\d-\d\d|xp|rushBest|rushRuns|dna|badges|friends|shield|pastWins|pastTried|pastTold|practiceTold|installAsk|bonusDay|diff|stoneSkin|waterSkin|sound|music|haptics|nums(:[bip])?|anim|arrows|contrast|seenHelp|practiceN|theme|large|calm|learned|trainPours|greetDay|sharedDays?|seenRocks(Day)?(:[\w-]+)?|seenHoles|trailSeen:[\d-]+|bonusN|pz:v[456]:[bip]?[\d-]+|vs(Hide)?:[\w:-]+|bonus:[\w:-]+|practiceWins|badgeQ)$/;
       var keys = Object.keys(data).filter(function (k) { return okKey.test(k); });   // unknown old keys are skipped
       if (!keys.length || keys.length > 5000) throw 0;
       keys.forEach(function (k) { if (typeof data[k] !== 'string' || data[k].length > 20000) throw 0; JSON.parse(data[k]); });
@@ -3237,17 +3255,18 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       '<div class="lvlbar"><i style="width:' + Math.round(L.into / L.need * 100) + '%"></i></div>' +
       '<p class="small">Earn drops by finishing daily maps. More fires out, harder maps and streaks earn more. Drops raise your rank.</p>';
   }
+  var LOCK_SVG = '<svg class="ilock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>';   // the same lock as the Play sheet's locked levels
   function openCollection() {
     $('colLevel').innerHTML = levelBox();
     var dna = store.get('dna', {});
     $('colDna').innerHTML = Object.keys(R.DNA).map(function (k) {
-      return '<div class="dnacell' + (dna[k] ? '' : ' locked') + '">' + emblem(k) + '<span>' + R.DNA[k].name + '</span></div>';
+      return '<div class="dnacell' + (dna[k] ? '' : ' locked') + '">' + emblem(k) + (dna[k] ? '' : LOCK_SVG) + '<span>' + R.DNA[k].name + (dna[k] ? '' : '<span class="sr">, locked</span>') + '</span></div>';
     }).join('');
     var skin = function (list, cur, kind) {
       return list.map(function (u) {
         var ok = unlocked(u), on = u.id === cur;
         return '<button class="skin' + (on ? ' on' : '') + '" data-skin="' + kind + ':' + u.id + '"' + (ok ? '' : ' disabled') + ' aria-pressed="' + on + '">' +
-          '<i style="background:' + u.c + '"></i><span>' + u.name + '</span><small>' + (ok ? (on ? 'In use' : tapWord() + ' to use') : u.badge ? badgeName(u.badge).name + ' badge' + (badgeName(u.badge).d ? ': ' + badgeName(u.badge).d.replace(/ \u00b7 .*$/, '').replace(/ \(.*\)$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : '') : 'Rank ' + (u.lv + 1)) + '</small></button>';
+          '<i style="background:' + u.c + '"></i>' + (ok ? '' : LOCK_SVG) + '<span>' + u.name + (ok ? '' : '<span class="sr">, locked</span>') + '</span><small>' + (ok ? (on ? 'In use' : tapWord() + ' to use') : u.badge ? badgeName(u.badge).name + ' badge' + (badgeName(u.badge).d ? ': ' + badgeName(u.badge).d.replace(/ \u00b7 .*$/, '').replace(/ \(.*\)$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : '') : 'Rank ' + (u.lv + 1)) + '</small></button>';
       }).join('');
     };
     $('colStones').innerHTML = skin(STONES, store.get('stoneSkin', 'pebble'), 'stone');
@@ -3435,14 +3454,17 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function learnShow(river, shown, what) {
     var st = LEARN_STEPS[learn.step], M = learn.map, rows = M.h.length / M.w, dirs = R.flowDirs(learn.hts, M.w, rows, learn.stones);
     paint(learn.list, M.w, river || null, learn.stones, shown || null, false, river ? null : dirs);
+    var lr = {};
     learn.list.forEach(function (c, i) {
       var tgt = st.act === 'stone' && i === st.target && !learn.busy;
+      if (tgt) lr[i] = 'hint'; else if (i === st.mark && !river) lr[i] = 'mark';
       c.classList.toggle('glow', tgt);
       var lb = (c.getAttribute('aria-label') || '').replace(/ \((tap|click) here\)$/, '');
       c.setAttribute('aria-label', lb + (tgt ? ' (' + tapWord().toLowerCase() + ' here)' : ''));
       c.classList.toggle('lmark', i === st.mark && !river);
       var g = c.querySelector('.lt-ghost'); if (tgt && !g) { g = document.createElement('i'); g.className = 'lt-ghost'; c.appendChild(g); } else if (!tgt && g) g.remove();   // where the stone goes, shown faintly
     });
+    ringsOn(learn.list, M.w, lr);   // the same orange ring as the game's hint
     ltTray(st.act === 'stone' && !learn.busy);
     if (st.act !== 'stone' || learn.busy) $('learnStone').classList.remove('armed');
     Array.prototype.forEach.call($('learnDots').children, function (d, k) { d.className = k < st.dot ? 'done' : k === st.dot ? 'on' : ''; });

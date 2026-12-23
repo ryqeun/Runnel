@@ -141,12 +141,12 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 <dialog id="dlgHelp">
   <button class="close" data-close aria-label="Close"></button>
   <h2>How to play</h2>
-  <div class="goal"><span class="goal-ic" aria-hidden="true">🔥</span><span><b>Your goal</b>Get the water to every fire on the map. Water that touches a fire puts it out.</span></div>
+  <div class="goal"><span class="goal-ic" aria-hidden="true"><svg class="ficon" viewBox="0 0 40 44"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg></span><span><b>Your goal</b>Get the water to every fire on the map. Water that touches a fire puts it out.</span></div>
   <h3 class="hh">The basics</h3>
   <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and moves to the lowest square next to it, never uphill. If every square next to it is higher, water stops there. The number on a square is its height: 1 is low, 9 is high.</p></div>
   <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>Stones turn it</b>Drag a stone from your tray onto a square, or tap a square. The water has to go around it. Tap a stone on the map to pick it up.</p></div>
   <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Ties split it</b>If two squares are equally low, the water goes both ways. Flat is fine, uphill never.</p></div>
-  <div class="tip tip-go"><span class="tip-ic ti-n" aria-hidden="true">4</span><span><b>Tap Pour</b>Watch the water run. Every fire it reaches goes out.</span></div>
+  <div class="demo step"><div class="mini pourdemo" aria-hidden="true"><span class="pd-btn">Pour</span></div><p><i class="stepn">4</i><b>Tap Pour</b>Watch the water run. Every fire it reaches goes out.</p></div>
   <h3 class="hh">On the map</h3>
   <div class="tips">
     <div class="tip"><span class="tip-ic ti t-drip" aria-hidden="true"><svg viewBox="0 0 40 48"><path d="M20 3C14 14 6 22 6 31a14 14 0 0 0 28 0C34 22 26 14 20 3z" fill="#2F80D1" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg></span><span><b>Drip</b>The little water drop. The water starts here.</span></div>
@@ -466,7 +466,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <p class="small">Replay any earlier map. Unlimited tries, and your score and streak stay as they are.</p>
   <ul class="pastlist" id="pastList"></ul>
   <p class="small pastkey"><span class="pl tier-b"></span>Beginner <span class="pl tier-i"></span>Intermediate <span class="pl tier-p"></span>Pro</p>
-  <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played</p>
+  <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played, not cleared</p>
 </dialog>
 
 <dialog id="dlgYday">
