@@ -275,11 +275,11 @@ label.small { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 /* Guided intro */
 .learn { max-width: 300px; margin: 12px auto; }
 .learn .cell .n { display: block; font-size: 12px; }
-.cell.glow { animation: glowcell 1.2s ease-in-out infinite; z-index: 2; outline: 3px solid var(--gold); outline-offset: -3px; }
+.mini .cell.glow { animation: glowcell 1.2s ease-in-out infinite; z-index: 2; outline: 3px solid var(--gold); outline-offset: -3px; }
 @keyframes glowcell { 50% { box-shadow: 0 0 0 4px var(--gold), inset 0 calc(-1 * var(--lift)) 0 rgba(58, 26, 18, .28); } }
 .learn-say { min-height: 66px; font-size: 16px; }
 .cell.lmark { z-index: 2; outline: 3px dashed var(--water); outline-offset: -3px; }   /* the square where the water splits */
-@media (prefers-reduced-motion: reduce) { .cell.glow { box-shadow: 0 0 0 4px var(--gold); } }
+@media (prefers-reduced-motion: reduce) { .mini .cell.glow { box-shadow: 0 0 0 4px var(--gold); } }
 
 /* Difficulty switcher */
 .diffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 2.5px solid var(--line); border-radius: 14px; overflow: hidden; }
@@ -371,7 +371,6 @@ footer:empty { display: none; }
 .bump { animation: bump .3s ease-out; display: inline-block; }
 @keyframes bump { 40% { transform: scale(1.08); } }
 .dots i { transition: background-color .25s, transform .25s; }
-.dots i.used { transform: scale(.85); }
 @media (max-width: 380px) { .mark { font-size: 22px; } .num { display: none; } }
 @media (prefers-reduced-motion: reduce) { .board.enter, .hint.fadein, .bump { animation: none; } }
 
@@ -715,11 +714,6 @@ body.dlgopen .topop.on { transform: translate(-50%, 0); }
 .fogged .cell.fog .fg { animation: drift 7s ease-in-out infinite alternate; }
 @keyframes drift { to { background-position: 6px 3px, -5px 2px, 3px -4px, 0 0; } }
 @media (prefers-reduced-motion: reduce) { .cell.unfog .fg, .fogged .cell.fog .fg { animation: none; } .cell.unfog .fg { display: none; } }
-
-/* ===== Past rivers stay visible ===== */
-.cell.pastwet { box-shadow: inset 0 0 0 100px color-mix(in srgb, var(--water) 22%, transparent), inset 0 calc(-1 * var(--lift)) 0 rgba(58, 26, 18, .28); }
-.cell[data-past]::before { content: attr(data-past); position: absolute; right: 3px; top: 3px; z-index: 6; min-width: 18px; height: 18px; padding: 0 4px;
-  border-radius: 9px 9px 9px 2px; background: var(--water-deep); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; opacity: .9; }
 
 /* ===== Finish screen: a result card that stands apart ===== */
 .result { display: flex; align-items: center; gap: 16px; margin: 4px 0 10px; padding: 14px; border-radius: 18px;
@@ -1102,7 +1096,7 @@ html:root .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: 
 html:root .board .cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C; }
 .cell.sel, .cell.fog.sel { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623; }
 html:root .board .cell.sel:focus-visible, html:root .board .cell.fog.sel:focus-visible { outline: 3px dashed #1E0F0C; outline-offset: -4px; box-shadow: inset 0 0 0 6px #F5A623, inset 0 0 0 9px #fff; }   /* a focused pick keeps its pick style, plus a white focus ring */
-.cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold); }
+.mini .cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold); }
 /* ---- Round C: one "selected" colour and readable numbers everywhere ---- */
 .icon[aria-pressed="true"], .seg[aria-pressed="true"], .dbtn[aria-pressed="true"], .segs button[aria-pressed="true"] { background: var(--water-deep); color: #fff; }
 .diffopt[aria-pressed="true"] { border-color: var(--water-deep); box-shadow: inset 0 0 0 2px var(--water-deep); }
@@ -1140,7 +1134,6 @@ html:root .board .cell.sel:focus-visible, html:root .board .cell.fog.sel:focus-v
 /* Dec 15 round J: one solid button on the results (Share); the hint glow stays visible under the focus ring;
    wide screens count down in the side panel only. */
 #dlgDone .shareblock { background: none; border: 0; padding: 0; }
-html:root .board .cell.glow:focus-visible { outline: 3px solid #fff; outline-offset: -3px; box-shadow: inset 0 0 0 6px #1E0F0C, inset 0 0 0 10px var(--gold); }
 @media (min-width: 900px) and (min-aspect-ratio: 5/4) and (min-height: 541px) { #foot.cd { display: none; } }
 @media (min-width: 700px) and (max-aspect-ratio: 5/4) { #foot.cd { display: none; } }
 /* Round K: one smooth stream. The joints lose their ring so the path reads as water, not a line with dots;
@@ -1169,8 +1162,6 @@ html:root .board .cell.glow:focus-visible { outline: 3px solid #fff; outline-off
 .previewing .river { opacity: .45; } .previewing .river .sheen { display: none; }
 .hc .river .body line { stroke: #0B4F9C; } .hc .river .bank line { stroke: #000; }
 .svgriver .cell.wet, .perfect .svgriver .cell.wet, .svgriver.perfect .cell.wet, .previewing .svgriver .cell.wet, .svgriver.previewing .cell.wet { background: var(--c); }
-.cell.end::after { inset: 18%; border: 0; background: rgba(95, 170, 240, .45); animation: ripple .9s ease-out forwards; }
-.perfect .cell.end::after { background: rgba(242, 165, 22, .45); }
 @keyframes ripple { from { transform: scale(.4); opacity: .9; } to { transform: scale(1.9); opacity: 0; } }
 
 /* Stones: a pebble with weight; lifted ones leave a dent; placed ones drop and land */
@@ -1402,7 +1393,6 @@ body.rush #par, #par .rtop { font-size: 22px; }
 .sp-trail span.lock { border: 0; } .sp-trail span.lock i { border-style: dashed; }
 /* Dark mode: the terrain dims so the board doesn't glare */
 :root[data-theme="dark"] .board .cell:not(.wet):not(.stone) { filter: brightness(.95) saturate(.97); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .board .cell:not(.wet):not(.stone) { filter: brightness(.95) saturate(.97); } }
 /* Near miss: the fire flares twice */
 .cell.near .flw .fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flare .55s ease-in-out 2; }
 @keyframes flare { 0%, 100% { transform: none; } 40% { transform: scale(1.22, 1.32); filter: brightness(1.15); } }
@@ -1478,7 +1468,7 @@ body.rush #par, #par .rtop { font-size: 22px; }
 
 /* Dec 16: the glowing square (tutorial target, hint) stays under the water, so you see the water run through it. */
 .cell.glow, .cell.lmark { z-index: auto !important; outline: 0 !important; }
-.cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 6px var(--gold) !important; animation: glowin 1.3s ease-in-out infinite !important; }
+.mini .cell.glow { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 6px var(--gold) !important; animation: glowin 1.3s ease-in-out infinite !important; }   /* the tutorial; the map's hint ring is its own layer (.hl) */
 @keyframes glowin { 50% { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold), inset 0 0 22px 4px rgba(244, 185, 66, .7); } }
 .cell.lmark { box-shadow: inset 0 0 0 3px var(--water) !important; }
 @media (prefers-reduced-motion: reduce) { .cell.glow { animation: none !important; } }
@@ -1539,7 +1529,6 @@ body.rush #par, #par .rtop { font-size: 22px; }
 .river .head circle { stroke: #0B3A70; stroke-width: 2.4; filter: drop-shadow(0 1px 1.5px rgba(11, 58, 112, .45)); }
 .perfect .river .bank line { stroke: #A8660A !important; } .perfect .river .body line { stroke: #F2A516 !important; } .perfect .river .sheen line { stroke: #FFF1C2 !important; }
 /* where the water stops: a ring of ripples instead of white blobs */
-.svgriver .cell.end::after { background: none !important; border: 2.5px solid rgba(120, 190, 255, .9); border-radius: 50%; animation: ripple 1.1s ease-out 2 !important; }
 .cell .drop { width: 6px; height: 8px; margin: -4px -3px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #7CC0FA; box-shadow: inset 0 -1px 0 #2F80D1; }
 
 /* Fire: three flame layers that flicker out of step, a warm glow, sparks */
@@ -1889,7 +1878,7 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 #dlgDiff .diffopt[data-mode] b::before { display: none !important; }
 
 /* ===== Badges by rarity: grey common, green uncommon, blue rare, purple epic, gold legendary ===== */
-.medal { --rc: #8C959D; --rc2: #5E676F; --rl: #D9DEE2; }
+.medal { --rc: #A8404C; --rc2: #731D27; --rl: #F6D9D3; }   /* Common: the brand's maroon, so an earned badge always has colour (an unearned one is the dashed outline) */
 .medal.rar-u { --rc: #3FA36B; --rc2: #2C7C50; --rl: #B9EBCB; } .medal.rar-r { --rc: #2F80D1; --rc2: #1D64B5; --rl: #BFE0FF; }
 .medal.rar-e { --rc: #8B5CF6; --rc2: #6D3FD8; --rl: #DCCBFF; } .medal.rar-l { --rc: #F2B230; --rc2: #B87808; --rl: #FFF1C2; }
 .medal { border-radius: 16px; transition: transform .2s cubic-bezier(.2, 1.4, .4, 1), background .2s; }
@@ -1908,7 +1897,7 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 .rarkey { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
 .rarkey i { font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 9px 3px 20px; border-radius: 999px; background: var(--track); position: relative; }
 .rarkey i::before { content: ""; position: absolute; left: 7px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--k); }
-.rk-c { --k: #8C959D; } .rk-u { --k: #3FA36B; } .rk-r { --k: #2F80D1; } .rk-e { --k: #8B5CF6; } .rk-l { --k: #F2B230; }
+.rk-c { --k: #A8404C; } .rk-u { --k: #3FA36B; } .rk-r { --k: #2F80D1; } .rk-e { --k: #8B5CF6; } .rk-l { --k: #F2B230; }
 /* the badge card: floats up, waits, goes */
 .badgepop { --rc: #8C959D; --rc2: #5E676F; --rl: #D9DEE2; position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); z-index: 5; width: min(92vw, 400px); display: flex; gap: 14px; align-items: center;
   padding: 14px 16px; border-radius: 22px; background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 0 0 1px inset color-mix(in srgb, var(--rc) 40%, transparent), 0 22px 44px -14px rgba(20, 8, 5, .55);
@@ -2331,9 +2320,9 @@ dialog::backdrop { backdrop-filter: blur(6px) saturate(1.15) !important; -webkit
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --title: #FFF4E6; } }
 
 /* Level colours, muted to sit with the cream and ink */
-:root { --tc-b: #7E8B86; --tc-b2: #66726D; --tc-pr: #4F8F68; --tc-pr2: #3D7354; --tc-i: #3E7FC0; --tc-i2: #2F679F; --tc-r: #7A68C8; --tc-r2: #6152AA; --tc-p: #B98A3A; --tc-p2: #976E2B; }
-:root[data-theme="dark"] { --tc-b: #A7B3AE; --tc-pr: #7DB894; --tc-i: #7FB2E6; --tc-r: #A797E6; --tc-p: #D9B36E; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tc-b: #A7B3AE; --tc-pr: #7DB894; --tc-i: #7FB2E6; --tc-r: #A797E6; --tc-p: #D9B36E; } }
+:root { --tc-b: #85A24F; --tc-b2: #347235; --tc-pr: #4F8F68; --tc-pr2: #3D7354; --tc-i: #3E7FC0; --tc-i2: #2F679F; --tc-r: #7A68C8; --tc-r2: #6152AA; --tc-p: #B98A3A; --tc-p2: #976E2B; }
+:root[data-theme="dark"] { --tc-b: #A6B162; --tc-b2: #A6B162; --tc-pr: #7DB894; --tc-i: #7FB2E6; --tc-r: #A797E6; --tc-p: #D9B36E; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --tc-b: #A6B162; --tc-b2: #A6B162; --tc-pr: #7DB894; --tc-i: #7FB2E6; --tc-r: #A797E6; --tc-p: #D9B36E; } }
 
 /* Every small icon tile is the same ink (cream in dark) tile as the menu */
 .t-day, .stepn, body .lvc.lvn, body[data-tier] .lvc.lvn {
@@ -2431,7 +2420,6 @@ dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdOut .26s ease-in fo
 
 /* Put-out fires: the charred logs drift to the corner the river doesn't use, so water never runs through them */
 .cell .flw { transform-origin: 50% 82%; transition: transform .7s cubic-bezier(.25, .9, .3, 1) .3s; }
-.cell[data-lg] .flw { transform: translate(var(--lx, 0), var(--ly, 0)) scale(.46); }
 .cell[data-lg] .flw .fx-glow { opacity: 0; }
 
 /* Collection: the chosen stone and water show everywhere, not just in the Collection */
@@ -2865,7 +2853,6 @@ dialog.push[open]::backdrop, dialog.pushback[open]::backdrop { animation: none !
    square. (Water and fire squares used to add a cream or blue halo, so some 4s and 3s looked lit up.) */
 .board .cell .n, .mini .cell .n, .nums .board .cell.wet .n, .nums .board .cell.stone .n { text-shadow: none !important; }
 .board .cell.darkh .n, .mini .cell.darkh .n, .nums .board .cell.darkh.wet .n { text-shadow: 0 1px 0 rgba(0, 0, 0, .35) !important; }
-.nums .board .cell.wet:not(.darkh) .n { color: rgba(40, 18, 10, .92) !important; }
 /* In How to play and the intro, the stone is placed the way you'd place it: it comes down from above, lands with a little
    squash and settles, instead of popping into view */
 @keyframes miniDrop { 0% { opacity: 0; transform: translateY(-70%) scale(1.15); } 55% { opacity: 1; transform: translateY(4%) scale(1.04, .92); } 78% { transform: translateY(-3%) scale(.98, 1.03); } 100% { opacity: 1; transform: none; } }
@@ -2959,7 +2946,7 @@ header .icon:active { transform: translateY(2px) !important; box-shadow: 0 1px 0
   #learnTry .learn-say { min-height: 84px; margin: 8px 0 0; }
   #learnTry .lt-tray { height: 52px; margin: 2px 0 4px; }
 }
-#learnTry:has(.lt-tray.on) .lt-go { position: static; }   /* the stone step: the tray is out, so it stays in view; while the water runs Pour stays pinned in place */
+#learnTry.trayon .lt-go { position: static; }   /* the stone step: the tray is out, so it stays in view; while the water runs Pour stays pinned in place */
 #learnEnd .le-cta { position: sticky; bottom: 0; z-index: 2; margin: 0 -20px -22px; padding: 10px 20px 22px;
   background: linear-gradient(to bottom, color-mix(in srgb, var(--card) 0%, transparent), var(--card) 16px); }
 
@@ -3189,7 +3176,7 @@ html.uiz .splash, html.uiz #boot { min-height: var(--vh100, 100svh); }
 .tip-ic.ti svg { width: 24px; height: 24px; }
 .tip-ic.t-drip svg, .tip-ic.t-fire svg { width: 26px; height: 28px; }
 .tip-ic.t-stone::before { content: ""; width: 28px; height: 28px; background: var(--stone-img) center / contain no-repeat; }
-.ti-dots { display: inline-flex; gap: 3px; } .ti-dots i { width: 8px; height: 8px; border-radius: 50%; background: #2F80D1; box-shadow: 0 0 0 1.5px currentColor; } .ti-dots i.used { background: transparent; }
+.ti-dots { display: inline-flex; gap: 3px; } .ti-dots i { width: 8px; height: 8px; border-radius: 50%; background: transparent; box-shadow: 0 0 0 1.5px currentColor; } .ti-dots i.used { background: currentColor; }   /* like the tries dots: filled = used */
 .ti-lv { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; } .ti-lv i { width: 5px; border-radius: 2px; background: currentColor; } .ti-lv i:nth-child(1) { height: 7px; } .ti-lv i:nth-child(2) { height: 12px; } .ti-lv i:nth-child(3) { height: 18px; }
 .ti-ht { display: inline-flex; gap: 2px; } .ti-ht i { width: 8px; height: 18px; border-radius: 3px; } .ti-ht i:nth-child(1) { background: var(--h1); } .ti-ht i:nth-child(2) { background: var(--h5); } .ti-ht i:nth-child(3) { background: var(--h9); }
 .ti-ar { font-size: 15px; line-height: 1; }
@@ -3312,13 +3299,6 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
   .howlink { margin-top: 0; }
 }
 
-/* On 8x8 maps the fire, the hole and Drip move a little down and right and shrink, and the height number keeps a dark tag,
-   so the number in the top-left corner is always readable */
-.board.board-8 .cell.flower .flw { inset: 30% 3% 2% 27% !important; }
-.board.board-8 .cell.sink .sk { inset: 32% !important; }
-.board.board-8 .cell.spring .drip, .svgriver.board-8 .cell.spring .drip { inset: 32% 12% 4% 28% !important; }
-body.nums:not(.hc) .board.board-8 .cell:is(.flower, .sink, .spring) .n { background: rgba(40, 18, 10, .72) !important; color: #FFF4E6 !important; border-radius: 5px; padding: 0 3px; line-height: 1.2; text-shadow: none !important; }
-
 /* Tutorial: the instruction holds its place between steps (fixed height, text from the top) */
 #learnTry .learn-say { justify-content: flex-start; min-height: 120px; }
 /* Tutorial end: "Start today's levels" is on screen without scrolling on short phones */
@@ -3378,22 +3358,41 @@ button.bchip[aria-expanded="true"] { outline: 2px solid var(--ink); outline-offs
 #dlgBoard .fmts:not(.lv) .dbtn { white-space: normal; line-height: 1.1; overflow-wrap: normal; }
 
 /* ===================== Build 125: strict visual audit ===================== */
-/* Height numbers: one fixed corner chip on every square, on every board size (main map, Past days, Practice, Rush, the
-   tutorial boards). It sits above the water, the stones, fires, holes, logs and Drip, which all stay visible under it. */
+/* Height numbers: one fixed corner chip on every square, on every board size and in every state (dry, wet, hint, stone,
+   fire, hole, Drip): cream digits on an opaque dark chip with a thin light edge, so it reads on sand, pale green and dark
+   green, in both themes. It sits on top of everything in the square; the art moves a little down and right, out of its way.
+   (:root lifts it above every older number rule; High contrast keeps its own black-on-white tag.) */
 body.nums .cell .n { z-index: 12 !important; }
-body.nums:not(.hc) .board .cell .n, body.nums:not(.hc) .mini.learn .cell .n {
-  left: 2px !important; top: 2px !important; min-width: 1.3em; padding: 1px 3px !important; box-sizing: border-box; text-align: center;
-  line-height: 1.12 !important; border-radius: 5px !important; background: rgba(40, 18, 10, .78) !important; color: #FFF4E6 !important;
-  text-shadow: none !important; -webkit-text-stroke: 0 !important; filter: none !important; opacity: 1 !important; font-variant-numeric: tabular-nums; }
+:root body.nums:not(.hc) .board .cell .n, :root body.nums:not(.hc) .mini.learn .cell .n {
+  left: 2px !important; top: 2px !important; min-width: 1.35em; padding: 1px 3px !important; box-sizing: border-box; text-align: center;
+  line-height: 1.12 !important; border-radius: 5px !important; background: #28120A !important; color: #FFF4E6 !important;
+  box-shadow: 0 0 0 1px rgba(255, 244, 230, .5) !important; text-shadow: none !important; -webkit-text-stroke: 0 !important;
+  filter: none !important; opacity: 1 !important; font-variant-numeric: tabular-nums; }
 body.hc .board .cell .n, body.hc .mini.learn .cell .n { left: 2px !important; top: 2px !important; }
-.board.svgriver .cell .n, .board.svgriver.board-8 .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .32), 24px) !important; }
-.mini.learn .cell .n, .mini.learn.svgriver .cell .n { font-size: clamp(12px, calc(var(--cs, 40px) * .28), 20px) !important; }   /* the tutorial boards; the tiny help diagrams keep their small plain numbers */
-/* With the chip, the art can be full size again on 8x8 maps: the same fire, hole and Drip on every board size */
-body .board.board-8 .cell.flower .flw { inset: 10% 14% 8% !important; }
-body .board .cell.sink .sk, body .board.board-8 .cell.sink .sk, body .mini .cell.sink .sk { inset: 13% !important; }   /* the hole is about 60% of the square everywhere */
-body .svgriver .cell.spring .drip, body .svgriver.board-8 .cell.spring .drip, body .board.board-8 .cell.spring .drip { inset: 15% 27% 27% !important; }
-/* A put-out fire: the charred logs settle in the middle of the square, about half its width, under the number */
-body .cell.flower[data-lg] .flw { transform: translate(0, -33%) scale(.82) !important; }
+.board.svgriver .cell .n, .board.svgriver.board-8 .cell .n, .board .cell .n { font-size: clamp(13px, calc(var(--cs, 44px) * .34), 24px) !important; }   /* about a third of the square, never under 13px */
+.mini.learn .cell .n, .mini.learn.svgriver .cell .n { font-size: clamp(12px, calc(var(--cs, 40px) * .3), 20px) !important; }   /* the tutorial boards; the tiny help diagrams keep their small plain numbers */
+/* The fire and Drip sit a little down and right of the middle, under the number chip; the same on every board size */
+body .board .cell.flower .flw, body .mini.learn .cell.flower .flw { inset: 16% 5% 4% 23% !important; }
+body .svgriver .cell.spring .drip, body .board .cell.spring .drip { inset: 20% 16% 20% 34% !important; }
+/* A put-out fire: the charred logs settle a little below and right of the middle, about half the square wide */
+body .cell.flower[data-lg] .flw { transform: translate(0, -30%) scale(.82) !important; }
+/* One ring size everywhere (about 60% of the square): a hole, the "water stops here" mark of the arrows, and the ring where
+   the poured water stops, which stays (it no longer ripples away), on every level */
+body .board .cell.sink .sk, body .mini .cell.sink .sk { inset: 13% !important; }   /* the hole's rim is 84% of its box: about 62% of the square */
+body .board .cell .pool, body .mini .cell .pool { inset: 20% !important; }
+body .board.svgriver .cell.end::after { content: ""; position: absolute; inset: 20% !important; border-radius: 50%; pointer-events: none; z-index: 3;
+  background: none !important; border: 2.5px solid #FFF4E6 !important; box-shadow: 0 0 0 1.5px rgba(11, 42, 74, .6), inset 0 0 0 1.5px rgba(11, 42, 74, .6);
+  animation: endring .6s cubic-bezier(.2, 1.3, .4, 1) both !important; }
+body .board.svgriver.perfect .cell.end::after { border-color: #FFF1C2 !important; }
+@keyframes endring { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+/* The hint ring: its own layer, above the square, its water and its stone, under the number chip; it stays lit until the
+   map ends or the hinted stone goes down */
+.cell .hl { display: none; position: absolute; inset: -2px; border-radius: inherit; pointer-events: none; z-index: 10;
+  box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 6px var(--gold); animation: hlpulse 1.3s ease-in-out infinite; }
+.board .cell.glow .hl { display: block; }
+@keyframes hlpulse { 50% { box-shadow: inset 0 0 0 3px #1E0F0C, inset 0 0 0 7px var(--gold), inset 0 0 16px 2px rgba(244, 185, 66, .5); } }
+@media (prefers-reduced-motion: reduce) { .cell .hl, body .board.svgriver .cell.end::after { animation: none !important; } }
+body.calm .cell .hl { animation: none; }
 
 /* Rush start sheet: each rule is one flowing line (the bold lead and the rest no longer split into two columns) */
 .rushrules li { display: block; position: relative; padding-left: 18px; }
@@ -3431,11 +3430,11 @@ html:not(.large) .status > * { min-width: 0; }
 
 /* Sheets: every title sits on the left, after Back when there is one; list sheets share one tall height */
 .dlg-head { justify-content: flex-start; }
-.dlg-head h2 { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.dlg-head h2 { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlg-head .close { margin-left: auto; }
-#dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open] { height: min(86vh, 760px); height: min(86svh, 760px); }
+#dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open], #dlgDiff[open] { height: min(86vh, 760px); height: min(86svh, 760px); }
 @media (orientation: landscape) and (max-height: 540px) {
-  #dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open] { height: calc(100svh - 12px); }
+  #dlgMenu[open], #dlgCollection[open], #dlgBadges[open], #dlgBoard[open], #dlgHelp[open], #dlgPast[open], #dlgAbout[open], #dlgDiff[open] { height: calc(100svh - 12px); }
 }
 
 /* One level palette everywhere (the --tc colours: grey-green Beginner, blue Intermediate, gold Pro). The tile wears the
@@ -3477,8 +3476,8 @@ body .sp-trail i .lvic { background: #28120A !important; }
 :root[data-theme="dark"] #dlgDiff .diffopt:is(.current, [aria-pressed="true"], .on) { box-shadow: inset 0 0 0 2px var(--ui), var(--lift-hi, inset 0 1px 0 rgba(255, 255, 255, .08)), 0 4px 0 rgba(0, 0, 0, .3), 0 16px 26px -16px rgba(0, 0, 0, .85) !important; }
 
 /* Tries dots: the interface colour (maroon in light, cream on the dark page), not water blue */
-.dots i { background: var(--ui); }
-.dots i.used { background: transparent; }
+.dots i { background: transparent; }
+.dots i.used { background: var(--ui); }   /* a filled dot is a try used, on the map and once it is done */
 /* Dark: a picked segment is maroon with cream text, like the switches and buttons (cream on #8A2A3D is about 7.8:1) */
 :root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { background: var(--mar, #8A2A3D) !important; }
 :root[data-theme="dark"] .pillseg > button[aria-pressed="true"], :root[data-theme="dark"] #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: #FFF4E6 !important; }
@@ -3497,7 +3496,7 @@ body .sp-trail i .lvic { background: #28120A !important; }
 #learnTry:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); }
 #learnTry > .lt-tray, #learnTry > .lt-go { grid-row: 4; grid-column: 1; align-self: start; }
 #learnTry > .lt-tray:not(.on) { visibility: hidden; pointer-events: none; }
-#learnTry:has(.lt-tray.on) > .lt-go { visibility: hidden; pointer-events: none; }
+#learnTry.trayon > .lt-go { visibility: hidden; pointer-events: none; }   /* app.js (ltTray) sets the class */
 #learnTry .learn-say { min-height: 92px !important; }
 
 /* About: the logo wears the same soft oval shadow as the start screen (no square drop shadow) */
@@ -3506,3 +3505,56 @@ body .sp-trail i .lvic { background: #28120A !important; }
 .ab-hero::before { content: ""; position: absolute; left: 50%; top: 84px; width: 56px; height: 12px; margin-left: -28px; border-radius: 50%; z-index: 0;
   background: radial-gradient(closest-side, rgba(58, 26, 18, .26), rgba(58, 26, 18, 0)); }
 html[data-theme="dark"] .ab-hero::before { background: radial-gradient(closest-side, rgba(0, 0, 0, .45), rgba(0, 0, 0, 0)); }
+
+/* ===================== Build 126: strict audit, round 2 ===================== */
+/* Phones: Pour and Hint line up with the map's left and right edges (app.js sets --bw to the map's width) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.uiz) .ctl-bot > .pourdock { width: var(--bw, 100%); max-width: 100%; margin-inline: auto; align-self: center; }
+}
+/* "Best" floats just above the fire count, so the count never moves when it appears */
+#par { position: relative; }
+#par .bestlbl { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin: 0 0 -1px; font-size: 10px; line-height: 1; white-space: nowrap; pointer-events: none; }
+/* Rush: a change to the clock rises from the clock itself, above the level row, never over the map */
+.ctl-top .status { position: relative; }
+.tfloat { position: absolute; z-index: 25; transform: translate(-50%, -100%); font-size: 17px; font-weight: 800; line-height: 1; white-space: nowrap;
+  pointer-events: none; color: var(--ui); text-shadow: 0 1px 0 var(--bg), 0 0 4px var(--bg); animation: tfloat 1.15s cubic-bezier(.2, .8, .3, 1) forwards; }
+.tfloat.gain { color: var(--water-deep); }
+:root[data-theme="dark"] .tfloat.gain { color: #8EC3F5; }
+@keyframes tfloat { 0% { opacity: 0; transform: translate(-50%, -60%) scale(.85); } 15% { opacity: 1; transform: translate(-50%, -100%) scale(1.08); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%); } }
+@keyframes tfade { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tfloat { animation-name: tfade; } }
+/* A past day's level button: "Intermediate · Mon 21 Dec" becomes "Int · 21 Dec" on a narrow phone, so the row never squeezes */
+.dn-short { display: none; }
+@media (max-width: 400px) { .dn-full, .dn-wd { display: none; } .dn-short { display: inline; } }
+
+/* Locked levels look locked: a muted tile, a visible lock, no chevron (the Play sheet and the start screen) */
+:root #dlgDiff .diffopt.locked[data-diff]::before { background: var(--track) !important; box-shadow: inset 0 0 0 2px var(--hair) !important; }
+:root #dlgDiff .diffopt.locked[data-diff]::after { background: var(--muted) !important; opacity: .55; }
+:root #dlgDiff .diffopt.locked[data-diff] > b { background: none !important; color: var(--muted) !important; -webkit-text-fill-color: currentColor; opacity: 1; }
+#dlgDiff .diffopt .dlock { display: none; }
+#dlgDiff .diffopt.locked .dgo { display: none; }
+#dlgDiff .diffopt.locked .dlock { display: block; position: absolute; right: 14px; top: 50%; width: 20px; height: 20px; margin-top: -10px; fill: none; stroke: var(--muted); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+body .sp-trail span.lock { color: var(--muted); }
+body .sp-trail span.lock i { background: var(--track) !important; box-shadow: inset 0 0 0 2px var(--hair) !important; }
+body .sp-trail span.lock i .lvic { background: var(--muted) !important; opacity: .6 !important; }
+body .sp-trail span.lock i em { background: var(--ink) !important; color: var(--bg) !important; box-shadow: 0 0 0 2px var(--bg) !important; }
+
+/* Collection: the card in use doesn't lift under a resting pointer (its text stayed 2px off) */
+.skin.on, .skin.on:hover, .skin.on:active { transform: none !important; }
+/* Light theme: a switch that is off has a visible brown track and outline (it was cream on cream) */
+:root[data-theme="light"] .switch:not([aria-checked="true"]) { background: color-mix(in srgb, var(--ink) 26%, var(--card)) !important; border-color: var(--muted) !important; }
+:root[data-theme="light"] .switch:not([aria-checked="true"]) i { background: #FFFFFF !important; border-color: var(--muted) !important; }
+/* Leaderboard: the error card sits right under the tabs (no empty info line or list height above it) */
+#dlgBoard.lbfail #boardInfo { display: none; }
+#dlgBoard.lbfail .board-list { min-height: 0; margin-top: 4px; }
+/* Larger text reaches the leaderboard tabs too */
+html.large #dlgBoard .fmts .dbtn, html.large #dlgBoard .fmts.lv .dbtn, html.large #dlgBoard .fmts:not(.lv) .dbtn { font-size: 16px !important; height: auto; min-height: 46px !important; }
+
+/* Sheets and their shade follow the live screen: the shade covers the whole screen, and a phone's bottom sheet sits on the
+   real bottom edge, also once the browser hides its address bar (it was sized to the height measured with the bar showing) */
+dialog::backdrop { position: fixed; inset: 0 0 auto 0; height: 100vh; height: 100lvh; }
+@media (max-width: 600px) {
+  @supports (height: 100dvh) {
+    html:not(.uiz) dialog { position: fixed; inset: 100dvh 0 auto 0 !important; margin: 0 !important; translate: 0 -100%; }
+  }
+}
