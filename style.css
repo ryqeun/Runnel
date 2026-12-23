@@ -3586,3 +3586,17 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] body .plate { background: #1A0406 !important; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 244, 230, .06) !important; }
 :root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
   box-shadow: inset 0 0 0 1px #4A161B, 0 2px 0 #060001 !important; }
+/* Build 133, mirror critic round 5: tiles exactly as in light, a dark mat so tiles separate by darkness, quiet dividers, rows with a lip */
+:root[data-theme="dark"] body .board .cell:not(.wet):not(.stone) { filter: none !important; }
+:root[data-theme="dark"] body .board { background: #1F0608 !important; }
+:root[data-theme="dark"] .sgroup > .srow + .srow, :root[data-theme="dark"] .mlist .mrow + .mrow { border-top-color: #3F1A1C !important; }
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup { box-shadow: inset 0 1px 0 #3F1216, 0 2px 0 #050000, 0 8px 14px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #F3E6D6, inset 0 1px 0 #3F1216, 0 2px 0 #050000, 0 8px 14px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] dialog .close, :root[data-theme="dark"] dialog .mback { background: #2F0A0D !important; }
+:root[data-theme="dark"] dialog::before { background: #4A1A1E !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b { color: #8A6F6D !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: #6E5555 !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #5E0E16 !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn { border: 0 !important; box-shadow: 0 2px 0 #050000 !important; }
+:root[data-theme="dark"] body .plates { background: #4A1418 !important; }
+:root[data-theme="dark"] body .plate { background: #2E0A0D !important; }
