@@ -4023,3 +4023,64 @@ p, .hint, .small, small, .tip b + span, .demo.step p, .rushrules li, .mrow-t sma
 }
 /* Dark Leaderboard tabs: the picked tab's word is maroon on its cream pill (it was cream on cream) */
 :root[data-theme="dark"] body #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: #5C0A18 !important; }
+/* Build 136: round 7 look fixes */
+/* 1. Fit: on phones (portrait, up to 699px wide) the game screen is exactly the visible height (100svh, safe areas inside
+   its padding). Every row under the map has a fixed height, so the map's size is the screen height less those rows
+   (--fit), never more than the width; it can still shrink (flex) if an extra row turns up, so the page never scrolls.
+   The colour key is one row (it scrolls sideways if long, like the level's chips) and "How does this work?" shares it. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body { min-height: 0; }
+  html:not(.large) .app {
+    --g: 6px; --hd: 42px; --st: 40px; --lv: 30px; --ht: 38px; --pd: 48px; --tr: 54px; --tl: 0px; --lg: 28px; --ch: 0px;
+    --pt: max(8px, env(safe-area-inset-top)); --pb: max(8px, env(safe-area-inset-bottom));
+    --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--lv) + var(--ht) + var(--pd) + var(--tr) + var(--tl) + var(--lg) + var(--ch) + 7 * var(--g));
+    height: 100vh; height: 100svh; min-height: 0 !important; gap: var(--g) !important; container-type: inline-size;
+    padding: var(--pt) max(10px, env(safe-area-inset-right)) var(--pb) max(10px, env(safe-area-inset-left)) !important;
+  }
+  html:not(.large) .app:has(#trayLbl:not(:empty)):not(:has(.board-8)) { --tl: 22px; }
+  html:not(.large) .app:has(.trypill) { --ch: 50px; }   /* Past days and Practice have a row of chips (Past days, Today's maps) */
+  html:not(.large) .app > *, html:not(.large) .app .ctl > * { flex-shrink: 0; }
+  html:not(.large) .app > #board, html:not(.large) .app > #board.board-8, html:not(.large) .app:has(.board-8) > #board {
+    width: auto !important; max-width: 100%; height: min(100cqw, calc(100svh - var(--fit))) !important; min-height: 160px;
+    aspect-ratio: 1 / 1 !important; flex: 0 1 auto !important; align-self: center; margin-inline: auto; }
+  html:not(.large) .app > header { height: var(--hd); min-height: 0; }
+  html:not(.large) .app > header .icon { height: var(--hd); min-width: var(--hd); }
+  html:not(.large) .ctl-top .status { height: var(--st); min-height: 0; }
+  html:not(.large) .ctl-top #btnDiff { height: var(--st); min-height: 0 !important; }
+  html:not(.large) .ctl-bot .lvrow { height: var(--lv); align-items: center; margin: 0 !important; padding-top: 0; padding-bottom: 0; }
+  html:not(.large) .ctl-bot .hint { height: var(--ht); min-height: 0 !important; margin: 0 !important; font-size: 14px; line-height: 1.3; padding: 0 4px;
+    display: flex; flex-direction: column; justify-content: center; overflow: visible; }
+  html:not(.large) .ctl-bot .pourdock { height: var(--pd); }
+  html:not(.large) .ctl-bot #pourGo, html:not(.large) .ctl-bot .pourdock .cta { min-height: 0 !important; height: var(--pd); padding-top: 0 !important; padding-bottom: 0 !important; margin: 0 !important; }
+  html:not(.large) .ctl-bot .tray { row-gap: 2px; margin: 0; }
+  html:not(.large) .ctl-bot .tray-stones, html:not(.large) .ctl-bot .tray-btns { min-height: 0; height: var(--tr); }
+  html:not(.large) .ctl-bot .plates { padding: 4px; gap: 6px; }
+  html:not(.large) .ctl-bot .plate { width: 46px; height: 46px; }
+  html:not(.large) .ctl-bot .plate .tstone { width: 40px !important; height: 40px !important; }
+  html:not(.large) .ctl-bot .tray-lbl { height: 20px; line-height: 20px; margin: 0; font-size: 14px; }
+  html:not(.large) .app:has(.board-8) .ctl-bot .tray-lbl { display: none; }
+  html:not(.large) #chips:not(:empty) { height: calc(var(--ch) - var(--g)); margin: 0; align-items: center; }
+  /* the colour key: one row; a long key scrolls sideways (no bar), with a soft fade where more is hidden */
+  html:not(.large) .ctl-bot .legend { height: var(--lg); margin: 0 !important; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    justify-content: flex-start; align-items: center; align-self: flex-start; max-width: calc(100% - var(--hw, 178px)); gap: 0 12px; font-size: 13.5px !important;
+    animation: lgfade linear both; animation-timeline: scroll(self inline); }
+  html:not(.large) .ctl-bot .legend::-webkit-scrollbar { display: none; }
+  html:not(.large) .ctl-bot .legend .li { margin: 0 !important; font-size: 13.5px !important; flex: none; }
+  html:not(.large) .ctl-bot .howlink { height: var(--lg); min-height: 0 !important; margin: 0 auto !important; padding: 0 12px 0 4px !important; font-size: 14px; gap: 6px; }
+  html:not(.large) .ctl-bot .legend:not([hidden]) + .howlink { margin: calc(-1 * (var(--lg) + var(--g))) 0 0 auto !important; }
+  html:not(.large) .ctl-bot .legend[hidden] + .howlink { margin-top: 0 !important; }
+  html:not(.large) .app:not(:has(#legend:not([hidden]))):not(:has(#howLink:not([hidden]))) { --lg: calc(-1 * var(--g)); }   /* neither shows: no row */
+}
+@keyframes lgfade {
+  0% { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  100% { -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+}
+/* narrow phones: "How does this work?" is the round "?" alone beside the key (its words stay its name for screen readers) */
+@media (orientation: portrait) and (max-width: 440px) {
+  html:not(.large) .app { --hw: 44px; }
+  html:not(.large) .ctl-bot .legend:not([hidden]) + .howlink { width: 36px; padding: 0 !important; justify-content: center; font-size: 0; gap: 0; }
+  html:not(.large) .ctl-bot .legend:not([hidden]) + .howlink::before { font-size: 14px; width: 26px; height: 26px; }
+}
+@media (orientation: portrait) and (max-width: 420px) {
+  html:not(.large) .app { padding-left: max(8px, env(safe-area-inset-left)) !important; padding-right: max(8px, env(safe-area-inset-right)) !important; }
+}
