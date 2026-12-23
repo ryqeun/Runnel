@@ -3505,3 +3505,37 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 /* Build 133: sheets and their cards one step darker too, same spacing between layers */
 :root[data-theme="dark"] { --card: #33090F !important; --track: #33090F !important; }
 :root[data-theme="dark"] dialog, :root[data-theme="dark"] .dlg-head { background-color: #1D0408 !important; }
+/* Build 133, mirror critic round 1: true red maroon (blue = green), no glowing pink rims, soft shadows like light, warm-neutral muted text */
+:root[data-theme="dark"] { --bg: #0F0203 !important; --card: #33090C !important; --track: #33090C !important; --hair: #3F0F13 !important; --muted: #B99C9A !important; --tray: #2A0709 !important; }
+:root[data-theme="dark"] body { background-color: #0F0203 !important; }
+:root[data-theme="dark"] dialog, :root[data-theme="dark"] .dlg-head { background-color: #1A0405 !important; border-color: #2C0A0C !important; }
+:root[data-theme="dark"] dialog::before { background: #360C10 !important; }
+:root[data-theme="dark"] dialog .close, :root[data-theme="dark"] dialog .mback { background: #33090C !important; }
+/* Cards in sheets: one fill, soft shadow, barely-there top highlight (light has no visible rim) */
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup { background: linear-gradient(180deg, #3B1013, #30090B) !important; border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 225, 215, .05), 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.current, :root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] { box-shadow: 0 0 0 2px #DCBFB3, 0 2px 0 #0A0102, 0 8px 14px rgba(0, 0, 0, .55) !important; }
+/* Locked row fades as a whole, like light */
+:root[data-theme="dark"] #dlgDiff .diffopt.locked { opacity: .55 !important; background: linear-gradient(180deg, #3B1013, #30090B) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked b, :root[data-theme="dark"] #dlgDiff .diffopt.locked .tstat { color: inherit !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #FFF4E6 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::after { background-color: #5C0A18 !important; }
+/* Switches and segments */
+:root[data-theme="dark"] .switch { background: #440D10 !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #E6CFC3 !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #130203 !important; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .6) !important; }
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: 0 2px 0 #C4A596, 0 3px 6px rgba(0, 0, 0, .55) !important; }
+/* Game page: buttons one shade off the page, board ring calmer cream, chips and Undo without rims */
+:root[data-theme="dark"] body header .icon, :root[data-theme="dark"] body header .icon[aria-pressed="true"], :root[data-theme="dark"] body #btnDiff, :root[data-theme="dark"] body[data-tier] #btnDiff { background: #1C0405 !important; }
+:root[data-theme="dark"] body .board { background: #2A0709 !important; border-color: #EADBC8 !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  background: #2A0709 !important; box-shadow: 0 2px 0 #060001, 0 6px 12px -6px rgba(0, 0, 0, .8) !important; }
+:root[data-theme="dark"] body #stUndo { background: #1C0405 !important; box-shadow: 0 2px 0 #060001 !important; }
+:root[data-theme="dark"] body #stUndo[disabled] { background: #1A0405 !important; color: #B9A495 !important; box-shadow: none !important; }
+:root[data-theme="dark"] body #stUndo .ucount { background: #2A0709 !important; }
+/* Pour: a soft top gloss like light's */
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn) { background: linear-gradient(180deg, #FFFAF3 0%, #F3E3CF 55%, #F3E3CF 100%) !important; box-shadow: 0 4px 0 #CDB296, 0 10px 18px -8px rgba(0, 0, 0, .85) !important; }
+:root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn):active { box-shadow: 0 1px 0 #CDB296, 0 4px 8px -6px rgba(0, 0, 0, .85) !important; }
+/* Stone tray: bevel like light, wells as shallow cups, not holes */
+:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #3A0A0E, #300709) !important; box-shadow: inset 0 2px 0 rgba(0, 0, 0, .35), inset 0 -3px 0 #24050A, 0 1px 0 rgba(255, 244, 230, .05) !important; }
+:root[data-theme="dark"] body .plate { background: radial-gradient(circle at 50% 40%, #2A0709 0%, #1C0405 70%, #140203 100%) !important; box-shadow: inset 0 3px 5px rgba(0, 0, 0, .55), inset 0 -2px 2px rgba(255, 244, 230, .07) !important; }
