@@ -3337,3 +3337,5 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] .cta:not(.alt):not(.linkbtn), :root[data-theme="dark"] #pourGo, :root[data-theme="dark"] .rp-ctl .rp-play,
 :root[data-theme="dark"] .seg[aria-pressed="true"], :root[data-theme="dark"] .dbtn[aria-pressed="true"], :root[data-theme="dark"] .chip.best { border-color: #1F070B !important; }
 :root[data-theme="dark"] .segs:not(.pillseg) button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px #1F070B !important; }
+/* Cards and groups inside sheets are solid maroon on the near-black sheet (light: tan groups on a cream sheet) */
+:root[data-theme="dark"] { --track: #48121A; --card-grad: linear-gradient(180deg, rgba(255, 244, 230, .05), rgba(255, 244, 230, 0) 60%); }
