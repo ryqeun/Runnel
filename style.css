@@ -3571,3 +3571,18 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 :root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn) { box-shadow: 0 4px 0 #D4BFA6, 0 10px 18px -8px rgba(0, 0, 0, .85) !important; }
 :root[data-theme="dark"] body .cta:not(.alt):not(.linkbtn):active { box-shadow: 0 1px 0 #D4BFA6, 0 4px 8px -6px rgba(0, 0, 0, .85) !important; }
 :root[data-theme="dark"] body .board { border-color: #E9D8C4 !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .06), 0 2px 0 rgba(0, 0, 0, .35), 0 22px 44px -20px rgba(0, 0, 0, .9) !important; }
+/* Build 133, mirror critic round 4 */
+:root[data-theme="dark"] { --card: #2F0A0E !important; --track: #2F0A0E !important; --hair: #451216 !important; }
+:root[data-theme="dark"] .mrow, :root[data-theme="dark"] #dlgDiff .diffopt, :root[data-theme="dark"] .sgroup, :root[data-theme="dark"] #dlgDiff .diffopt.locked { background: linear-gradient(180deg, #330B0F, #2C090C) !important; }
+:root[data-theme="dark"] dialog .close, :root[data-theme="dark"] dialog .mback { background: #3A0C10 !important; }
+:root[data-theme="dark"] body .board { background: #330A0E !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #EAD5BC !important; }
+:root[data-theme="dark"] .switch:not([aria-checked="true"]) i { background: #140304 !important; }
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #140304 !important; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .5) !important; }
+:root[data-theme="dark"] .pillseg .seg-ind, :root[data-theme="dark"] #dlgBoard .fmts .seg-ind { box-shadow: 0 2px 0 #D4BFA6, 0 3px 6px rgba(0, 0, 0, .55) !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::before { background: #C9B0A9 !important; }
+:root[data-theme="dark"] #dlgDiff .diffopt.locked::after { background-color: #1C0405 !important; }
+:root[data-theme="dark"] body .plates { background: #4F171C !important; box-shadow: inset 0 1px 0 rgba(255, 244, 230, .08), 0 1px 0 rgba(255, 244, 230, .05) !important; }
+:root[data-theme="dark"] body .plate { background: #1A0406 !important; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 244, 230, .06) !important; }
+:root[data-theme="dark"] body .chip, :root[data-theme="dark"] body #chipHint, :root[data-theme="dark"] body #chips:not(:empty) .chip, :root[data-theme="dark"] body .legend > *, :root[data-theme="dark"] body .sbtn {
+  box-shadow: inset 0 0 0 1px #4A161B, 0 2px 0 #060001 !important; }
