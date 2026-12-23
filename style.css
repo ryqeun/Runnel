@@ -3402,3 +3402,27 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
 /* Level picker: the locked row reads maroon-grey, not brown */
 :root[data-theme="dark"] .mrow[disabled] .mrow-ic, :root[data-theme="dark"] .mrow:disabled .mrow-ic { background: #8A6A70 !important; color: #2A0710 !important; }
 :root[data-theme="dark"] .mrow[disabled], :root[data-theme="dark"] .mrow:disabled { opacity: .75; }
+/* Build 132, critic round 2 */
+:root[data-theme="dark"] { --muted: #C9AEA9 !important; }
+/* Board: light's 10px inset and 3px ring, on its own maroon card around the near-black tray */
+:root[data-theme="dark"] .board { border-width: 7px !important; padding: 3px !important;
+  box-shadow: inset 0 0 0 2px #070102, inset 0 3px 6px rgba(0, 0, 0, .7), 0 0 0 3px #FFF4E6, 0 5px 0 3px #0C0103, 0 26px 40px -14px rgba(0, 0, 0, .95) !important; }
+/* Stone tray recessed like light's, darker wells with a thin maroon rim */
+:root[data-theme="dark"] .plates { background: linear-gradient(180deg, #3D0A14, #45101B) !important; box-shadow: inset 0 2px 4px rgba(6, 0, 2, .7), inset 0 -1px 0 #5A1626, 0 0 0 1px #5A1626 !important; }
+:root[data-theme="dark"] .plate { background: radial-gradient(circle at 50% 42%, #28060B 0 52%, #22040A 70%, #4A0D19 100%) !important;
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, .7), inset 0 -2px 2px rgba(255, 238, 236, .08), 0 0 0 1px #772230 !important; }
+:root[data-theme="dark"] #stUndo[disabled] { color: #AE8E8E !important; box-shadow: 0 0 0 1px #521826, 0 2px 0 #0C0103 !important; }
+:root[data-theme="dark"] #stUndo[disabled] .ucount { color: #C9AEA9 !important; }
+/* Sheets: quieter grabber, outlined Spry tag, visible avatar ring */
+:root[data-theme="dark"] dialog::before { background: #3E0F17 !important; }
+:root[data-theme="dark"] .spry { background: #2C080D !important; color: #FFF4E6 !important; box-shadow: inset 0 0 0 1px #5A1A26 !important; }
+/* Locked level row: explicit maroon greys instead of a faded brown */
+:root[data-theme="dark"] .mrow[disabled], :root[data-theme="dark"] .mrow:disabled { opacity: 1 !important; background: #2B070B !important; color: #A8868A !important; }
+:root[data-theme="dark"] .mrow[disabled] small, :root[data-theme="dark"] .mrow:disabled small { color: #7E5A60 !important; }
+:root[data-theme="dark"] .mrow[disabled] .mrow-ic, :root[data-theme="dark"] .mrow:disabled .mrow-ic { background: #4A1A22 !important; color: #B48C90 !important; filter: none !important; }
+/* Switches: same dark knob in both states with a cream ring; the on track is a deeper tan so its cream ring shows */
+:root[data-theme="dark"] .switch i { background: #2A080D !important; border-color: #FFF4E6 !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] { background: #D2B394 !important; border-color: #FFF4E6 !important; box-shadow: inset 0 0 0 1px #36090F !important; }
+:root[data-theme="dark"] .switch[aria-checked="true"] i { background: #2A080D !important; border-color: #FFF4E6 !important; }
+/* Segment troughs recessed below the card, as in light */
+:root[data-theme="dark"] .pillseg, :root[data-theme="dark"] #dlgBoard .fmts { background: #1F0507 !important; box-shadow: inset 0 2px 3px #0D0003, inset 0 -1px 0 #4A1220 !important; }
