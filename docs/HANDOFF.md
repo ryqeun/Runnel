@@ -44,6 +44,16 @@ Paused at the owner's ask (usage limit). Resume at 3:22 PM Dhaka on Dec 24 (09:2
 - The Results "week" section shows no week content; rename it or add the content.
 - Pro maps introduce holes but never need them.
 
+## Owner's dark/light asks for the resume (Dec 23, 13:22 and 20:05 UTC), do all of them first
+Pictures in the project folder: screenshots/owner-dec23/ (maroon-ask.jpg, pic1-5.jpg).
+- The whole dark palette leans deep maroon rather than black, "everything a very maroon so it looks dark". The rest stays as it is.
+- Dark tiles: the height-number badges have a black background. Fix them.
+- Menu icon tiles: the icons changed to maroon. Make the maroon darker, and make the icon colours better.
+- Switch rings: light and dark must have the same measurements (ring width, gap, knob size). Measure both zoomed in and match them.
+- Dark menu cards (pic 4) should be darker, like the dark game page's front in pic 5.
+- Then hunt for every other light/dark mismatch like these in the test copy yourself, and fix every bit of it before reporting.
+- The owner wants a short handoff they can give another Claude: which repo files hold the light and dark colours (style.css end-of-file dark blocks, index.html theme-color and #boot gradient, boot.js and app.js page colour).
+
 ## Resume plan
 1. Review and finish `fix/look7`, then merge `fix/play7` and `fix/look7` into `round/r7`.
 2. Run the tests:
