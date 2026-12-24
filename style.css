@@ -1,3 +1,17 @@
+/* Build 139: round 11 play fixes */
+.hint .flowlive { display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; }   /* during a pour: "This try" beside the fire pips */
+.hint .trylbl { flex: none; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.hint .flowlive .flowrow { min-width: 0; }
+@media (max-width: 380px) { .hint .flowlive { gap: 6px; } .hint .flowlive .flowrow { gap: 5px; } }
+.pbtn.replay::after, html:root[data-theme] body .pbtn.replay::after { content: ""; position: absolute; left: auto; top: auto; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F7A45' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.4 8.5A7 7 0 1 0 19 13'/%3E%3Cpath d='M19 3.8v4.9h-4.9'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: inset 0 0 0 2.5px #1F7A45, 0 0 0 2px var(--card); }   /* cleared in a replay only: a green ring with a replay arrow, not the cleared-on-the-day check */
+.pastkey .pk.replay, html:root[data-theme] body .pastkey .pk.replay { position: relative; display: inline-block; right: auto; top: auto; width: 20px; height: 20px; border-radius: 50%; flex: none; margin-left: 10px; vertical-align: middle;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F7A45' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.4 8.5A7 7 0 1 0 19 13'/%3E%3Cpath d='M19 3.8v4.9h-4.9'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: inset 0 0 0 2.5px #1F7A45; }
+#dlgDiff .diffopt > .lvbadge { position: absolute; left: 40px; top: 50%; margin-top: 7px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; pointer-events: none;
+  background: #1F7A45 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFF4E6' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: 0 0 0 2px var(--card); }   /* a cleared level in the Play sheet: the same green check as Results and Past days */
+dialog.closing, dialog.closing::backdrop { pointer-events: auto !important; }   /* a sheet sliding away still takes the tap (the page under it is inert until it has closed): app.js then shuts it at once and passes the tap on, so the first tap on Menu always lands */
+#doneWeek.cal { margin: 12px 0 4px; }   /* Results' week strip is the Stats strip now (same markup, same key) */
+/* end Build 139 round 11 play fixes */
 /* Build 137: round 9 play fixes */
 .newbadges .nblbl { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.2; }   /* "New badge:" above the badge chips */
 /* end Build 137 round 9 play fixes */

@@ -374,17 +374,23 @@
   function pastDays() { var out = [], t = todayKey(); for (var n = 1; n <= 60; n++) { var k = dayStep(t, -n); if (R.puzzleNumber(k) < 1) break; out.push(k); } return out; }
   function pastMark(k, d) {
     var h = store.get(hk(d), {})[k], w = store.get('pastWins', {}), t = store.get('pastTried', {});
-    return (h && h.b >= h.p) || w[d + k] ? 'won' : h || t[d + k] ? 'tried' : '';   // tried: played (that day, or replayed here) but not cleared
+    /* Build 139: only a map played on its own day counts as played (as in the week strips of Results and Stats). A replay
+       has its own mark: "replay", cleared in a replay; a replay not cleared adds nothing, so a day you never played
+       never shows as played here while Results calls it "no play". */
+    return h && h.b >= h.p ? 'won' : w[d + k] ? 'replay' : h ? 'tried' : '';
   }
+  var PAST_SAYS = { won: ', cleared', tried: ', played, not cleared', replay: ', cleared in a replay' };
   function openPast(title) {
     $('dlgPast').querySelector('h2').textContent = title || 'Past days';   // the sheet is named after the button that opened it
     var days = pastDays(), lv = { b: 'Beginner', i: 'Intermediate', p: 'Pro' };
     $('pastList').innerHTML = days.length ? days.map(function (k) {
       return '<li><span class="pdate"><b>#' + R.puzzleNumber(k) + '</b>' + dayName(k) + '</span><span class="plv">' + ORDER.map(function (d) {
         var m = pastMark(k, d);
-        return '<button type="button" class="pbtn tier-' + d + (m ? ' ' + m : '') + '" data-pk="' + k + '" data-pd="' + d + '" aria-label="' + lv[d] + ', ' + dayName(k) + (m === 'won' ? ', cleared' : m === 'tried' ? ', played, not cleared' : '') + '"><i aria-hidden="true"></i></button>';
+        return '<button type="button" class="pbtn tier-' + d + (m ? ' ' + m : '') + '" data-pk="' + k + '" data-pd="' + d + '" aria-label="' + lv[d] + ', ' + dayName(k) + (PAST_SAYS[m] || '') + '"><i aria-hidden="true"></i></button>';
       }).join('') + '</span></li>';
     }).join('') : '<li class="pempty">Runnel started today. Past days show up from tomorrow.</li>';
+    var pk = $('dlgPast').querySelectorAll('.pastkey'), key2 = pk[pk.length - 1];   // the key names the replay mark too
+    if (key2 && key2.querySelector('.pk.won') && !key2.querySelector('.pk.replay')) key2.insertAdjacentHTML('beforeend', ' <span class="pk replay"></span>cleared in a replay');
     pushDlg('dlgPast');
   }
   function loadPast(k, d) {
@@ -863,7 +869,7 @@
     }
     var cOff = running ? ' disabled' : '';   // greyed while the water runs: leaving mid-pour would lose a clear before it counts
     if (practice && !practice.rush && !pSettledWon) chips += (practice.past ? '<button class="chip" id="chipPast"' + cOff + '>Past days</button>' : '<button class="chip" id="chipNewPractice"' + cOff + '>Skip this map</button>') + '<button class="chip" id="chipDaily"' + cOff + '>Today\u2019s maps</button>';
-    else if (practice && !practice.rush && !practice.past) chips += '<button class="chip" id="chipDaily">Today\u2019s maps</button>';   // Build 138: a cleared practice map keeps its row of chips (Next map replaces Skip), so the row doesn't vanish and pull everything up
+    else if (practice && !practice.rush) chips += (practice.past ? '<button class="chip" id="chipPast">Past days</button>' : '<button class="chip" id="chipNewPractice" disabled>Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';   // Build 139: a cleared Practice or past-day map keeps the same chips in the same places (Skip greyed: Next map above does its job), so nothing under the map moves or shrinks the board
 
     if (practice && practice.rush) chips = '<button class="chip" id="chipRushSkip"' + (rush && !rush.busy && !anim && rush.endAtSet ? '' : ' disabled') + '>Skip this map (\u22125s)</button>';   // stuck on a map? swap it for a little time (always in place, greyed between maps, so the board never shifts)
     $('chips').innerHTML = chips;
@@ -970,10 +976,11 @@
       hintEl.classList.add('count');
       var got = 0; P.flowers.forEach(function (f) { if (shown[f] === 1) got++; });   // Build 138: a fire counts only once the water has really reached it, never while the river is still growing towards it
       var won = got >= P.par, fl = '';
-      P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] === 1 ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
-      var liveN = got, liveH = (day.pours.length > 1 ? '<small class="bestlbl">This try</small>' : '') + parHtml(liveN);   // Build 138: while the water runs the count is this pour's alone (it used to start at your best, so it read 3 of 4 with one fire wet); your best comes back, labelled, when the water stops
+      P.flowers.forEach(function (f, n) { fl += '<i class="' + (n < got ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });   // Build 139: the pips fill from the left, one for each fire as it goes out (they used to follow the fires' places on the map, so in Rush they lit right to left)
+      var tryLbl = opt.label || 'This try';   // Build 139: the live count always says whose it is, on every pour (it showed only from the second try, and only above the count)
+      var liveN = got, liveH = '<small class="bestlbl">' + tryLbl + '</small>' + parHtml(liveN);   // Build 138: while the water runs the count is this pour's alone (it used to start at your best, so it read 3 of 4 with one fire wet); your best comes back, labelled, when the water stops
       if (!(practice && practice.rush) && anim.parN !== liveH) { anim.parN = liveH; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
-      hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
+      hintEl.innerHTML = '<span class="flowlive"><small class="trylbl">' + tryLbl + '</small><span class="flowrow" role="img" aria-label="' + tryLbl + ': ' + got + ' of ' + P.flowers.length + ' fires out">' + fl + '</span></span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); }   // the hiss lands on the same frame the fire goes out; the win chord waits for the map's celebration
       anim.timer = setTimeout(tick, stepMs ? Math.max(0, t0 + step * stepMs - performance.now()) : 0);
     }
@@ -1028,8 +1035,9 @@
   }
 
   /* ---------- River Rush: 90 seconds, as many rivers as you can ---------- */
-  var rush = null, RUSH_MS = 90000, splashOn = false;
+  var rush = null, RUSH_MS = 90000, splashOn = false, rushFrom = null;
   function startRush() {
+    if (!(practice && practice.rush)) rushFrom = practice ? (practice.past ? { past: practice.past, pd: practice.pd } : { practice: 1 }) : { weekly: diff === 'w' };   // Build 139: where you were before Rush, to go back to when its results close
     mapAsk++;
     pauseMapClock();
     document.querySelectorAll('dialog[open]').forEach(closeDlg);
@@ -1164,6 +1172,19 @@
     var best = store.get('rushBest', 0); store.set('rushLast', sc); store.set('rushRuns', store.get('rushRuns', 0) + 1);
     if (sc > best) store.set('rushBest', sc);
     toast('Rush ended: ' + sc + (sc === 1 ? ' point' : ' points') + (sc > best && best ? '. New best!' : sc && sc === best ? '. You tied your best!' : '.'));
+  }
+  /* Build 139: closing Rush's results goes back to where you were before the run (it used to jump to today's Pro map with
+     a plain cross-fade, which showed both boards and the old map's number badges at once). The change uses the level
+     switch's wave, where the old board goes at once, and Rush's own marks on the board are cleared first. */
+  function backFromRush() {
+    var f = rushFrom || {}; rushFrom = null;
+    $('board').querySelectorAll('.floaty, .rcount, .winban, .bghost').forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.tfloat').forEach(function (el) { el.remove(); });
+    modeFx = -1;
+    if (f.past) loadPast(f.past, f.pd);
+    else if (f.practice) loadPractice(undefined, true);
+    else if (f.weekly) loadWeekly();
+    else goToday(diff !== 'w');   // the daily level you were on (not the first open one)
   }
   function endRush() {
     if (!rush) return;
@@ -1417,7 +1438,7 @@
     day.stones = x.s.slice();
     view = runPour(x.p, x.s);
     save(); render();
-    animate(view);
+    animate(view, null, { label: 'Try ' + (n + 1) });   // a replayed try says which one it is
   }
 
   var settings = { sound: store.get('sound', true), haptics: store.get('haptics', true), nums: numsPref(), anim: store.get('anim', 'normal'), contrast: store.get('contrast', false), arrows: store.get('arrows', true), music: store.get('music', false) };
@@ -1889,7 +1910,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
      its layer for a frame, so it flashed at the bottom of the page with a broken layout: the "glitch" on every close.) */
   function closeDlg(d, fromY) {
     if (!d || !d.open || d.classList.contains('closing')) return;
-    var done = false, shut = function () { if (done) return; done = true; clearTimeout(d._ct); d.removeEventListener('animationend', end); d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback', 'swiped'); d.dataset.back = ''; try { d.close(); } catch (e) { d.removeAttribute('open'); } };
+    var done = false, shut = function () { if (done) return; done = true; clearTimeout(d._ct); d.removeEventListener('animationend', end); d.classList.remove('closing', 'swap', 'pop', 'push', 'pushback', 'swiped'); d.dataset.back = ''; sheetShutAt = Date.now(); try { d.close(); } catch (e) { d.removeAttribute('open'); } };
     var end = function (e) { if (!d.classList.contains('closing')) { d.removeEventListener('animationend', end); return; } if (e.target === d && /^dlg/.test(e.animationName)) shut(); };   // reopened meanwhile: let go
     if (!d.classList.contains('swap')) uiSound('close');
     d.classList.add('closing'); clearTimeout(d._ct); d._shut = shut;
@@ -1927,8 +1948,39 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       at: function () { return thru; }
     };
   }
+  /* Build 139: the header's buttons (Menu, Help, the level button) also keep a tap that ended on them while a sheet was
+     closing, or just after, until that sheet has gone, then press it once, if neither the browser's click nor the gate
+     above has already done it. This held the last lost Menu tap: with the sheet still sliding away the page under it
+     is inert and the closing sheet takes no pointer, so some taps reached no button at all (Menu only got its focus back
+     from the closed sheet). It holds no DOM either, so tests/tapgate.test.js runs it too. */
+  function tapQueue() {
+    var want = null;
+    return {
+      arm: function (now, id) { want = { id: id, t: now }; },   // a tap began and ended on this control while a sheet was going
+      done: function (id) { if (want && want.id === id) want = null; },   // the control's own click ran: nothing left to do
+      due: function (now, closing, sheetOpen) {   // the id to press now (once), or null: not yet, or nothing to do
+        if (!want) return null;
+        if (sheetOpen || now - want.t > 2500) { want = null; return null; }   // something opened (the menu itself, say), or far too late
+        if (closing || now - want.t < 160) return null;   // wait for the sheet to finish, and give the browser's own click its moment
+        var id = want.id; want = null; return id;
+      },
+      pending: function () { return !!want; }
+    };
+  }
   /* tapgate:end */
-  var gate = tapGate(), tapSelf = false;
+  var gate = tapGate(), tapSelf = false, queue = tapQueue(), qDown = null, sheetShutAt = 0, QUEUE_IDS = ['btnMenu', 'btnHelp', 'btnDiff'];
+  function queueHit(x, y) {   // by the button's box, not by hit-testing, which is what failed while the page was inert
+    for (var i = 0; i < QUEUE_IDS.length; i++) {
+      var el = $(QUEUE_IDS[i]); if (!el || el.disabled || el.hidden || !el.offsetParent) continue;
+      var r = el.getBoundingClientRect(); if (x >= r.left - 4 && x <= r.right + 4 && y >= r.top - 4 && y <= r.bottom + 4) return QUEUE_IDS[i];
+    }
+    return null;
+  }
+  function queueRun() {
+    var id = queue.due(Date.now(), !!document.querySelector('dialog.closing[open]'), !!document.querySelector('dialog[open]:not(.closing)'));
+    if (id) { var el = $(id); if (el && !el.disabled) { pressFor(el); gate.pressed(Date.now()); } return; }   // a late copy of the same tap is then dropped by the gate
+    if (queue.pending()) setTimeout(queueRun, 60);
+  }
   function underFinger(tt) {
     var el = tt && document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
     return hit && !hit.disabled && !(hit.closest('dialog') && !hit.closest('dialog[open]')) && !document.querySelector('dialog[open]:not(.closing)') ? hit : null;
@@ -1938,8 +1990,11 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var shutting = document.querySelectorAll('dialog.closing[open]'), through = shutting.length && !document.querySelector('dialog[open]:not(.closing)');
     if (through) shutting.forEach(function (d) { if (d._shut) d._shut(); });   // the sheet is going anyway: let the page have this tap
     gate.down(Date.now(), e.clientX, e.clientY, !!through);
+    var soon = through || document.querySelector('dialog.closing[open]') || Date.now() - sheetShutAt < 450;
+    qDown = soon && !document.querySelector('dialog[open]:not(.closing)') ? queueHit(e.clientX, e.clientY) : null;
   }, true);
-  window.addEventListener('pointerup', function () {
+  window.addEventListener('pointerup', function (e) {
+    if (qDown) { var qid = qDown; qDown = null; if (queueHit(e.clientX, e.clientY) === qid) { queue.arm(Date.now(), qid); setTimeout(queueRun, 60); } }
     var tt = gate.at(); if (!tt) return;
     setTimeout(function () {   // no click from this tap (the press began on the sheet): press the button under the finger ourselves, once
       if (!gate.late(tt)) return;
@@ -2009,7 +2064,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.body.classList.toggle('dlgopen', open);
     document.documentElement.classList.toggle('dlgopen', open);   // the page under a sheet doesn't scroll
     if (!open && topAfterSheet) { if (Date.now() - topAfterSheet < 4000) toTop(); topAfterSheet = 0; }
-    if (!open && practice && practice.rush && !rush) goToday();   // Build 138: a finished Rush map stays behind its results until every sheet is closed (Play again starts a new run instead)
+    if (!open && practice && practice.rush && !rush) backFromRush();   // Build 138: a finished Rush map stays behind its results until every sheet is closed (Play again starts a new run instead)
     barTo(300);
     if (open || splashOn) pauseMapClock(); else if (!mapOpenedAt) startMapClock();
     if (rush && rush.endAtSet) {   // Rush stops while any sheet (How to play, the menu) is open: the clock and the quick-clear timer both wait
@@ -2061,17 +2116,16 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var vsc = vsScore();
     $('doneVs').hidden = vsc === null;
     if (vsc !== null) $('doneVs').textContent = (b && b.c > vsc) ? 'You beat your friend\u2019s score of ' + vsc + ' on ' + DIFF[diff].name + '!' : 'Your friend put out ' + vsc + (vsc === 1 ? ' fire' : ' fires') + ' on ' + DIFF[diff].name + '.';
-    var LS = lifeStats(), wk = '', wkn = {}, dn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    for (var q = 6; q >= 0; q--) {
-      var kk = dayStep(k, -q), dd = new Date(Date.parse(kk + 'T12:00:00')), e = LS.set[kk];
-      var cls = e === 3 ? 'gold' : e ? 'good' : 'none';   // Build 137: all 7 days, like Stats: a day with no play (before you started too) is a dashed ring, as the key below says
-      wk += '<span class="' + cls + (q === 0 ? ' today' : '') + '" title="' + kk + '"><i></i>' + (q === 0 ? 'Today' : dn[dd.getDay()]) + '</span>';
-      wkn[cls] = (wkn[cls] || 0) + 1;
-    }
-    $('doneWeek').innerHTML = wk;
-    $('doneWeek').hidden = false;
-    var wlg = document.querySelector('#dlgDone .weeklegend'); if (wlg) wlg.hidden = $('doneWeek').hidden;   // no strip, no key for it
-    $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with all 3 maps cleared, ' + (wkn.none || 0) + ' with no play');   // the strip in words, not colour alone
+    var LS = lifeStats(), dw = $('doneWeek'), wk = daysHtml(dayStep(k, -6), 7, LS, tally());   // Build 139: the same strip and key as Stats (see daysHtml)
+    var cnt = function (c) { return (wk.match(new RegExp('class="' + c + '[ "]', 'g')) || []).length; }, wGold = cnt('w-gold'), wGood = cnt('w-good');
+    dw.classList.remove('week'); dw.classList.add('cal');
+    dw.innerHTML = wk;
+    dw.hidden = false;
+    var wlg = document.querySelector('#dlgDone .weeklegend'); if (wlg) { weekKey(wlg, wk); wlg.hidden = dw.hidden; }   // no strip, no key for it
+    var wtip = $('doneWeekTip'); if (!wtip && wlg) { wtip = document.createElement('p'); wtip.id = 'doneWeekTip'; wtip.className = 'cal-tip'; wtip.setAttribute('aria-live', 'polite'); wlg.insertAdjacentElement('afterend', wtip); dw.addEventListener('click', dayTip(dw, wtip)); }
+    if (wtip) { wtip.textContent = tapWord() + ' a day to see how it went.'; wtip.hidden = dw.hidden; }
+    dw.removeAttribute('role');   // the days are buttons now, each with its own label
+    dw.setAttribute('aria-label', 'Last 7 days: ' + (wGold + wGood) + ' played, ' + wGold + ' with all 3 maps cleared');
     $('doneBonus').hidden = true;
     if (ts.state !== 'playing') store.set('trailSeen:' + k, true);
     openDlg('dlgDone');
@@ -2221,18 +2275,36 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('daysDef').textContent = '';
     // show only the weeks since you started (up to 4), so a new player doesn't see a big empty grid
     var since = L.first ? Math.round((Date.parse(today) - Date.parse(L.first)) / 864e5) : 0, rows = Math.min(4, Math.max(1, Math.ceil((since + 1) / 7)));
-    var html = '', start = dayStep(today, -(rows * 7 - 1));
-    for (var n = 0; n < rows * 7; n++) {
-      var k = dayStep(start, n), v = L.set[k], before = !L.first || k < L.first;
+    var html = daysHtml(dayStep(today, -(rows * 7 - 1)), rows * 7, L, T);
+    $('calGrid').innerHTML = html; weekKey($('calGrid').nextElementSibling, html); $('calTip').textContent = tapWord() + ' a day to see how it went.';
+    $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks'; $('calGrid').setAttribute('aria-label', 'Days you played ' + (rows === 1 ? 'this week' : 'in the last ' + rows + ' weeks'));
+    var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few; $('calTip').hidden = few;
+  }
+  /* Build 139: one week strip for Stats and Results: the same day circles (a button each, the date inside, tap for how the
+     day went) and the same key under them, so both screens look and read the same. Only days played on the day count;
+     a Past days replay never does. */
+  function daysHtml(start, n, L, T) {
+    var today = todayKey(), html = '';
+    for (var j = 0; j < n; j++) {
+      var k = dayStep(start, j), v = L.set[k], before = !L.first || k < L.first;
       var sh = !v && L.used[k];
       var cls = k === today ? (v ? (v === 3 ? 'w-gold' : 'w-good') + ' w-today' : 'w-today') : v === 3 ? 'w-gold' : v ? 'w-good' : sh ? 'w-shield' : before ? 'w-before' : 'w-none';
       var dc = T.days[k] || { cleared: 0, open: 0 };
       var says = v === 3 ? 'all 3 maps cleared' : v ? 'played, ' + dc.cleared + ' of 3 cleared' + (dc.open ? ' so far' : '') : k === today ? 'not played yet' : sh ? 'missed, but a streak shield kept your streak' : before ? 'before you started' : 'no play';
       html += '<button type="button" class="' + cls + '" data-says="' + dayName(k) + (k === today ? ' (today)' : '') + ': ' + says + '" aria-label="' + dayName(k) + ': ' + says + '">' + Number(k.slice(8)) + '</button>';
     }
-    $('calGrid').innerHTML = html; $('lgShield').hidden = html.indexOf('w-shield') < 0; $('calTip').textContent = tapWord() + ' a day to see how it went.';
-    $('calGrid').previousElementSibling.textContent = rows === 1 ? 'This week' : 'Last ' + rows + ' weeks'; $('calGrid').setAttribute('aria-label', 'Days you played ' + (rows === 1 ? 'this week' : 'in the last ' + rows + ' weeks'));
-    var cg = $('calGrid'), few = L.total < 1; cg.hidden = few; cg.previousElementSibling.hidden = few; cg.nextElementSibling.hidden = few; $('calTip').hidden = few;
+    return html;
+  }
+  function weekKey(el, html) {   // the key lists what the strip above it shows: the four marks always, "before you started" and "shield" only when there
+    if (!el) return;
+    var kh = '<span><i class="w-good"></i> played</span> <span><i class="w-gold"></i> all 3 cleared</span> <span><i class="w-none"></i> no play</span> <span><i class="w-today"></i> today</span>' +
+      (html.indexOf('w-before') >= 0 ? ' <span class="lg-before"><i class="w-before"></i> before you started</span>' : '') +
+      (html.indexOf('w-shield') >= 0 ? ' <span class="lg-shield"><i class="w-shield"></i> shield</span>' : '');
+    if (el.innerHTML !== kh) el.innerHTML = kh;
+    el.classList.add('weeklegend');
+  }
+  function dayTip(grid, tip) {   // a tap on a day says how it went, in the line under the key
+    return function (e) { var b = e.target.closest('button'); if (!b) return; grid.querySelectorAll('.pick').forEach(function (x) { x.classList.remove('pick'); }); b.classList.add('pick'); tip.textContent = b.dataset.says; };
   }
   function dayName(k) { var d = new Date(Date.parse(k + 'T12:00:00')); return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()] + ' ' + d.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getMonth()]; }
   /* Menu: a short list first; stats, settings and the rest open only when asked for. */
@@ -3794,7 +3866,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!b) return;
     if (b.id === 'chipPerfect') { flipAnswer(); return; }
     if (b.id === 'chipResult') { openDone(); return; }
-    if (b.id === 'chipRushSkip') { if (rush && !rush.busy && !anim && Date.now() - (rush.skipAt || 0) > 450) { rush.skipAt = Date.now(); rush.endAt -= 5000; rush.combo = 0; timeFloat('\u22125s', 'loss'); rushTick(); if (rush && rush.left > 0) rushMap(); render(); } return; }
+    if (b.id === 'chipRushSkip') { if (rush && !rush.busy && !anim && Date.now() - (rush.skipAt || 0) > 450) { rush.skipAt = Date.now(); rush.endAt -= 5000; rush.combo = 0; rush.last = 'You skipped the last map (\u22125s).'; timeFloat('\u22125s', 'loss'); rushTick(); if (rush && rush.left > 0) rushMap(); render(); } return; }
     if (b.id === 'chipNewPractice') { modeFx = 1; loadPractice(undefined, true); return; }
     if (b.id === 'chipNewBig') { modeFx = 1; loadPractice(7); return; }
     if (b.id === 'chipDaily') { modeFx = -1; goToday(); return; }
@@ -3864,6 +3936,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   window.addEventListener('offline', renderFoot);
   $('btnHelp').addEventListener('click', function () { if (store.get('seenHelp', false)) openHelp(); else openLearn(); });
   $('btnMenu').addEventListener('click', openMenu);
+  QUEUE_IDS.forEach(function (id) { $(id).addEventListener('click', function () { queue.done(id); }); });   // the button's own click ran (the browser's or ours): the queued tap is spent
   [['menuStats', 'stats'], ['menuSettings', 'settings']].forEach(function (m) {
     $(m[0]).addEventListener('click', function () { menuFrom = m[0]; menuPanel(m[1]); });
   });
@@ -3878,7 +3951,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   $('btnShare').addEventListener('click', function () { if (Date.now() - (window.__doneAt || 0) > 600) share(); });   // ignore a tap that only opened the results                 // one tap, like Wordle
   $('btnPicture').addEventListener('click', openPostcard);
   $('daysGrid').addEventListener('click', statTap); $('statsGrid').addEventListener('click', statTap);
-  $('calGrid').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; $('calGrid').querySelectorAll('.pick').forEach(function (x) { x.classList.remove('pick'); }); b.classList.add('pick'); $('calTip').textContent = b.dataset.says; });
+  $('calGrid').addEventListener('click', dayTip($('calGrid'), $('calTip')));
   $('shText').addEventListener('click', share);
   $('shLink').addEventListener('click', function () { shareText(inviteText(), 'Invite a friend'); });
   $('menuShareGame').addEventListener('click', function () { shareText(inviteText(), 'Invite a friend'); });
@@ -3886,7 +3959,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     b.addEventListener('click', function () { postcardFmt = b.dataset.fmt; openPostcard(); });
   });
   $('rushAgain').addEventListener('click', startRush);
-  $('rushBack').addEventListener('click', function () { closeDlg($('dlgRush')); });
+  $('rushBack').addEventListener('click', function () { rushFrom = null; closeDlg($('dlgRush')); });   // "Back to today's maps" means today's maps, wherever the run started
   $('rushShare').addEventListener('click', function () {
     var sc = Number(store.get('rushLast', 0)) || Number($('rushScore').textContent) || 0, cb = $('rushCombo').textContent;
     shareText('Runnel Rush \u26A1 ' + sc.toLocaleString('en-US') + ' points\n\n\u23F1\uFE0F ' + $('rushMaps').textContent + ($('rushMaps').textContent === '1' ? ' map' : ' maps') + ' in one Rush' + (+$('rushPerf').textContent ? '\n\uD83D\uDCA7 ' + $('rushPerf').textContent + ' with every fire out' : '') + (+cb > 1 ? '\n\uD83D\uDD25 best combo \u00D7' + cb : '') + '\n\nBeat that? ' + SHARE_LINK, 'Share your Rush');
@@ -4104,6 +4177,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       $('tstat-' + d).textContent = (!open ? 'Locked: finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first' :
         m.perfect ? 'Cleared in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
         m.tries ? 'In progress: ' + (triesFor(d, k) - m.tries) + ' of ' + triesFor(d, k) + ' tries left' : blurb(d)) + (open && !m.tries ? '' : proNote);   // the Pro date shows on every Pro row until then
+      var bdg = op.querySelector('.lvbadge');   // Build 139: a cleared level gets the green-check badge on its icon, as in Results, the greeting and Past days
+      if (m.perfect && !bdg) op.insertAdjacentHTML('afterbegin', '<em class="lvbadge won" aria-hidden="true"></em>');
+      else if (!m.perfect && bdg) bdg.remove();
     });
     var rb = store.get('rushBest', 0);
     setTimeout(function () { document.querySelectorAll('#dlgDiff .diffopt').forEach(function (x) { x.setAttribute('aria-pressed', String(x.classList.contains('current'))); }); }, 0);
