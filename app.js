@@ -130,6 +130,7 @@
     if ($('boot') || document.querySelector('dialog[open]') || document.hidden) { var forP = P; setTimeout(function () { if (P === forP) headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
     var el = $('headsup');
     if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
+    el.style.pointerEvents = 'none';   // Build 138: a tip never takes a tap. It slides in over the header, so the first tap on Menu after a sheet closed landed on it and was lost; the tap now goes to what is under it, and still puts the tip away (below)
     el.classList.toggle('slim', !text);   // Build 136: a one-line tip (no icon, no second line)
     el.innerHTML = (text ? '<span class="hu-ic hu-' + kind + '">' + (CHIP[kind] || '') + '</span>' : '') + '<span class="hu-t"><b>' + title + '</b>' + (text || '') + '</span>';
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
@@ -600,10 +601,10 @@
       c.classList.toggle('wet', wet);
       if (!wet) c.classList.remove('end');   // the ripple ring at the end of the water goes when the water does
       if (c.classList.contains('flower')) {
-        var bl = wet && !(river && river.live);   // a preview never puts fires out
+        var bl = wet && !(river && river.live) && !(shown && shown[i] === 2);   // a preview never puts fires out; Build 138: during a pour a fire goes out when the water gets there, not as the river starts towards it
         c.classList.toggle('outagain', bl && !c.classList.contains('bloom') && list === cells && !!firesOut()[i] || (bl && c.classList.contains('outagain')));   // water back over a fire that's already out: it stays out, no flare-up and no second douse
         c.classList.toggle('bloom', bl);
-        logsAside(c, wet && !(river && river.live));
+        logsAside(c, bl);
         c.classList.remove('wasout');   // a fire is out only while this pour's water reaches it: every fire has to go out in the same pour, so the board never shows a fire as out that still counts as lit   // once out today, a fire stays out: it smoulders, it never flares back up
       }
       c.classList.toggle('src', !!(river && wet && river.pour === i));
@@ -740,7 +741,7 @@
       if ($('diffName').innerHTML !== dnm) $('diffName').innerHTML = dnm;
     }
     else if (!holdPar) $('diffName').textContent = DIFF[diff].name;   // one dot system on the row: the tries
-    if (practice && practice.rush) $('poursBox').innerHTML = '<span class="combo' + (rush.combo > 1 ? ' on' : '') + '">' + (rush.combo > 1 ? 'combo \u00D7' + rush.combo : '') + '</span>';
+    if (practice && practice.rush) $('poursBox').innerHTML = '<span class="combo' + (rush && rush.combo > 1 ? ' on' : '') + '">' + (rush && rush.combo > 1 ? 'combo \u00D7' + rush.combo : '') + '</span>';
     else if (practice) $('poursBox').innerHTML = '<span class="trypill">' + (practice.past && day.pours.length ? day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') : '<b aria-hidden="true">\u221E</b><span class="tp-w">Unlimited</span>') + '</span>';
     if (practice) $('poursBox').title = practice.rush ? 'Rush' : practice.past && day.pours.length ? day.pours.length + (day.pours.length === 1 ? ' try' : ' tries') + ' so far, unlimited' : 'Unlimited tries';   // the name follows the pill
     else {
@@ -835,10 +836,11 @@
           (ans ? '<button class="cta alt" id="nextAnswer" aria-pressed="false">Show the answer</button>' : '') + '</div>';
       }
     }
+    var pSettledWon = !!(practice && !practice.rush && (running ? practice.won : wonMap));   // Build 138: a practice map counts as cleared under the map only once its water has stopped
     if (practice && !practice.rush) {
       var pn = practice.past ? ORDER[ORDER.indexOf(practice.pd) + 1] : null;   // a won past-day level leads on to that day's next level
       if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button><div class="nextrow one"><button class="cta alt" id="nextPast">More past days</button></div>' : '<button class="cta big" id="nextPast">More past days</button><div class="nextrow one"><button class="cta alt" id="pastToday">Back to today</button></div>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
-      else if (day.pours.length >= 2 && !anim && !holdPar) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
+      if (!pSettledWon && day.pours.length - (running ? 1 : 0) >= 2) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '"' + (running ? ' disabled' : '') + '>' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';   // Build 138: while the water runs the row stays as it was before the pour (greyed), so it never shrinks and grows back
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
     var nbx = $('nextBox'), nbHide = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
@@ -859,7 +861,9 @@
       if (hb._h !== hbh) { hb._h = hbh; hb.innerHTML = hbh; }
       hb.setAttribute('aria-label', 'Hint, ' + left + ' left' + (!practice && !(day.hints) ? '. It halves the drops this map earns' : ''));
     }
-    if (practice && !practice.rush && !wonMap) chips += (practice.past ? '<button class="chip" id="chipPast">Past days</button>' : '<button class="chip" id="chipNewPractice">Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';
+    var cOff = running ? ' disabled' : '';   // greyed while the water runs: leaving mid-pour would lose a clear before it counts
+    if (practice && !practice.rush && !pSettledWon) chips += (practice.past ? '<button class="chip" id="chipPast"' + cOff + '>Past days</button>' : '<button class="chip" id="chipNewPractice"' + cOff + '>Skip this map</button>') + '<button class="chip" id="chipDaily"' + cOff + '>Today\u2019s maps</button>';
+    else if (practice && !practice.rush && !practice.past) chips += '<button class="chip" id="chipDaily">Today\u2019s maps</button>';   // Build 138: a cleared practice map keeps its row of chips (Next map replaces Skip), so the row doesn't vanish and pull everything up
 
     if (practice && practice.rush) chips = '<button class="chip" id="chipRushSkip"' + (rush && !rush.busy && !anim && rush.endAtSet ? '' : ' disabled') + '>Skip this map (\u22125s)</button>';   // stuck on a map? swap it for a little time (always in place, greyed between maps, so the board never shifts)
     $('chips').innerHTML = chips;
@@ -954,17 +958,20 @@
     if (stepMs) flowSound(river.steps.length, stepMs); else if (settings.sound) sfx('pour');
     var t0 = performance.now();   // each step is timed from the start, like the sound, so the water and its bubbles never drift apart
     function tick() {
-      if (step >= river.steps.length) { finishAnim(); return; }
+      for (var a = 0; a < shown.length; a++) if (shown[a] === 2) shown[a] = 1;   // Build 138: last step's water has now flowed into its squares (the river line takes one step to grow in), so its fires go out now
+      if (step >= river.steps.length) {
+        if (!opt.quiet && P.flowers.filter(function (f) { return shown[f]; }).length > (anim.got || 0)) { buzz(30); sfx('fizz'); }   // the last fire's hiss, as the water reaches it
+        finishAnim(); return;
+      }
       var cur = river.steps[step++];
-      cur.forEach(function (i) { shown[i] = 1; cells[i].classList.add('pop'); count++; });
+      cur.forEach(function (i) { shown[i] = 2; cells[i].classList.add('pop'); count++; });
       paint(cells, W, river, river.stones, shown, !!opt.ghost, curDirs);
       if (opt.quiet) { anim.timer = setTimeout(tick, stepMs ? Math.max(0, t0 + step * stepMs - performance.now()) : 0); return; }   // answer / my try: just the water, the counters stay as they are
       hintEl.classList.add('count');
-      var got = 0; P.flowers.forEach(function (f) { if (shown[f]) got++; });
+      var got = 0; P.flowers.forEach(function (f) { if (shown[f] === 1) got++; });   // Build 138: a fire counts only once the water has really reached it, never while the river is still growing towards it
       var won = got >= P.par, fl = '';
-      P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
-      var before = day.pours.slice(0, -1).reduce(function (m, x) { return Math.max(m, x.c); }, 0);   // earlier tries only: this pour counts as the water arrives
-      var liveN = Math.max(got, before), liveH = (day.pours.length > 2 && liveN < P.par ? '<small class="bestlbl">Best</small>' : '') + parHtml(liveN);   // Build 137: the "Best" label stays as it was before this pour (it showed up mid-pour on a second try and flashed); it settles once the water stops
+      P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] === 1 ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
+      var liveN = got, liveH = (day.pours.length > 1 ? '<small class="bestlbl">This try</small>' : '') + parHtml(liveN);   // Build 138: while the water runs the count is this pour's alone (it used to start at your best, so it read 3 of 4 with one fire wet); your best comes back, labelled, when the water stops
       if (!(practice && practice.rush) && anim.parN !== liveH) { anim.parN = liveH; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); }   // the hiss lands on the same frame the fire goes out; the win chord waits for the map's celebration
@@ -1106,15 +1113,15 @@
     if (add) timeFloat('+' + add + 's', 'gain');
     if (rush.combo > 1) setTimeout(function () { floatText('Combo \u00D7' + rush.combo + '!', 'combo'); }, 260);
     else if (quick) setTimeout(function () { floatText('Quick! +' + quick, 'combo'); }, 260);
-    rush.last = 'Last map: ' + r.count + ' of ' + P.par + ' fires' + (rush.combo > 1 ? ', combo \u00D7' + rush.combo : '') + '.';
-    setTimeout(function () { if (rush) hint(perfectRiver ? 'Every fire out! Double points' + (rush.combo > 1 ? ', combo \u00D7' + rush.combo : '') + '.' : r.count + ' of ' + P.par + ' fires out. Next map!'); }, 0);
+    rush.last = 'Last map: ' + r.count + ' of ' + P.par + ' fires.';   // Build 138: the combo is on its own pill above the map, so the lines here don't repeat it
+    setTimeout(function () { if (rush) hint(perfectRiver ? 'Every fire out! Double points.' : r.count + ' of ' + P.par + ' fires out. Next map!'); }, 0);
     if (perfectRiver) buzz([30, 40, 30]);
     rush.busy = true;
     render(); rushTick();
     var run = rush; setTimeout(function () { if (rush !== run) return; if (rush.left <= 0) endRush(); else rushMap(); }, perfectRiver ? 1100 : 1400);   // time to see where the water went; a new run started meanwhile keeps its own map
   }
   var CLOCK_SVG = '<svg class="clk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4l2.5 2M10 2h4" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
-  function rushTop(s, pts) { return '<span class="rtop' + (s <= 10 ? ' hurry' : '') + '">' + CLOCK_SVG + '<b class="tnum">' + (s / 60 | 0) + ':' + ('0' + s % 60).slice(-2) + '</b><span class="rsep">\u00B7</span><b class="tnum">' + pts + '</b> pts' + (rush && rush.combo > 1 ? '<span class="rcombo">\u00D7' + rush.combo + '</span>' : '') + '</span>'; }
+  function rushTop(s, pts) { return '<span class="rtop' + (s <= 10 ? ' hurry' : '') + '">' + CLOCK_SVG + '<b class="tnum">' + (s / 60 | 0) + ':' + ('0' + s % 60).slice(-2) + '</b><span class="rsep">\u00B7</span><b class="tnum">' + pts + '</b> pts</span>'; }   // Build 138: the combo shows once, as the "combo \u00D72" pill on the row below (it was also a \u00D72 badge here)
   function countBeat(t, last) {   // the Rush countdown: a big number over a soft scrim
     var bd = $('board'), el = bd.querySelector('.rcount');
     if (!el) { el = document.createElement('div'); el.className = 'rcount'; el.setAttribute('aria-hidden', 'true'); bd.appendChild(el); }
@@ -1175,8 +1182,7 @@
     var hv = store.get('badges', {}), got = [];
     [['rush100', res.score >= 600], ['rush200', res.score >= 1200], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
     store.set('badges', hv);
-    goToday();
-    openDlg('dlgRush');
+    openDlg('dlgRush');   // Build 138: the last Rush map stays behind the results (it used to jump to today's Pro map); today's maps come when you choose (see syncDlg)
     if (isBest && res.score > 0) confetti(true);
     if (got.length) setTimeout(function () { badgeToast(got); }, 600);
     renderSide();
@@ -1318,6 +1324,7 @@
     cells[i].classList.add('settle'); setTimeout(function () { cells[i].classList.remove('settle'); }, 420);
   }
   function pour(i) {
+    if (practice && practice.rush && !rush) return;   // Build 138: the run is over; this map only waits behind its results
     clearSel();
     // pouring with no stones is allowed: it shows where the water runs on its own (a repeat still can't spend a try)
     if ((!practice || !practice.rush) && day.pours.some(function (x) { return sameStones(x.s, day.stones); })) {   // free on past days and practice too, as help says
@@ -1739,7 +1746,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (practice.past) return practice.pd === 'b';
     return (practice.k || 1) <= PRACTICE_ARROWS;
   }
-  function canEdit() { return !anim && !perfect && !isDone() && !(rush && rush.busy); }   // no stones during the Rush countdown or between maps
+  function canEdit() { return !anim && !perfect && !isDone() && !(rush && rush.busy) && !(practice && practice.rush && !rush); }   // no stones during the Rush countdown or between maps, nor (Build 138) on a finished Rush map left behind its results
   document.addEventListener('pointerdown', function (e) {
     if (!canEdit()) return;
     if (e.target.closest && e.target.closest('#dlgLearn')) return;   // the tutorial's stone has its own drag
@@ -1896,41 +1903,58 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     d.addEventListener('animationend', end);        // shut once the fade has really finished, never halfway
     d._ct = setTimeout(shut, 700); barTo(380);      // in case the animation never runs
   }
-  /* A sheet that is still sliding away is still modal, so the page under it ignores taps until it has gone: the first tap
-     on Menu (or anything else) right after closing Settings was lost. A tap on the page now ends the slide at once, and
-     if the browser then gives the click to the page itself, it is passed on to the button under the finger. */
-  var tapThru = null;
+  /* Build 138, one rule for taps after a sheet: once a sheet has started closing, a tap on anything under it works on the
+     first try, exactly once. A sheet that is still sliding away is still modal, so the press ends the slide at once; the
+     browser may then send the click to the button (fine), to the sheet that has just gone, or not at all. The gate below
+     decides, per tap, whether to let the click through, to pass it on to the button under the finger, or to drop a late
+     copy of a tap that was already pressed. It holds no DOM, so tests/tapgate.test.js runs it in node.
+     (The other lost first tap was the heads-up tip: it slid in over the header just after a sheet closed and took the
+     tap meant for Menu. Tips and pop-ups now never take a tap; see headsUp.) */
+  /* tapgate:begin */
+  function tapGate() {
+    var thru = null, pressedAt = 0;
+    return {
+      down: function (now, x, y, shutting) { pressedAt = 0; thru = shutting ? { x: x, y: y, t: now } : null; return thru; },   // every new press starts clean
+      late: function (tok) { if (!tok || thru !== tok) return false; thru = null; return true; },   // after the press ends with no click: true = press the button under the finger
+      pressed: function (now) { pressedAt = now; },   // we pressed it ourselves: a click that still comes from the same tap is a copy
+      click: function (now, gone, onControl) {   // gone: the click landed in a sheet that has closed; onControl: on a live control
+        if (pressedAt) { var dup = now - pressedAt < 700; pressedAt = 0; if (dup) return 'drop'; }
+        var tt = thru; thru = null;
+        if (!tt || now - tt.t > 1500) return 'pass';
+        if (!gone && onControl) return 'pass';   // the browser found the button itself
+        return 'route';   // pass it on to the button under tt, or drop it if there is none and it landed in the gone sheet
+      },
+      at: function () { return thru; }
+    };
+  }
+  /* tapgate:end */
+  var gate = tapGate(), tapSelf = false;
+  function underFinger(tt) {
+    var el = tt && document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
+    return hit && !hit.disabled && !(hit.closest('dialog') && !hit.closest('dialog[open]')) && !document.querySelector('dialog[open]:not(.closing)') ? hit : null;
+  }
+  function pressFor(hit) { tapSelf = true; try { hit.click(); } finally { tapSelf = false; } }
   window.addEventListener('pointerdown', function (e) {
-    tapLate = 0;   // Build 137: a new tap is never swallowed as the late click of an earlier one
-    var shutting = document.querySelectorAll('dialog.closing[open]');
-    if (!shutting.length || document.querySelector('dialog[open]:not(.closing)')) return;
-    shutting.forEach(function (d) { if (d._shut) d._shut(); });
-    tapThru = { x: e.clientX, y: e.clientY, t: Date.now() };
+    var shutting = document.querySelectorAll('dialog.closing[open]'), through = shutting.length && !document.querySelector('dialog[open]:not(.closing)');
+    if (through) shutting.forEach(function (d) { if (d._shut) d._shut(); });   // the sheet is going anyway: let the page have this tap
+    gate.down(Date.now(), e.clientX, e.clientY, !!through);
   }, true);
-  var tapLate = 0, tapSelf = false;
-  window.addEventListener('pointerup', function () {   // Build 135: if the browser drops the click (the press began on the sheet), the tap still lands
-    var tt = tapThru; if (!tt) return;
-    setTimeout(function () {
-      if (tapThru !== tt) return;   // a click came: the handler below took care of it
-      tapThru = null;
-      var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
-      if (hit && !hit.disabled && !document.querySelector('dialog[open]:not(.closing)')) { tapLate = Date.now() + 500; tapSelf = true; try { hit.click(); } finally { tapSelf = false; } }   // a late click from this same tap is swallowed, so nothing is pressed twice
+  window.addEventListener('pointerup', function () {
+    var tt = gate.at(); if (!tt) return;
+    setTimeout(function () {   // no click from this tap (the press began on the sheet): press the button under the finger ourselves, once
+      if (!gate.late(tt)) return;
+      var hit = underFinger(tt); if (hit) { pressFor(hit); gate.pressed(Date.now()); }
     }, 120);
   }, true);
   window.addEventListener('click', function (e) {
     if (tapSelf) return;
-    if (tapLate) { var late = Date.now() < tapLate; tapLate = 0; if (late) { e.preventDefault(); e.stopPropagation(); return; } }
-    var tt = tapThru; tapThru = null;
-    if (!tt || Date.now() - tt.t > 1500) return;
-    /* Build 137: the first tap on Menu after a sheet closed was sometimes lost. On touch the click goes to where the press
-       began: the sheet that was sliding away, which is closed by now. A sheet carries tabindex="-1", so it read as a control
-       of its own and the tap was dropped (and the fallback above stood down). A click inside a closed sheet now always goes
-       to the button under the finger, once, and never to a button of the sheet that has gone. */
-    var tg = e.target, gone = tg && tg.closest && tg.closest('dialog') && !tg.closest('dialog[open]');
-    if (!gone && tg && tg.closest && tg.closest('button, a, input, select, textarea, label, summary, [role="button"], [tabindex]')) return;
-    var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
-    if (hit && !hit.disabled && !(hit.closest('dialog') && !hit.closest('dialog[open]'))) { e.preventDefault(); e.stopPropagation(); hit.click(); }
-    else if (gone) { e.preventDefault(); e.stopPropagation(); }
+    var tg = e.target, gone = !!(tg && tg.closest && tg.closest('dialog') && !tg.closest('dialog[open]')),
+      onControl = !!(tg && tg.closest && tg.closest('button, a, input, select, textarea, label, summary, [role="button"]'));   // a sheet's own tabindex="-1" is not a control
+    var tt = gate.at(), how = gate.click(Date.now(), gone, onControl);
+    var hit = how === 'route' ? underFinger(tt) : null;
+    if (how === 'pass' || (how === 'route' && !hit && !gone)) return;   // nothing better under the finger: the click stays where it landed (a square of the map, say)
+    e.preventDefault(); e.stopPropagation();
+    if (hit) pressFor(hit);
   }, true);
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
@@ -1985,6 +2009,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     document.body.classList.toggle('dlgopen', open);
     document.documentElement.classList.toggle('dlgopen', open);   // the page under a sheet doesn't scroll
     if (!open && topAfterSheet) { if (Date.now() - topAfterSheet < 4000) toTop(); topAfterSheet = 0; }
+    if (!open && practice && practice.rush && !rush) goToday();   // Build 138: a finished Rush map stays behind its results until every sheet is closed (Play again starts a new run instead)
     barTo(300);
     if (open || splashOn) pauseMapClock(); else if (!mapOpenedAt) startMapClock();
     if (rush && rush.endAtSet) {   // Rush stops while any sheet (How to play, the menu) is open: the clock and the quick-clear timer both wait
