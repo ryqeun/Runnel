@@ -4216,3 +4216,12 @@ html:root[data-theme="light"] body .le-trail li:nth-child(3) b, html:root[data-t
 html:root[data-theme="dark"] body .le-trail li:nth-child(3) b, html:root[data-theme="dark"] body .rcount b.go, html:root[data-theme="dark"] body .medal.on.rar-l .mname { color: #F5B84A !important; }
 html:root[data-theme="light"] body #chipHint.pourhint .hic { color: #9A6200 !important; }
 html:root[data-theme="dark"] body #chipHint.pourhint .hic { color: #F5B84A !important; }
+/* Height-number chips: one size rule for every board (5x5, 7x7 and 8x8 were .24, .24 and .36 of the square, so 7x7's
+   chips were the smallest): 30% of the square, 12px at least, 20px at most */
+html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.svgriver .cell .n, html:root[data-theme] body .board.board-8 .cell .n, html:root[data-theme] body .board.svgriver.board-8 .cell .n {
+  font-size: clamp(12px, calc(var(--cs, 44px) * .3), 20px) !important; }
+/* Fit: any row of chips under the map (Past days and Practice, and Rush's Skip) gets its room in the sum, so the page
+   never scrolls and the chips' tray never shrinks to a thin bar behind them (Rush had no room: the tray was 0px tall) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .app:has(#chips:not(:empty)) { --ch: 50px; }
+}
