@@ -4239,8 +4239,7 @@ html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.sv
     font-size: 13.5px !important; line-height: 22px; color: var(--muted); }
   html:not(.large) .ctl-bot .keyrow .legend .lg { flex: none; margin: 0 5px 0 0; vertical-align: 0; }
   html:not(.large) .ctl-bot .keyrow .howlink, html:not(.large) .ctl-bot .keyrow .legend:not([hidden]) + .howlink,
-  html:not(.large) .ctl-bot .keyrow .legend[hidden] + .howlink { margin: 0 !important; flex: none; }
-  html:not(.large) .ctl-bot .keyrow .legend:not([hidden]) + .howlink { margin-left: auto !important; }
+  html:not(.large) .ctl-bot .keyrow .legend[hidden] + .howlink { margin: 0 !important; flex: none; height: 28px; }
   html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(3)) { --lg: 52px; }
   html:not(.large) .app:has(#legend[hidden]):has(#howLink[hidden]), html:not(.large) .app:not(:has(#legend:not([hidden]))):not(:has(#howLink:not([hidden]))) { --lg: calc(-1 * var(--g)); }
   html:not(.large) .app:has(#legend[hidden]):has(#howLink[hidden]) .keyrow { display: none; }
