@@ -4107,8 +4107,8 @@ p, .hint, .small, small, .tip b + span, .demo.step p, .rushrules li, .mrow-t sma
      controls on the page and sheets #23060E < page and cards #300913 (cards #350A16 to #2C0812) < tray #4A0E1E
      < board #591122 (1.30:1 off the page, as light's #E9D7BD is off #FFF4E6); troughs #160409; rings #F3E6D6.
    Light rings are ink #3A1A12 where dark's are cream #F3E6D6. Measured with tools/measure_themes.py. */
-html:root[data-theme="dark"] { --bg: #300913 !important; --card: #300913 !important; --track: #300913 !important; --tray: #591122 !important;
-  --hair: #4A1622 !important; --muted: #C9ABA8 !important; --line: #F3E6D6 !important; --ctl: #F3E6D6 !important; --ui-shade: #D4BFA6 !important;
+html:root[data-theme="dark"] { --bg: #300913 !important; --card: #300913 !important; --tray: #591122 !important;
+  --hair: #4A1622 !important; --muted: #C9ABA8 !important; --track: #330A15 !important; --line: #F3E6D6 !important; --ctl: #F3E6D6 !important; --ui-shade: #D4BFA6 !important;
   --tc-b: #85A24F !important; --tc-b2: #85A24F !important; --tc-pr: #4F8F68 !important; --tc-i: #3E7FC0 !important; --tc-r: #7A68C8 !important; --tc-p: #B98A3A !important; }
 html:root[data-theme="dark"], html:root[data-theme="dark"] body { background-color: #300913 !important; }
 html:root[data-theme="dark"] .splash { background: radial-gradient(120% 80% at 50% 30%, #3C0C19 0%, #300913 60%, #22060D 100%) !important; }
@@ -4171,9 +4171,11 @@ html:root[data-theme] body .switch[role][aria-checked="true"] i { transform: tra
 html:root[data-theme="light"] body .switch[role] { border-color: #3A1A12 !important; box-shadow: inset 0 0 0 2px #FFFAF3 !important; background: #CDBFB3 !important; }
 html:root[data-theme="light"] body .switch[role][aria-checked="true"] { background: #731D27 !important; }
 html:root[data-theme="light"] body .switch[role] i { background: #FFFAF3 !important; border-color: #3A1A12 !important; }
+html:root[data-theme="light"] body .switch[role][aria-checked="true"] i { border-color: #FFFAF3 !important; }   /* on: the knob is one 18px cream disc on the maroon track */
 html:root[data-theme="dark"] body .switch[role] { border-color: #F3E6D6 !important; box-shadow: inset 0 0 0 2px #22060D !important; background: #5A1A26 !important; }
 html:root[data-theme="dark"] body .switch[role][aria-checked="true"] { background: #F3E6D6 !important; }
 html:root[data-theme="dark"] body .switch[role] i { background: #22060D !important; border-color: #F3E6D6 !important; }
+html:root[data-theme="dark"] body .switch[role][aria-checked="true"] i { border-color: #22060D !important; }   /* on: one 18px deep disc on the cream track */
 /* Segmented controls: the same trough in both (4px padding, no border, a 1px inset rim, a soft inner shadow), a step under the card */
 html:root[data-theme] body .pillseg, html:root[data-theme] body #dlgBoard .fmts { border: 0 !important; }
 html:root[data-theme="light"] body .pillseg, html:root[data-theme="light"] body #dlgBoard .fmts { box-shadow: inset 0 0 0 1px rgba(58, 26, 18, .14), inset 0 2px 4px rgba(40, 18, 12, .2) !important; }
@@ -4185,7 +4187,7 @@ html:root[data-theme] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-
 html:root[data-theme="light"] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-ic.ti), html:root[data-theme="light"] body #dlgDiff .diffopt[data-mode]::before {
   box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(40, 6, 14, .25), 0 2px 0 #3A0C15, 0 6px 10px -6px rgba(58, 26, 18, .45) !important; }
 html:root[data-theme="dark"] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-ic.ti), html:root[data-theme="dark"] body #dlgDiff .diffopt[data-mode]::before {
-  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(255, 244, 230, .12), 0 2px 0 #12030A, 0 6px 10px -6px rgba(0, 0, 0, .6) !important; }
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(255, 244, 230, .16), 0 2px 0 #12030A, 0 6px 10px -6px rgba(0, 0, 0, .6) !important; }
 html:root[data-theme] body #dlgDiff .diffopt[data-mode]::after { background: #FFF4E6 !important; background-color: #FFF4E6 !important; }
 /* The profile row lines up with the rows under it: its 44px picture takes the icon tiles' 38px column */
 .mprofile .mp-av { margin: -3px; }
@@ -4197,3 +4199,12 @@ html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-
   background: #23060E !important; color: #FFF4E6 !important; box-shadow: 0 0 0 1px rgba(243, 230, 214, .85), 0 1px 0 1px rgba(0, 0, 0, .3) !important; font-weight: 800 !important; }
 /* Focus rings only for the keyboard */
 :focus:not(:focus-visible) { outline: none !important; }
+/* "How does this work?": its round "?" is a step off the page in both themes (it vanished on the dark page) */
+html:root[data-theme="dark"] body .howlink::before { background: #4A1622 !important; color: #FFF4E6 !important; }
+/* Play picker, locked levels: dark copies light's rule exactly: a solid row, the title in the muted colour, the "Locked: ..."
+   line in full ink or cream, the tile the card colour with a 2px hairline ring, its mark muted at .55 */
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked { opacity: 1 !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked > b { color: var(--muted) !important; opacity: 1 !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked .tstat { color: var(--ink) !important; opacity: 1 !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked[data-diff]::before { background: var(--track) !important; box-shadow: inset 0 0 0 2px var(--hair) !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked[data-diff]::after { background: var(--muted) !important; background-color: var(--muted) !important; opacity: .55 !important; }
