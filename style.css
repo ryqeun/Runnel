@@ -4241,8 +4241,14 @@ html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.sv
   html:not(.large) .ctl-bot .keyrow .howlink, html:not(.large) .ctl-bot .keyrow .legend:not([hidden]) + .howlink,
   html:not(.large) .ctl-bot .keyrow .legend[hidden] + .howlink { margin: 0 !important; flex: none; height: 28px; }
   html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(3)) { --lg: 52px; }
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(5)) { --lg: 76px; }
   html:not(.large) .app:has(#legend[hidden]):has(#howLink[hidden]), html:not(.large) .app:not(:has(#legend:not([hidden]))):not(:has(#howLink:not([hidden]))) { --lg: calc(-1 * var(--g)); }
   html:not(.large) .app:has(#legend[hidden]):has(#howLink[hidden]) .keyrow { display: none; }
+}
+/* narrow phones (under 400px): a four-item key (rock and hole, or the two arrow lines) takes three lines, five or more four */
+@media (orientation: portrait) and (max-width: 399px) {
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(4)) { --lg: 76px; }
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(5)) { --lg: 100px; }
 }
 /* 2. Stats: today's ring is cream in dark, as strong as light's maroon ring on cream (it was maroon on the maroon card) */
 html:root[data-theme="dark"] body .cal > .w-today { box-shadow: 0 0 0 2.5px #F3E6D6, inset 0 -2px 0 rgba(0, 0, 0, .12) !important; }
