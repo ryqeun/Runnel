@@ -4295,3 +4295,8 @@ html:root[data-theme="dark"] body .medal.on .mdisc { box-shadow: inset 0 2px 0 r
 @media (orientation: portrait) and (max-width: 699px) {
   html:not(.large) .app:has(#nextBox[hidden]) #trayBox[hidden] { display: flex !important; }
 }
+/* A finished map on a full-height screen (8x8 maps, or a two-line colour key): the result line takes two lines, so the
+   second button is 40px (was 44px) and the result fits the rows the map was sized for (the map shrank 4px on the win) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .app .ctl-bot .nextbox .cta.alt { height: 40px; }
+}
