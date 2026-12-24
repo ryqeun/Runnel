@@ -34,7 +34,7 @@ const LIMITS = {
   player: [60, 10 * 6e4],     // any score or name, per player, per 10 minutes
   rename: [20, 864e5]         // name changes, per player, per day
 };
-const SLOW = 'Too many requests from this connection. Wait a few minutes and try again.';
+const SLOW = 'That was a lot in a short time. Wait a few minutes, then try again.';
 // The daily trail's rules, checked here too: tries per map, and win a map to unlock the next.
 const TRIES0 = { b: 4, i: 4, p: 3, w: 3 }, PREV = { i: 'b', p: 'i' }, EASY_FROM = '2026-12-17';
 const triesOf = (d, date) => d === 'p' && date >= EASY_FROM ? 4 : TRIES0[d];

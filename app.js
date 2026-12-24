@@ -27,8 +27,8 @@
       '<li><b>10 points a fire.</b> Put out every fire to double the points and add 2 seconds (up to 30 seconds a run). Quick clears earn extra points.</li><li><b>Clears in a row</b> build a combo bonus.</li><li><b>Stuck?</b> Skip a map: it costs 5 seconds and your combo.</li></ul>' +
       '<p class="small" id="rushGoBest"></p><button class="cta big" type="button" id="rushGo">Start</button><button class="cta alt" type="button" data-close>Not now</button></dialog>' +
       '<dialog id="dlgRushEnd" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>End this Rush run?</h2>' +
-      '<p class="askline" id="rushEndLine">The clock is paused.</p><p class="small">Your points so far are kept as your last run.</p>' +
-      '<div class="tools two"><button class="cta alt" type="button" data-close id="rushKeep">Keep playing</button><button class="cta" type="button" id="rushEndYes">End</button></div></dialog>';
+      '<p class="askline" id="rushEndLine">The clock is paused.</p><p class="small">Your points so far are saved as this run\u2019s score.</p>' +
+      '<div class="tools two"><button class="cta alt" type="button" data-close id="rushKeep">Keep playing</button><button class="cta" type="button" id="rushEndYes">End run</button></div></dialog>';
     while (box.firstChild) document.body.appendChild(box.firstChild);
     var dock = document.getElementById('pourDock');   // Hint sits beside Pour, so it is on screen on every level
     if (dock) dock.insertAdjacentHTML('beforeend', '<button class="chip hintbtn pourhint" type="button" id="chipHint" hidden></button>');
@@ -92,7 +92,7 @@
     var f = sv && sv.fl ? sv.fl.length : cf.flowers, st = sv && sv.k ? sv.k : cf.stones;
     var c = function (ico, txt, lbl, cls) { return '<span class="lvc' + (cls ? ' ' + cls : '') + '" title="' + lbl + '">' + ico + (txt !== '' ? '<b>' + txt + '</b>' : '') + '</span>'; };
     return '<span class="lvchips" role="img" aria-label="' + DIFF[d].name + ': ' + blurb(d) + '"><span class="lvc lvn">' + DIFF[d].name + '</span>' +
-      c(FIRE_ICON, f, f + ' fires', 'c-fire') + c(CHIP.stone, '×' + st, st + ' stones') +
+      c(FIRE_ICON, f, f + (f === 1 ? ' fire' : ' fires'), 'c-fire') + c(CHIP.stone, '×' + st, st + (st === 1 ? ' stone' : ' stones')) +
       (d !== 'b' ? c(CHIP.rock, '', 'rocks') : c(CHIP.arrow, '', 'arrows after your first pour', 'c-arrow')) + (d === 'p' ? c(CHIP.hole, '', 'holes') : '') +
       c(CHIP.tries, triesFor(d), triesFor(d) + ' tries') + '</span>';
   }
@@ -335,7 +335,7 @@
       day = readDay(key, 'w'); dayOf = { k: key, d: 'w' }; hintCells = [];
       startBoard();
       var m = mapInfo('w', key);
-      if (!m.tries && onceThisVisit('weekly')) headsUp('weekly', 'Weekly: ' + triesFor('w') + ' tries until Sun ' + weekEnds(key), '');   // one short line at the top, clear of the helper text
+      if (!m.tries && onceThisVisit('weekly')) headsUp('weekly', 'Weekly map: ' + triesFor('w') + ' tries, open until Sunday ' + weekEnds(key), '');   // one short line at the top, clear of the helper text
     });
   }
   /* Maps for Practice and Rush are made ahead in a background thread, so starting the next one never freezes the game. */
@@ -396,7 +396,7 @@
       P = puzzleFor(k, d); missNote = 0; W = P.w;
       day = { pours: [], stones: [] };
       startBoard();
-      if (!store.get('toldPast', 0) && onceThisVisit('past')) { store.set('toldPast', 1); headsUp('past', 'Replays never change your score', ''); }   // said once, at the top like the rocks tip, clear of the chips and the message line
+      if (!store.get('toldPast', 0) && onceThisVisit('past')) { store.set('toldPast', 1); headsUp('past', 'Past days never change your score or streak', ''); }   // said once, at the top like the rocks tip, clear of the chips and the message line
     });
   }
   function toTop(smooth) { if (window.scrollY > 0) try { window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'instant' }); } catch (e) { window.scrollTo(0, 0); } }
@@ -748,8 +748,8 @@
       for (var k = 0; k < maxPours(); k++) dots += '<i class="' + (k < usedN ? 'used' : '') + '"></i>';   // a filled dot is a try used, while you play and once the map is done ("Cleared in 2 tries": two of four filled)
       var tl = Math.max(0, maxPours() - usedN);
       var allDone = doneNow && trailState(key).state !== 'playing', doneTxt = allDone ? 'Done for today' : 'This map is done';
-      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + ' tries left') + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (usedN > 0 && bestPour().c >= P.par ? 'Cleared in ' + usedN + (usedN === 1 ? ' try' : ' tries') : 'Out of tries') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
-      $('poursBox').title = doneNow ? doneTxt : tl + ' tries left';
+      $('poursBox').innerHTML = '<span class="dots" role="img" aria-label="' + (doneNow ? doneTxt : tl + (tl === 1 ? ' try left' : ' tries left')) + '">' + dots + '</span><small class="dotlbl">' + (doneNow ? (usedN > 0 && bestPour().c >= P.par ? 'Cleared in ' + usedN + (usedN === 1 ? ' try' : ' tries') : 'Out of tries') : tl + (tl === 1 ? ' try left' : ' tries left')) + '</small>';
+      $('poursBox').title = doneNow ? doneTxt : tl + (tl === 1 ? ' try left' : ' tries left');
     }
     renderFoot(); renderLvRow();
     var running = !!anim || holdPar, doneLay = isDone() && !running;   // Build 136: while the water runs, everything under the map stays where it is (greyed), so nothing jumps; the finished layout comes when it settles
@@ -900,7 +900,7 @@
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows here. Use the colours to find low ground, place your stones, then Pour.' : 'Water rolls downhill. Place stones to turn it towards every fire.');
       else if (day.pours.some(function (x) { return sameStones(x.s, day.stones); })) t = 'You already tried these stones. Move one, then Pour.';   // Undo can land on a layout already poured
-      else if (placed < sm) t = (sm - placed === 1 && sm > 1 ? 'One stone left to place, or Pour now.' : (placed ? 'Pour to test your stones' : 'Place your stones, then Pour') + (practice ? '.' : ' (uses a try).'));
+      else if (placed < sm) t = (sm - placed === 1 && sm > 1 ? 'One stone left to place, or Pour now.' : (placed ? 'Pour to test your stones' : 'Place your stones, then Pour') + (practice ? '.' : ' (it uses a try).'));
       else t = 'All stones placed. Now Pour!';
     }
     var el = $('hint');
@@ -1056,7 +1056,7 @@
   function guardRush(go) {
     if (!rush) { go(); return; }
     rushAfter = go;
-    $('rushEndLine').textContent = 'The clock is paused at ' + Math.ceil(rush.left / 1000) + ' seconds, with ' + rush.score + (rush.score === 1 ? ' point.' : ' points.');
+    $('rushEndLine').textContent = 'The clock is paused at ' + Math.ceil(rush.left / 1000) + (Math.ceil(rush.left / 1000) === 1 ? ' second, with ' : ' seconds, with ') + rush.score + (rush.score === 1 ? ' point.' : ' points.');
     pushDlg('dlgRushEnd');
   }
   $('rushEndYes').addEventListener('click', function () { var go = rushAfter; rushAfter = null; closeDlg($('dlgRushEnd')); if (go) go(); });
@@ -1186,9 +1186,9 @@
   function winLine(n) {
     var left = maxPours() - n, seed = 0, id = (practice ? 'pr' + (practice.n || 0) : key) + diff;
     for (var i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) >>> 0;
-    if (day && day.hints) return (n === 1 ? 'First try' : left === 0 ? 'Saved it on your last try' : 'In ' + n + ' tries') + ', with a hint.';   // a hint is part of the story, never hidden
+    if (day && day.hints) return (n === 1 ? 'Cleared on your first try' : left === 0 ? 'Cleared on your last try' : 'Cleared in ' + n + ' tries') + ', with a hint.';   // a hint is part of the story, never hidden
     if (n === 1) return WIN_FIRST[seed % WIN_FIRST.length];
-    if (left === 0) return 'Saved it on your last try!';
+    if (left === 0) return 'Cleared on your last try!';
     if (n === 2) return ['Second try. Good read.', 'Got it on the second try.', 'Two tries. Well worked out.'][seed % 3];
     return 'Worked it out in ' + n + ' tries.';
   }
@@ -2708,7 +2708,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
      ("That name is taken", ...) are passed on as they are, because they tell the player what to change. */
   var NAME_SAYS = /^(Use 3 to 16 letters|Please choose a different name|That name is taken)/;
   function serverSays(j, fallback, nameCheck) {
-    if (j && j.status === 429) return 'Too many requests from this connection. Wait a few minutes and try again.';
+    if (j && j.status === 429) return 'That was a lot in a short time. Wait a few minutes, then try again.';
     if (nameCheck && j && typeof j.error === 'string' && NAME_SAYS.test(j.error)) return j.error;
     return fallback;
   }
@@ -2925,7 +2925,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   }
   function aliasForNum(num) { var N = NICK_A.length * NICK_B.length, k = (Number(num) * 7919) % N; return NICK_A[k % NICK_A.length] + ' ' + NICK_B[Math.floor(k / NICK_A.length)]; }   // same as the server: one nickname per player number
   function myNum() { var a = acct(); return a && a.num ? a.num : 0; }
-  function myAlias() { return myNum() ? aliasForNum(myNum()) : 'Your player'; }   // Build 136: a player whose number hasn't come back yet (a restored account) is never called new
+  function myAlias() { return myNum() ? aliasForNum(myNum()) : 'Your nickname'; }   // Build 136: a player whose number hasn't come back yet (a restored account) is never called new
   function noteNum(n) { var a = acct(); if (a && n && a.num !== n) { a.num = n; store.set('acct', a); renderName(); } }
 
   function renderName() { var a = acct(), nm = a && a.name ? a.name : a && a.uid ? myAlias() : '';
@@ -3312,7 +3312,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var stk = lifeStats().streak;
     var newbie = Object.keys(playedDays()).length < 3;   // the first days keep this to drops and the streak
     el.innerHTML = '<div class="drops">+' + rw.drops + ' drops <small>' + (newbie ? '' : z.title) + (stk > 1 ? (newbie ? '' : ' \u00B7 ') + stk + '-day streak' : '') + '</small></div>' +
-      '<div class="lvlbar" role="progressbar" aria-label="Drops toward your next rank" aria-valuemin="0" aria-valuemax="' + z.need + '" aria-valuenow="' + Math.min(z.into, z.need) + '"><i style="width:' + z.pct + '%"></i></div>' +   // one line: drops fill your level
+      '<div class="lvlbar" role="progressbar" aria-label="Drops towards your next rank" aria-valuemin="0" aria-valuemax="' + z.need + '" aria-valuenow="' + Math.min(z.into, z.need) + '"><i style="width:' + z.pct + '%"></i></div>' +   // one line: drops fill your level
       '<p class="lvlcap">' + z.cap + '</p>' +   // Build 136: the same words and numbers as the Collection
       (up && first ? '<p class="levelup">Rank up!' + (un.length ? ' New in your Collection: ' + un.join(', ') + '.' : '') + '</p>' : '');
     if (first) {
@@ -3377,7 +3377,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function levelBox() {
     var L = rankNow();
     return '<div class="lvlrow"><b>' + L.title + '</b></div>' +
-      '<div class="lvlbar" role="progressbar" aria-label="Drops toward your next rank" aria-valuemin="0" aria-valuemax="' + L.need + '" aria-valuenow="' + Math.min(L.into, L.need) + '"><i style="width:' + L.pct + '%"></i></div>' +
+      '<div class="lvlbar" role="progressbar" aria-label="Drops towards your next rank" aria-valuemin="0" aria-valuemax="' + L.need + '" aria-valuenow="' + Math.min(L.into, L.need) + '"><i style="width:' + L.pct + '%"></i></div>' +
       '<p class="lvlcap">' + L.cap + '</p>' +
       '<p class="small">Earn drops by finishing maps. More fires out, harder levels and streaks earn more. Drops raise your rank.</p>';
   }
@@ -3424,7 +3424,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     { t: 'Help Drip put out the fires', say: 'Tap Pour and water rolls downhill from Drip. Here it reaches 1 of 2 fires.', stones: [], river: true, arrows: false, count: true },
     { t: 'Arrows show the way', say: 'Arrows show where water rolls next: always to the lowest square next to it.', stones: [], river: false, arrows: true },
     { t: 'A stone turns the water', say: 'Water can\u2019t pass a stone, so it finds another way. Both fires out!', stones: [1], river: true, arrows: false, count: true },
-    { t: 'Equal squares split the water', say: 'Two lowest squares the same height? The water goes both ways.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
+    { t: 'Equal squares split the water', say: 'When the two lowest squares next to it are the same height, the water goes both ways.', stones: [], river: true, arrows: true, count: true, map: { w: 3, h: [9, 6, 9, 4, 5, 4, 3, 9, 2], rows: 3, spring: 1, flowers: [6, 8] } },
     { t: 'Put out every fire', say: 'Place stones, tap Pour, put out every fire. Three new maps every day.', stones: [1], river: true, arrows: false, big: true },
     { t: 'Rocks and holes', say: 'On harder levels, rocks block the water and holes swallow it.', stones: [], river: true, arrows: false, feat: { rock: [1], sink: [10] } }
   ];
@@ -3557,8 +3557,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     { map: LEARN, act: 'stone', target: 1, dot: 1, what: 'The water ran right, away from the fire at the bottom.', act2: 'Tap the glowing square to drop your stone there.' },
     { map: LEARN, act: 'pour', dot: 2, what: 'Your stone blocks that way, so the water has to turn.', act2: 'Tap Pour again.' },
     { map: LEARN, act: 'next', dot: 2, what: 'Both fires are out! That’s the whole idea.', act2: 'Tap Next for one last trick.' },
-    { map: LEARN_SPLIT, act: 'pour', mark: 4, dot: 3, what: 'See the square with two arrows? Its two lowest neighbours are equal, so the water splits.', act2: 'Tap Pour and watch it split.' },
-    { map: LEARN_SPLIT, act: 'next', dot: 3, last: true, what: 'One pour, two fires! When two lowest squares tie, the water takes both.', act2: 'Tap Continue to finish the tutorial.' }
+    { map: LEARN_SPLIT, act: 'pour', mark: 4, dot: 3, what: 'See the square with two arrows? The two lowest squares next to it are the same height, so the water splits.', act2: 'Tap Pour and watch it split.' },
+    { map: LEARN_SPLIT, act: 'next', dot: 3, last: true, what: 'One pour, two fires! When the two lowest squares are the same height, the water goes both ways.', act2: 'Tap Continue to finish the tutorial.' }
   ];
   function learnMap(M) {
     var el = $('learnBoard'), list = [];
@@ -4067,7 +4067,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('tstat-rush').textContent = '90 seconds, one pour per map' + (rb ? ' \u00B7 best ' + rb : '');
     document.querySelectorAll('[data-mode]').forEach(function (b) { var m = b.dataset.mode; b.classList.toggle('current', m === 'weekly' ? !practice && diff === 'w' : m === 'past' ? !!(practice && practice.past) : !!practice && !practice.past && (m === 'rush') === !!practice.rush); });
     var wk = mapInfo('w', weekNow());
-    $('tstat-weekly').textContent = wk.perfect ? 'Cleared this week in ' + wk.tries + (wk.tries === 1 ? ' try' : ' tries') + ' \u00B7 new map Monday' : wk.closed ? 'Out of tries this week \u00B7 new map Monday' : wk.tries ? (3 - wk.tries) + ' of 3 tries left \u00B7 until Sunday ' + weekEnds(weekNow()) : 'One map all week, 3 tries \u00B7 until Sunday ' + weekEnds(weekNow());
+    $('tstat-weekly').textContent = wk.perfect ? 'Cleared this week in ' + wk.tries + (wk.tries === 1 ? ' try' : ' tries') + ' \u00B7 a new map on Monday' : wk.closed ? 'Out of tries this week \u00B7 a new map on Monday' : wk.tries ? (3 - wk.tries) + ' of 3 tries left \u00B7 until Sunday ' + weekEnds(weekNow()) : 'One map all week, 3 tries \u00B7 until Sunday ' + weekEnds(weekNow());
     pushDlg('dlgDiff');
   }
   $('btnDiff').addEventListener('click', openPicker);
@@ -4144,7 +4144,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     // A daily map left open past midnight, or a Weekly map left open past Sunday (that week's board has closed)
     if (practice || devOffset || (weekly ? weekNow() === key : todayKey() === key)) return;
     if (newDayBusy()) {   // let them finish first
-      if (!checkNewDay.told) { checkNewDay.told = true; toast(weekly ? 'A new Weekly map is ready. It opens when you finish this try.' : 'New maps are ready. They open when you finish this map.'); }
+      if (!checkNewDay.told) { checkNewDay.told = true; toast(weekly ? 'A new Weekly map is ready. It opens when you finish this map.' : 'New maps are ready. They open when you finish this map.'); }
       clearTimeout(checkNewDay.t); checkNewDay.t = setTimeout(checkNewDay, 20000); return;
     }
     checkNewDay.told = false; clearTimeout(checkNewDay.t);

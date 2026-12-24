@@ -822,11 +822,11 @@
     confluence: { name: 'Confluence', line: 'Separate channels joined into one.' },
     fork: { name: 'Fork', line: 'The water split into two channels.' },
     meander: { name: 'Meander', line: 'A single channel that bends and winds.' },
-    straight: { name: 'Straight Run', line: 'A single channel with at most one bend.' }
+    straight: { name: 'Straight run', line: 'A single channel with at most one bend.' }
   };
   /* Bonus goals in plain words (no shape names to learn) */
   var PLAIN = { braided: 'Make a river that splits and joins back up', fan: 'Make a river that ends in 3 or more places', confluence: 'Make two streams that join into one',
-    fork: 'Make a river that splits in two', meander: 'Make one winding river with no splits', straight: 'Make a straight river' };
+    fork: 'Make a river that splits in two', meander: 'Make one winding river with no splits', straight: 'Make a river with at most one bend' };
   function riverShape(r, w, ht) {
     var size = w * ht, out = new Uint8Array(size), forks = 0, merges = 0, turns = 0, ends = 0, wet = [];
     var rmin = ht, rmax = -1, cmin = w, cmax = -1;
