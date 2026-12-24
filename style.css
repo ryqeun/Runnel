@@ -1,3 +1,6 @@
+/* Build 137: round 9 play fixes */
+.newbadges .nblbl { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.2; }   /* "New badge:" above the badge chips */
+/* end Build 137 round 9 play fixes */
 /* Build 136: round 7 play fixes */
 .headsup.slim { width: auto; max-width: min(92vw, 380px); padding: 10px 16px; gap: 0; }   /* a one-line tip at the top: no icon, never two lines */
 .headsup.slim .hu-t { white-space: nowrap; overflow: hidden; min-width: 0; }
