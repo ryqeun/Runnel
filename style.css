@@ -4354,7 +4354,7 @@ html:root[data-theme] body .pastkey .pl { width: 20px; height: 20px; }
 html:root[data-theme] body :is(.pillseg, #dlgBoard .fmts) { box-sizing: border-box !important; border: 2px solid #3A1A12 !important; padding: 5px !important; border-radius: 16px !important; }
 html:root[data-theme] body :is(.pillseg > button, #dlgBoard .fmts .dbtn, #dlgBoard .fmts.lv .dbtn, #dlgBoard .fmts:not(.lv) .dbtn) { height: 40px !important; min-height: 40px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
 html:root[data-theme] body :is(.pillseg .seg-ind, #dlgBoard .fmts .seg-ind) { border-radius: 10px !important; }
-html:root[data-theme="light"] body :is(.pillseg, #dlgBoard .fmts) { background: #E6DACD !important; box-shadow: inset 0 0 0 2px #FFFAF3, inset 0 4px 5px -2px rgba(40, 18, 12, .22) !important; }
+html:root[data-theme="light"] body :is(.pillseg, #dlgBoard .fmts) { background: #E8DDD0 !important; box-shadow: inset 0 0 0 2px #FFFAF3, inset 0 4px 5px -2px rgba(40, 18, 12, .22) !important; }
 html:root[data-theme="dark"] body :is(.pillseg, #dlgBoard .fmts) { background: #2A0A12 !important; border-color: #F3E6D6 !important; box-shadow: inset 0 0 0 2px #22060D, inset 0 4px 5px -2px rgba(0, 0, 0, .55) !important; }
 html.large body :is(.pillseg > button, #dlgBoard .fmts .dbtn) { height: auto !important; min-height: 46px !important; }
 /* 5. Switch knobs: the same knob in both states. Light: an 18px cream knob with a 2px ink ring, off and on (on had no ring).
@@ -4422,3 +4422,7 @@ html body .app.app:has(.trypill) #legend[hidden] { display: flex !important; }
   html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(4)), :has(.trypill):has(#keyRow > #legend .li:nth-child(4))) { --lg: 100px; }
   html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(5)), :has(.trypill):has(#keyRow > #legend .li:nth-child(5))) { --lg: 124px; }
 }
+/* Extra mismatches found in the light/dark pass */
+/* The greeting's dashed path between the three levels: the same strength in both themes (dark's hairline vanished on the page) */
+html:root[data-theme="light"] body .sp-trail::before { border-top-color: rgba(58, 26, 18, .2) !important; }
+html:root[data-theme="dark"] body .sp-trail::before { border-top-color: rgba(243, 230, 214, .2) !important; }
