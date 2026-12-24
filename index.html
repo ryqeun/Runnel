@@ -6,7 +6,7 @@
 <title>Runnel: a daily water puzzle</title>
 <meta name="description" content="Put out every fire. Place stones so the water rolls downhill to each one. Three new maps every day, free.">
 <meta name="theme-color" content="#FFF4E6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#170306" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#300913" media="(prefers-color-scheme: dark)">
 <script src="boot.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/logo-light-48.png?v=106" type="image/png" media="(prefers-color-scheme: light)">
@@ -49,14 +49,14 @@ html.booting .sp-in>*,html.booting .sp-in>.cta.big{animation-play-state:paused!i
 @keyframes btring{0%{transform:scale(.94);opacity:.8}100%{transform:scale(1.32);opacity:0}}
 @keyframes btup{from{opacity:0;transform:translateY(14px)}}
 @keyframes btfill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#220609,#170306 70%)}html[data-theme="dark"] #boot .bt-w{color:#FFF4E6}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
-@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#220609,#170306 70%)}html:not([data-theme]) #boot .bt-w{color:#FFF4E6}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
+html[data-theme="dark"] #boot{background:radial-gradient(120% 80% at 50% 42%,#3C0C19,#300913 70%)}html[data-theme="dark"] #boot .bt-w{color:#FFF4E6}html[data-theme="dark"] #boot .bl-l{display:none}html[data-theme="dark"] #boot .bl-d{display:block}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo img{filter:drop-shadow(0 14px 22px rgba(0,0,0,.45))}
+@media (prefers-color-scheme:dark){html:not([data-theme]) #boot{background:radial-gradient(120% 80% at 50% 42%,#3C0C19,#300913 70%)}html:not([data-theme]) #boot .bt-w{color:#FFF4E6}html:not([data-theme]) #boot .bl-l{display:none}html:not([data-theme]) #boot .bl-d{display:block}}
 @media (prefers-reduced-motion:reduce){#boot .bt-logo,#boot .bt-w span{animation-duration:.01s!important}}
 html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html[data-theme="dark"] #boot .bt-bar{background:rgba(255,244,230,.12)}html[data-theme="dark"] #boot .bt-logo i{border-color:rgba(255,244,230,.4)}
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="135">
+<meta name="runnel-build" content="136">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -145,7 +145,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <h3 class="hh">The basics</h3>
   <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and moves to the lowest square next to it, never uphill. If every square next to it is higher, water stops there. The number on a square is its height: 1 is low, 9 is high.</p></div>
   <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>Stones turn it</b>Drag a stone from your tray onto a square, or tap a square. The water has to go around it. Tap a stone on the map to pick it up.</p></div>
-  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Equal squares split it</b>If two squares are equally low, the water goes both ways. Flat is fine, uphill never.</p></div>
+  <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Equal squares split it</b>If the two lowest squares next to it are the same height, the water goes both ways.</p></div>
   <div class="demo step"><div class="mini pourdemo" aria-hidden="true"><span class="pd-btn">Pour</span></div><p><i class="stepn">4</i><b>Tap Pour</b>Watch the water run. Every fire it reaches goes out.</p></div>
   <h3 class="hh">On the map</h3>
   <div class="tips">
@@ -233,7 +233,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
       <p class="le-sub">Three new maps every day. Finish one to open the next.</p>
     </div>
     <ol class="le-trail">
-      <li><span class="le-grid g5" aria-hidden="true"></span><span class="le-txt"><b>Beginner</b><span>5×5 · 2 stones · arrows help · 4 tries</span></span></li>
+      <li><span class="le-grid g5" aria-hidden="true"></span><span class="le-txt"><b>Beginner</b><span>5×5 · 2 stones · arrows after your first pour · 4 tries</span></span></li>
       <li><span class="le-grid g7" aria-hidden="true"></span><span class="le-txt"><b>Intermediate</b><span>7×7 · 2 stones · rocks · 4 tries</span></span></li>
       <li><span class="le-grid g8" aria-hidden="true"></span><span class="le-txt"><b>Pro</b><span>8×8 · 3 stones · rocks and <b>holes</b> · 4 tries</span></span></li>
     </ol>
@@ -312,7 +312,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     </nav>
     <button class="mrow solo" id="menuShareGame"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 14.5V3.5M7.5 8 12 3.5 16.5 8M8 11.5H6.5A2.5 2.5 0 0 0 4 14v4.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V14a2.5 2.5 0 0 0-2.5-2.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Share Runnel<small>Send the game to a friend</small></span></button>
     <button class="mrow solo" id="menuInstall" hidden><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Add to home screen<small>Opens like an app, works offline</small></span></button>
-    <p class="mfoot">Runnel by <span class="spry">Spry</span> · No sign-up, no ads, no tracking</p>
+    <p class="mfoot">Runnel by <span class="spry">Spry</span> · no sign-up, no ads, no tracking</p>
   </section>
   <section class="mpanel" data-panel="stats" hidden>
     <p class="st-sum" id="statsSum"></p>
@@ -413,8 +413,8 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <p class="fieldlbl">Get in touch</p>
   <button class="contact" id="abContact" type="button"><i class="doc-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/></svg></i><span><b>Email</b><small>Support, copyright, business and sponsorships</small></span></button>
   <div class="contact-pick" id="abPick" hidden>
-    <a class="cpick" data-mail="support" href="#"><b>Support &amp; copyright</b><small>Help, bugs, name reports, deleting your data, copyright</small></a>
-    <a class="cpick" data-mail="business" href="#"><b>Business &amp; sponsorships</b><small>Partnerships, sponsorships, press</small></a>
+    <a class="cpick" data-mail="support" href="#"><b>Support and copyright</b><small>Help, bugs, name reports, deleting your data, copyright</small></a>
+    <a class="cpick" data-mail="business" href="#"><b>Business and sponsorships</b><small>Partnerships, sponsorships, press</small></a>
   </div>
   <p class="fieldlbl">The small print</p>
   <div class="ab-docs">

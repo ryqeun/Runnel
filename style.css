@@ -1,3 +1,9 @@
+/* Build 136: round 7 play fixes */
+.headsup.slim { width: auto; max-width: min(92vw, 380px); padding: 10px 16px; gap: 0; }   /* a one-line tip at the top: no icon, never two lines */
+.headsup.slim .hu-t { white-space: nowrap; overflow: hidden; min-width: 0; }
+.headsup.slim .hu-t b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
+html body[data-tier="pr"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 12c-2-2.7-3.6-4-5.5-4a4 4 0 0 0 0 8c1.9 0 3.5-1.3 5.5-4s3.6-4 5.5-4a4 4 0 0 1 0 8c-1.9 0-3.5-1.3-5.5-4z'/%3E%3C/svg%3E"); }   /* Practice is the infinity sign in the header too */
+#tray .tstone:disabled { cursor: default; }
 /* Runnel — Spry palette (maroon, cream, gold, brown ink) + Runnel water and terrain.
    Flat fills with one shadow tone, chunky rounded type, marker-thick outlines. */
 /* Build 135: round 5 play fixes */
@@ -4023,3 +4029,199 @@ p, .hint, .small, small, .tip b + span, .demo.step p, .rushrules li, .mrow-t sma
 }
 /* Dark Leaderboard tabs: the picked tab's word is maroon on its cream pill (it was cream on cream) */
 :root[data-theme="dark"] body #dlgBoard .fmts .dbtn[aria-pressed="true"] { color: #5C0A18 !important; }
+/* Build 136: round 7 look fixes */
+/* 1. Fit: on phones (portrait, up to 699px wide) the game screen is exactly the visible height (100svh, safe areas inside
+   its padding). Every row under the map has a fixed height, so the map's size is the screen height less those rows
+   (--fit), never more than the width; it can still shrink (flex) if an extra row turns up, so the page never scrolls.
+   The colour key is one row (it scrolls sideways if long, like the level's chips) and "How does this work?" shares it. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body { min-height: 0; }
+  html:not(.large) .app {
+    --g: 6px; --hd: 42px; --st: 40px; --lv: 30px; --ht: 38px; --pd: 48px; --tr: 54px; --tl: 0px; --lg: 28px; --ch: 0px;
+    --pt: max(8px, env(safe-area-inset-top)); --pb: max(8px, env(safe-area-inset-bottom));
+    --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--lv) + var(--ht) + var(--pd) + var(--tr) + var(--tl) + var(--lg) + var(--ch) + 7 * var(--g));
+    height: 100vh; height: 100svh; min-height: 0 !important; gap: var(--g) !important; container-type: inline-size;
+    padding: var(--pt) max(10px, env(safe-area-inset-right)) var(--pb) max(10px, env(safe-area-inset-left)) !important;
+  }
+  html:not(.large) .app:has(#trayLbl:not(:empty)):not(:has(.board-8)) { --tl: 22px; }
+  html:not(.large) .app:has(.trypill) { --ch: 50px; }   /* Past days and Practice have a row of chips (Past days, Today's maps) */
+  html:not(.large) .app > *, html:not(.large) .app .ctl > * { flex-shrink: 0; }
+  html:not(.large) .app > #board, html:not(.large) .app > #board.board-8, html:not(.large) .app:has(.board-8) > #board {
+    width: auto !important; max-width: 100%; height: min(100cqw, calc(100svh - var(--fit))) !important; min-height: 160px;
+    aspect-ratio: 1 / 1 !important; flex: 0 1 auto !important; align-self: center; margin-inline: auto; }
+  html:not(.large) .app > header { height: var(--hd); min-height: 0; }
+  html:not(.large) .app > header .icon { height: var(--hd); min-width: var(--hd); }
+  html:not(.large) .ctl-top .status { height: var(--st); min-height: 0; }
+  html:not(.large) .ctl-top #btnDiff { height: var(--st); min-height: 0 !important; }
+  html:not(.large) .ctl-bot .lvrow { height: var(--lv); align-items: center; margin: 0 !important; padding-top: 0; padding-bottom: 0; }
+  html:not(.large) .ctl-bot .hint { height: var(--ht); min-height: 0 !important; margin: 0 !important; font-size: 14px; line-height: 1.3; padding: 0 4px;
+    display: flex; flex-direction: column; justify-content: center; overflow: visible; }
+  html:not(.large) .ctl-bot .pourdock { height: var(--pd); }
+  html:not(.large) .ctl-bot #pourGo, html:not(.large) .ctl-bot .pourdock .cta { min-height: 0 !important; height: var(--pd); padding-top: 0 !important; padding-bottom: 0 !important; margin: 0 !important; }
+  html:not(.large) .ctl-bot .tray { row-gap: 2px; margin: 0; }
+  html:not(.large) .ctl-bot .tray-stones, html:not(.large) .ctl-bot .tray-btns { min-height: 0; height: var(--tr); }
+  html:not(.large) .ctl-bot .plates { padding: 4px; gap: 6px; }
+  html:not(.large) .ctl-bot .plate { width: 46px; height: 46px; }
+  html:not(.large) .ctl-bot .plate .tstone { width: 40px !important; height: 40px !important; }
+  html:not(.large) .ctl-bot .tray-lbl { height: 20px; line-height: 20px; margin: 0; font-size: 14px; }
+  html:not(.large) .app:has(.board-8) .ctl-bot .tray-lbl { display: none; }
+  html:not(.large) #chips:not(:empty) { height: calc(var(--ch) - var(--g)); margin: 0; align-items: center; }
+  /* the colour key: one row; a long key scrolls sideways (no bar), with a soft fade where more is hidden */
+  html:not(.large) .ctl-bot .legend { height: var(--lg); margin: 0 !important; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
+    justify-content: flex-start; align-items: center; align-self: flex-start; max-width: calc(100% - var(--hw, 178px)); gap: 0 12px; font-size: 13.5px !important;
+    animation: lgfade linear both; animation-timeline: scroll(self inline); }
+  html:not(.large) .ctl-bot .legend::-webkit-scrollbar { display: none; }
+  html:not(.large) .ctl-bot .legend .li { margin: 0 !important; font-size: 13.5px !important; flex: none; }
+  html:not(.large) .ctl-bot .howlink { height: var(--lg); min-height: 0 !important; margin: 0 auto !important; padding: 0 12px 0 4px !important; font-size: 14px; gap: 6px; }
+  html:not(.large) .ctl-bot .legend:not([hidden]) + .howlink { margin: calc(-1 * (var(--lg) + var(--g))) 0 0 auto !important; }
+  html:not(.large) .ctl-bot .legend[hidden] + .howlink { margin-top: 0 !important; }
+  html:not(.large) .app:not(:has(#legend:not([hidden]))):not(:has(#howLink:not([hidden]))) { --lg: calc(-1 * var(--g)); }   /* neither shows: no row */
+}
+@keyframes lgfade {
+  0% { -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  100% { -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%); mask-image: linear-gradient(90deg, transparent, #000 15%); }
+}
+/* narrow phones: "How does this work?" is the round "?" alone beside the key (its words stay its name for screen readers) */
+@media (orientation: portrait) and (max-width: 440px) {
+  html:not(.large) .app { --hw: 44px; }
+  html:not(.large) .ctl-bot .legend:not([hidden]) + .howlink { width: 36px; padding: 0 !important; justify-content: center; font-size: 0; gap: 0; }
+  html:not(.large) .ctl-bot .legend:not([hidden]) + .howlink::before { font-size: 14px; width: 26px; height: 26px; }
+}
+@media (orientation: portrait) and (max-width: 420px) {
+  html:not(.large) .app { padding-left: max(8px, env(safe-area-inset-left)) !important; padding-right: max(8px, env(safe-area-inset-right)) !important; }
+}
+@media (orientation: portrait) and (max-width: 699px) {
+  /* a finished map: the message line takes the height it needs, the buttons under it are a little more compact */
+  html:not(.large) .app:has(#pourDock[hidden]) .ctl-bot .hint { height: auto; min-height: var(--ht) !important; }
+  html:not(.large) .app .ctl-bot .nextbox { gap: 6px; }
+  html:not(.large) .app .ctl-bot .nextbox .cta { margin: 0 !important; }
+  html:not(.large) .app .ctl-bot .nextbox .cta.big { min-height: 0 !important; height: 48px; padding-top: 0 !important; padding-bottom: 0 !important; }
+  html:not(.large) .app .ctl-bot .nextbox .cta.alt { min-height: 0 !important; height: 44px; padding-top: 0 !important; padding-bottom: 0 !important; }
+  /* 11. While the water runs (and the short moment after a win) Pour and the How link keep their place, so nothing under the map jumps */
+  html:not(.large) .app:has(#nextBox[hidden]) #pourDock[hidden] { display: grid !important; visibility: hidden; }
+  html:not(.large) .app:has(#nextBox[hidden]):has(#pourDock[hidden]) #howLink[hidden] { display: flex !important; visibility: hidden; }
+}
+/* Build 136: owner's measured light/dark pass */
+/* One table for both themes. Geometry (sizes, rings, gaps, lips, radii, paddings) is written once for both;
+   only the colours swap. Light keeps its look; dark is a deep, clearly maroon family (hue about 345):
+     controls on the page and sheets #23060E < page and cards #300913 (cards #350A16 to #2C0812) < tray #4A0E1E
+     < board #591122 (1.30:1 off the page, as light's #E9D7BD is off #FFF4E6); troughs #160409; rings #F3E6D6.
+   Light rings are ink #3A1A12 where dark's are cream #F3E6D6. Measured with tools/measure_themes.py. */
+html:root[data-theme="dark"] { --bg: #300913 !important; --card: #300913 !important; --tray: #591122 !important;
+  --hair: #4A1622 !important; --muted: #C9ABA8 !important; --track: #330A15 !important; --line: #F3E6D6 !important; --ctl: #F3E6D6 !important; --ui-shade: #D4BFA6 !important;
+  --tc-b: #85A24F !important; --tc-b2: #85A24F !important; --tc-pr: #4F8F68 !important; --tc-i: #3E7FC0 !important; --tc-r: #7A68C8 !important; --tc-p: #B98A3A !important; }
+html:root[data-theme="dark"], html:root[data-theme="dark"] body { background-color: #300913 !important; }
+html:root[data-theme="dark"] .splash { background: radial-gradient(120% 80% at 50% 30%, #3C0C19 0%, #300913 60%, #22060D 100%) !important; }
+/* Sheets: one step under the page (light's sheet is one step over it), cards on them back at the page's colour */
+html:root[data-theme="dark"] dialog, html:root[data-theme="dark"] .dlg-head { background-color: #23060E !important; background-image: none !important; }
+html:root[data-theme="dark"] dialog { border-top: 1px solid rgba(255, 244, 230, .10) !important; }
+html:root[data-theme="dark"] .dlg-head { border-bottom-color: #3E0F1A !important; }
+html:root[data-theme="dark"] dialog::before { background: #4E1724 !important; }
+html:root[data-theme="dark"] dialog::backdrop { background-color: rgba(18, 2, 7, .62) !important; }
+html:root[data-theme="dark"] .mlist > .mrow, html:root[data-theme="dark"] .mrow, html:root[data-theme="dark"] .sgroup, html:root[data-theme="dark"] #dlgDiff .diffopt, html:root[data-theme="dark"] #dlgDiff .diffopt.locked {
+  background: linear-gradient(180deg, #350A16, #2C0812) !important; border-color: transparent !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 230, .07), 0 2px 0 #12030A, 0 8px 14px -6px rgba(0, 0, 0, .55) !important; }
+html:root[data-theme="dark"] #dlgDiff .diffopt.current, html:root[data-theme="dark"] #dlgDiff .diffopt[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px #F3E6D6, inset 0 1px 0 rgba(255, 236, 230, .07), 0 2px 0 #12030A, 0 8px 14px -6px rgba(0, 0, 0, .55) !important; }
+html:root[data-theme="dark"] .sgroup > .srow + .srow, html:root[data-theme="dark"] .mlist .mrow + .mrow { border-top-color: #4A1622 !important; }
+html:root[data-theme="dark"] dialog .close, html:root[data-theme="dark"] dialog .mback, html:root[data-theme="dark"] .close, html:root[data-theme="dark"] .mback { background: #350A16 !important; color: #FFF4E6 !important; }
+/* Sheets scroll with no bar (the page keeps a steady gutter so nothing shifts when a sheet opens) */
+@media (min-width: 700px) and (pointer: fine) { html { scrollbar-gutter: stable; } }
+dialog, dialog .dlg-body, dialog * { scrollbar-width: none !important; }
+dialog::-webkit-scrollbar, dialog .dlg-body::-webkit-scrollbar, dialog *::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }
+/* Header buttons and the level button: both themes a 2px ring and a 3px lip in the ring colour, fill one step off the page */
+html:root[data-theme] body header .icon, html:root[data-theme] body header .icon[aria-pressed="true"], html:root[data-theme] body #btnDiff, html:root[data-theme] body[data-tier] #btnDiff { border-width: 2px !important; border-style: solid !important; }
+html:root[data-theme="light"] body header .icon, html:root[data-theme="light"] body header .icon[aria-pressed="true"], html:root[data-theme="light"] body #btnDiff, html:root[data-theme="light"] body[data-tier] #btnDiff {
+  background: #FFFAF3 !important; color: #3A1A12 !important; border-color: #3A1A12 !important; box-shadow: 0 3px 0 #3A1A12 !important; }
+html:root[data-theme="dark"] body header .icon, html:root[data-theme="dark"] body header .icon[aria-pressed="true"], html:root[data-theme="dark"] body #btnDiff, html:root[data-theme="dark"] body[data-tier] #btnDiff {
+  background: #23060E !important; color: #FFF4E6 !important; border-color: #F3E6D6 !important; box-shadow: 0 3px 0 #F3E6D6 !important; }
+html:root[data-theme="light"] body header .icon:active, html:root[data-theme="light"] body #btnDiff:active { box-shadow: 0 1px 0 #3A1A12 !important; }
+html:root[data-theme="dark"] body header .icon:active, html:root[data-theme="dark"] body #btnDiff:active { box-shadow: 0 1px 0 #F3E6D6 !important; }
+/* Board: the same box in both (3px ring, same padding as light's: 7px, 5px on phones), ring colour and fill swap */
+html:root[data-theme] body .board { border: 3px solid #3A1A12 !important; padding: 7px !important; }
+html:root[data-theme="dark"] body .board { background: #591122 !important; border-color: #F3E6D6 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 230, .08), 0 2px 0 rgba(0, 0, 0, .3), 0 22px 44px -20px rgba(0, 0, 0, .85), 0 6px 14px -8px rgba(0, 0, 0, .5) !important; }
+@media (orientation: portrait) and (max-width: 699px) { html:root[data-theme] body .app > .board { padding: 5px !important; } }
+/* Chips under the map, Hint and Undo: no ring in either theme, a 2px lip (light tan, dark near-black), fill one step off the page */
+html:root[data-theme="dark"] body .chip, html:root[data-theme="dark"] body #chipHint, html:root[data-theme="dark"] body #chips:not(:empty) .chip, html:root[data-theme="dark"] body .sbtn,
+html:root[data-theme="dark"] body .ctl-bot .lvp, html:root[data-theme="dark"] body #stUndo:not([disabled]) {
+  background: #23060E !important; color: #FFF4E6 !important; border-color: transparent !important; box-shadow: inset 0 1px 0 rgba(255, 236, 230, .08), 0 2px 0 #12030A, 0 4px 10px -6px rgba(0, 0, 0, .6) !important; }
+html:root[data-theme="dark"] body #chipHint.pourhint .ucount, html:root[data-theme="dark"] body #stUndo:not([disabled]) .ucount { background: #4A1622 !important; color: #FFF4E6 !important; }
+/* Undo with nothing to undo: the same pill, flat and faded, still readable (light 3.8:1, dark 4.0:1) */
+html:root[data-theme="light"] body #stUndo[disabled] { opacity: 1 !important; color: #86705F !important; box-shadow: none !important; }
+html:root[data-theme="light"] body #stUndo[disabled] .ucount { color: #86705F !important; }
+html:root[data-theme="dark"] body #stUndo[disabled] { opacity: 1 !important; background: #3A0B18 !important; color: #9F8385 !important; box-shadow: none !important; }
+html:root[data-theme="dark"] body #stUndo[disabled] .ucount { background: #4A1622 !important; color: #9F8385 !important; box-shadow: none !important; }
+/* Stone tray: dark sits a step off the page like light's tan tray, wells sunk in */
+html:root[data-theme="dark"] body .plates { background: linear-gradient(180deg, #4E1020, #420C1B) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 236, 230, .08), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 2px 0 #12030A !important; }
+html:root[data-theme="dark"] body .plate { background: #22060D !important; box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 236, 230, .07) !important; }
+/* Switches: identical geometry in both themes, on and off. 54x32 box, 2px ring, a 2px gap ring inside it, the track,
+   and an 18px knob (2px ring of its own) with 3px of track all round it, so it never touches the gap or the ring.
+   Light: ink ring, cream gap, maroon (on) or grey-tan (off) track, cream knob. Dark: cream ring, deep gap, cream (on)
+   or maroon (off) track, deep knob. */
+html:root[data-theme] body .switch[role], html:root[data-theme] body .switch[role]:not([aria-checked="true"]), html:root[data-theme] body .switch[role][aria-checked="true"] {
+  width: 54px !important; height: 32px !important; min-width: 54px !important; min-height: 32px !important; padding: 0 !important; box-sizing: border-box !important;
+  border-width: 2px !important; border-style: solid !important; border-radius: 99px !important; }
+html:root[data-theme] body .switch[role] i, html:root[data-theme] body .switch[role]:not([aria-checked="true"]) i, html:root[data-theme] body .switch[role][aria-checked="true"] i {
+  top: 5px !important; left: 5px !important; width: 18px !important; height: 18px !important; box-sizing: border-box !important;
+  border-width: 2px !important; border-style: solid !important; border-radius: 50% !important; box-shadow: none !important; }
+html:root[data-theme] body .switch[role] i { transform: none !important; }
+html:root[data-theme] body .switch[role][aria-checked="true"] i { transform: translateX(22px) !important; }
+html:root[data-theme="light"] body .switch[role] { border-color: #3A1A12 !important; box-shadow: inset 0 0 0 2px #FFFAF3 !important; background: #CDBFB3 !important; }
+html:root[data-theme="light"] body .switch[role][aria-checked="true"] { background: #731D27 !important; }
+html:root[data-theme="light"] body .switch[role] i { background: #FFFAF3 !important; border-color: #3A1A12 !important; }
+html:root[data-theme="light"] body .switch[role][aria-checked="true"] i { border-color: #FFFAF3 !important; }   /* on: the knob is one 18px cream disc on the maroon track */
+html:root[data-theme="dark"] body .switch[role] { border-color: #F3E6D6 !important; box-shadow: inset 0 0 0 2px #22060D !important; background: #5A1A26 !important; }
+html:root[data-theme="dark"] body .switch[role][aria-checked="true"] { background: #F3E6D6 !important; }
+html:root[data-theme="dark"] body .switch[role] i { background: #22060D !important; border-color: #F3E6D6 !important; }
+html:root[data-theme="dark"] body .switch[role][aria-checked="true"] i { border-color: #22060D !important; }   /* on: one 18px deep disc on the cream track */
+/* Segmented controls: the same trough in both (4px padding, no border, a 1px inset rim, a soft inner shadow), a step under the card */
+html:root[data-theme] body .pillseg, html:root[data-theme] body #dlgBoard .fmts { border: 0 !important; }
+html:root[data-theme="light"] body .pillseg, html:root[data-theme="light"] body #dlgBoard .fmts { box-shadow: inset 0 0 0 1px rgba(58, 26, 18, .14), inset 0 2px 4px rgba(40, 18, 12, .2) !important; }
+html:root[data-theme="dark"] body .pillseg, html:root[data-theme="dark"] body #dlgBoard .fmts { background: #160409 !important; box-shadow: inset 0 0 0 1px rgba(255, 244, 230, .12), inset 0 2px 4px rgba(0, 0, 0, .5) !important; }
+/* Icon tiles: one deep, rich maroon tile with a cream line icon, the same in both themes, in the Menu, the Play picker,
+   Stats, About and Help (was a mid raspberry #9A3247 to #7A2234) */
+html:root[data-theme] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-ic.ti), html:root[data-theme] body #dlgDiff .diffopt[data-mode]::before {
+  background: linear-gradient(180deg, #6B1526, #520D1C) !important; color: #FFF4E6 !important; }
+html:root[data-theme="light"] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-ic.ti), html:root[data-theme="light"] body #dlgDiff .diffopt[data-mode]::before {
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(40, 6, 14, .25), 0 2px 0 #3A0C15, 0 6px 10px -6px rgba(58, 26, 18, .45) !important; }
+html:root[data-theme="dark"] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-ic.ti), html:root[data-theme="dark"] body #dlgDiff .diffopt[data-mode]::before {
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(255, 244, 230, .16), 0 2px 0 #12030A, 0 6px 10px -6px rgba(0, 0, 0, .6) !important; }
+html:root[data-theme] body #dlgDiff .diffopt[data-mode]::after { background: #FFF4E6 !important; background-color: #FFF4E6 !important; }
+/* The profile row lines up with the rows under it: its 44px picture takes the icon tiles' 38px column */
+.mprofile .mp-av { margin: -3px; }
+/* Height numbers: a chip that suits each theme and mirrors the other. Light: card-cream chip, ink digit, thin ink hairline.
+   Dark: deep maroon chip, cream digit, thin cream hairline. Readable on every tile colour and on 8x8 tiles. */
+html:root[data-theme="light"] body.nums:not(.hc) .board .cell .n, html:root[data-theme="light"] body.nums:not(.hc) .mini.learn .cell .n, html:root[data-theme="light"] body:not(.hc) #dlgHelp .mini .cell .n {
+  background: #FFFAF3 !important; color: #3A1A12 !important; box-shadow: 0 0 0 1px rgba(58, 26, 18, .85), 0 1px 0 1px rgba(58, 26, 18, .25) !important; font-weight: 800 !important; }
+html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-theme="dark"] body.nums:not(.hc) .mini.learn .cell .n, html:root[data-theme="dark"] body:not(.hc) #dlgHelp .mini .cell .n {
+  background: #23060E !important; color: #FFF4E6 !important; box-shadow: 0 0 0 1px rgba(243, 230, 214, .85), 0 1px 0 1px rgba(0, 0, 0, .3) !important; font-weight: 800 !important; }
+/* Focus rings only for the keyboard */
+:focus:not(:focus-visible) { outline: none !important; }
+/* "How does this work?": its round "?" is a step off the page in both themes (it vanished on the dark page) */
+html:root[data-theme="dark"] body .howlink::before { background: #4A1622 !important; color: #FFF4E6 !important; }
+/* Play picker, locked levels: dark copies light's rule exactly: a solid row, the title in the muted colour, the "Locked: ..."
+   line in full ink or cream, the tile the card colour with a 2px hairline ring, its mark muted at .55 */
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked { opacity: 1 !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked > b { color: var(--muted) !important; opacity: 1 !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked .tstat { color: var(--ink) !important; opacity: 1 !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked[data-diff]::before { background: var(--track) !important; box-shadow: inset 0 0 0 2px var(--hair) !important; }
+html:root[data-theme="dark"] body #dlgDiff .diffopt.locked[data-diff]::after { background: var(--muted) !important; background-color: var(--muted) !important; opacity: .55 !important; }
+/* Gold and orange words and tip icons: light uses a deep gold (#8A5A00, 5.7:1 on the card) where it had the bright brand
+   gold (2:1) or #B87808 (3.3:1); dark keeps a bright gold on the deep maroon (9:1 and more) */
+html:root[data-theme="light"] body .le-tips i { color: #8A5A00 !important; background: #FBEBD0 !important; }
+html:root[data-theme="dark"] body .le-tips i { color: #F5B84A !important; background: rgba(245, 184, 74, .14) !important; }
+html:root[data-theme="light"] body .le-trail li:nth-child(3) b, html:root[data-theme="light"] body .rcount b.go, html:root[data-theme="light"] body .medal.on.rar-l .mname { color: #8A5A00 !important; }
+html:root[data-theme="dark"] body .le-trail li:nth-child(3) b, html:root[data-theme="dark"] body .rcount b.go, html:root[data-theme="dark"] body .medal.on.rar-l .mname { color: #F5B84A !important; }
+html:root[data-theme="light"] body #chipHint.pourhint .hic { color: #9A6200 !important; }
+html:root[data-theme="dark"] body #chipHint.pourhint .hic { color: #F5B84A !important; }
+/* Height-number chips: one size rule for every board (5x5, 7x7 and 8x8 were .24, .24 and .36 of the square, so 7x7's
+   chips were the smallest): 30% of the square, 12px at least, 20px at most */
+html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.svgriver .cell .n, html:root[data-theme] body .board.board-8 .cell .n, html:root[data-theme] body .board.svgriver.board-8 .cell .n {
+  font-size: clamp(12px, calc(var(--cs, 44px) * .3), 20px) !important; }
+/* Fit: any row of chips under the map (Past days and Practice, and Rush's Skip) gets its room in the sum, so the page
+   never scrolls and the chips' tray never shrinks to a thin bar behind them (Rush had no room: the tray was 0px tall) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .app:has(#chips:not(:empty)) { --ch: 50px; }
+}
