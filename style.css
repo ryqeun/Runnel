@@ -4333,7 +4333,7 @@ html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg em, .sp-trail i em) {
   border-radius: 50% !important; display: grid !important; place-items: center; font-style: normal; box-shadow: 0 0 0 2px var(--card) !important; }
 html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg em, .sp-trail i em) .ico { width: 12px !important; height: 12px !important; }
 html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg:is(.gS, .gA, .gB) em, .sp-trail :is(.perf, .won) i em),
-html:root[data-theme] body :is(.pbtn.won::after, .pastkey .pk.won) {
+html:root[data-theme] body .pbtn.won::after, html:root[data-theme] body .pastkey .pk.won {
   background: #1F7A45 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFF4E6' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat !important;
   color: transparent !important; -webkit-mask: none !important; mask: none !important; }
 html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg:is(.gS, .gA, .gB) em, .sp-trail :is(.perf, .won) i em) .ico { visibility: hidden; }
@@ -4373,7 +4373,7 @@ html:root[data-theme="dark"] body .week .today i { box-shadow: 0 0 0 2.5px #F3E6
 html:root[data-theme] body .week .today.none i { border-color: transparent !important; }
 html:root[data-theme="light"] body .weeklegend i.w-today { box-shadow: 0 0 0 2px var(--accent) !important; }
 /* 9b. Stats: the grey "before you started" days are in the key under them (shown only when the grid has one) */
-html:root[data-theme] body :is(.cal > .w-before, .weeklegend i.w-before) { background: color-mix(in srgb, var(--ink) 10%, transparent) !important; border: 0 !important; opacity: 1 !important; }
+html:root[data-theme] body :is(.cal > .w-before, .weeklegend i.w-before) { background: color-mix(in srgb, var(--ink) 13%, transparent) !important; border: 0 !important; opacity: 1 !important; }
 html:root[data-theme] body .cal > .w-before { color: var(--muted) !important; }
 .daysbox:not(:has(.cal > .w-before)) .lg-before { display: none; }
 /* 9c. The tutorial's welcome map: its squares get the board's bevel (the darker lip at the foot of each square) */
