@@ -4309,3 +4309,116 @@ html:root[data-theme="dark"] body .medal.on .mdisc { box-shadow: inset 0 2px 0 r
 @media (orientation: portrait) and (max-width: 699px) {
   html:not(.large) .app .ctl-bot .nextbox .cta.alt { height: 40px; }
 }
+/* Build 138: round 10 look fixes */
+/* One table again for both themes: geometry written once, only the colours swap (light ink #3A1A12 where dark has
+   cream #F3E6D6; light cream gaps #FFFAF3 where dark has deep #22060D). */
+/* 1. Results, "See it on the map": the same 2px ring in both themes (dark had none) */
+html:root[data-theme] body #btnPerfect { border: 2px solid #3A1A12 !important; box-sizing: border-box; min-height: 44px; }
+html:root[data-theme="dark"] body #btnPerfect { border-color: #F3E6D6 !important; background: #23060E !important; color: #FFF4E6 !important; }
+/* 9d. "Your best try, step by step." sits centred under the centred replay */
+#doneRvText, .rivers .rvtext { text-align: center; }
+/* 2. Level icons: one glyph colour everywhere, both themes (the Play picker, Past days and its key, the results tiles,
+   the greeting): deep ink #28120A on the level tiles, 6.2:1 on green, 4.2:1 on blue, 5.7:1 on sand */
+html:root[data-theme] body #dlgDiff .diffopt[data-diff]:not(.locked)::after { background: #28120A !important; background-color: #28120A !important; }
+html:root[data-theme] body .pbtn i, html:root[data-theme] body .pastkey .pl::after { background: #28120A !important; }
+html:root[data-theme] body #dlgDone .tmap .tg.lvtg, html:root[data-theme] body #learnEnd .le-grid.le-pl { color: #28120A !important; }
+html:root[data-theme] body .sp-trail i .lvic { background: #28120A !important; }
+/* 4. How a level went: one badge everywhere (results tiles, the greeting, Past days and its key). A 20px disc at the
+   tile's bottom-right corner with a 2px ring in the colour behind it. Cleared is always the same green disc with a cream
+   check (the gold first-try star said "cleared" in one place and "first try" in another, so it is a check too; "first
+   try" is in the words under the tile). Not cleared is a rust disc with a cream cross; locked is an ink (dark: cream)
+   disc with a lock; Past days' "played, not cleared" keeps its own open rust ring, named in the key under the list. */
+html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg em, .sp-trail i em) {
+  position: absolute; left: auto !important; top: auto !important; right: -5px !important; bottom: -5px !important; width: 20px !important; height: 20px !important;
+  border-radius: 50% !important; display: grid !important; place-items: center; font-style: normal; box-shadow: 0 0 0 2px var(--card) !important; }
+html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg em, .sp-trail i em) .ico { width: 12px !important; height: 12px !important; }
+html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg:is(.gS, .gA, .gB) em, .sp-trail :is(.perf, .won) i em),
+html:root[data-theme] body :is(.pbtn.won::after, .pastkey .pk.won) {
+  background: #1F7A45 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFF4E6' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat !important;
+  color: transparent !important; -webkit-mask: none !important; mask: none !important; }
+html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg:is(.gS, .gA, .gB) em, .sp-trail :is(.perf, .won) i em) .ico { visibility: hidden; }
+html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg.gD em, .sp-trail .lost i em) { background: #A9452B !important; color: #FFF4E6 !important; }
+html:root[data-theme] body :is(#dlgDone .tmap .tg.lvtg.gx em, .sp-trail span.lock i em) { background: var(--ink) !important; color: var(--card) !important; }
+html:root[data-theme] body .pbtn.won::before { display: none !important; }
+html:root[data-theme] body .pbtn.won::after, html:root[data-theme] body .pbtn.tried::after {
+  content: ""; position: absolute; left: auto; top: auto; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card) !important; }
+html:root[data-theme] body .pbtn.tried::after, html:root[data-theme] body .pastkey .pk.tried { background: var(--card) !important; box-shadow: inset 0 0 0 4px #A9452B, 0 0 0 2px var(--card) !important; }
+html:root[data-theme] body .pastkey .pk { position: relative; display: inline-block; right: auto; top: auto; width: 20px !important; height: 20px !important; border-radius: 50%; flex: none; }
+html:root[data-theme] body .pastkey .pk.won { box-shadow: none !important; }
+html:root[data-theme] body .pastkey .pk.tried { box-shadow: inset 0 0 0 4px #A9452B !important; margin-left: 10px; }
+html:root[data-theme] body .pastkey .pl { width: 20px; height: 20px; }
+/* 3 and 5. Segmented controls speak the switches' language: a 2px ring (ink / cream), a 2px gap ring (cream / deep),
+   then the trough, with 3px of trough round the picked pill, as the switch's knob has 3px of track round it.
+   Every one is the same height in both themes: 2 + 5 + 40 + 5 + 2 = 54px. Dark's trough is a maroon #2A0A12, a step
+   under its card (it was a near-black #160409). */
+html:root[data-theme] body :is(.pillseg, #dlgBoard .fmts) { box-sizing: border-box !important; border: 2px solid #3A1A12 !important; padding: 5px !important; border-radius: 16px !important; }
+html:root[data-theme] body :is(.pillseg > button, #dlgBoard .fmts .dbtn, #dlgBoard .fmts.lv .dbtn, #dlgBoard .fmts:not(.lv) .dbtn) { height: 40px !important; min-height: 40px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+html:root[data-theme] body :is(.pillseg .seg-ind, #dlgBoard .fmts .seg-ind) { border-radius: 10px !important; }
+html:root[data-theme="light"] body :is(.pillseg, #dlgBoard .fmts) { background: #E6DACD !important; box-shadow: inset 0 0 0 2px #FFFAF3, inset 0 4px 5px -2px rgba(40, 18, 12, .22) !important; }
+html:root[data-theme="dark"] body :is(.pillseg, #dlgBoard .fmts) { background: #2A0A12 !important; border-color: #F3E6D6 !important; box-shadow: inset 0 0 0 2px #22060D, inset 0 4px 5px -2px rgba(0, 0, 0, .55) !important; }
+html.large body :is(.pillseg > button, #dlgBoard .fmts .dbtn) { height: auto !important; min-height: 46px !important; }
+/* 5. Switch knobs: the same knob in both states. Light: an 18px cream knob with a 2px ink ring, off and on (on had no ring).
+   Dark: an 18px deep knob with a 2px cream ring, off and on; the on track is a sandy cream #D8C1A5 so the cream ring shows
+   on it exactly as much as light's ink ring shows on its maroon track (1.4:1 against 1.45:1). */
+html:root[data-theme="light"] body .switch[role] i, html:root[data-theme="light"] body .switch[role][aria-checked="true"] i { background: #FFFAF3 !important; border-color: #3A1A12 !important; }
+html:root[data-theme="dark"] body .switch[role] i, html:root[data-theme="dark"] body .switch[role][aria-checked="true"] i { background: #22060D !important; border-color: #F3E6D6 !important; }
+html:root[data-theme="dark"] body .switch[role][aria-checked="true"] { background: #D8C1A5 !important; }
+/* 9a. The week in Results and the days in Stats: one style. Same rings (1.5px), the same fills (played maroon/cream,
+   all three cleared gold), "no play" the same light dashed ring, the same lip, and today's ring round today in both. */
+html:root[data-theme] body .week i { width: 24px; height: 24px; box-sizing: border-box; border: 1.5px solid var(--line) !important; }
+html:root[data-theme] body .week :is(.good, .ok, .gold) i { box-shadow: inset 0 -2px 0 rgba(0, 0, 0, .2), 0 2px 6px -2px rgba(0, 0, 0, .35); }
+html:root[data-theme] body .week .none i { background: transparent !important; border: 1.5px dashed color-mix(in srgb, var(--ink) 30%, transparent) !important; box-shadow: none; }
+html:root[data-theme="light"] body .week .today i { box-shadow: 0 0 0 2.5px var(--accent), inset 0 -2px 0 rgba(0, 0, 0, .12); }
+html:root[data-theme="dark"] body .week .today i { box-shadow: 0 0 0 2.5px #F3E6D6, inset 0 -2px 0 rgba(0, 0, 0, .12); }
+html:root[data-theme] body .week .today.none i { border-color: transparent !important; }
+html:root[data-theme="light"] body .weeklegend i.w-today { box-shadow: 0 0 0 2px var(--accent) !important; }
+/* 9b. Stats: the grey "before you started" days are in the key under them (shown only when the grid has one) */
+html:root[data-theme] body :is(.cal > .w-before, .weeklegend i.w-before) { background: color-mix(in srgb, var(--ink) 10%, transparent) !important; border: 0 !important; opacity: 1 !important; }
+html:root[data-theme] body .cal > .w-before { color: var(--muted) !important; }
+.daysbox:not(:has(.cal > .w-before)) .lg-before { display: none; }
+/* 9c. The tutorial's welcome map: its squares get the board's bevel (the darker lip at the foot of each square) */
+html:root[data-theme] body .mini.learn .cell:not(.rock) { box-shadow: inset 0 calc(-1 * var(--lift, 3px)) 0 rgba(58, 26, 18, .28) !important; }
+/* 6, 7 and 8. The colour key and "How does this work?" on phones.
+   7: the key's items wrap on their own lines and the link always has its own line under them (on Pro it sat beside
+   "hole" and read like part of the key). The row's height is counted in the fit: 24px for each line of the key, then
+   28px for the link: 52px for a key of up to three items (two on phones under 400px wide), more for longer keys.
+   6: Practice shows the colour key too (it was hidden), and on Practice and Past days the key and the link keep their
+   place on a cleared map, so nothing under the map moves when it is won.
+   8: with the link on its own line everywhere, Past days, Practice and today's maps reserve the same rows, so a 7x7
+   map is the same size in all three. The stone tray's caption line is reserved on every map but 8x8 and Rush, shown or not. */
+html body .app.app:has(.trypill) #legend[hidden] { display: flex !important; }
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body:not([data-tier="r"]) .app.app:not(:has(.board-8)) { --tl: 22px; }
+  html:not(.large) body[data-tier="pr"] .ctl-bot .tray-lbl { display: block; }
+  html:not(.large) body .ctl-bot #keyRow { display: flex !important; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2px 0 !important;
+    height: var(--lg) !important; min-height: 0 !important; margin: 0 !important; }
+  html:not(.large) body .ctl-bot #keyRow > #legend:is(:not([hidden]), .app:has(.trypill) #legend) { display: flex !important; flex-wrap: wrap; justify-content: center; align-items: center;
+    gap: 2px 12px; width: 100%; max-width: 100% !important; height: auto !important; overflow: visible !important; margin: 0 !important; padding: 0 !important;
+    animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; }
+  html:not(.large) body .ctl-bot #keyRow > .howlink, html:not(.large) body .ctl-bot #keyRow > .legend + .howlink {
+    width: max-content !important; height: 28px !important; margin: 0 auto !important; padding: 0 12px 0 4px !important; font-size: 14px !important; gap: 6px !important; flex: none; }
+  html:not(.large) body .ctl-bot #keyRow > .legend + .howlink::before { width: 22px !important; height: 22px !important; font-size: 13px !important; }
+  /* the link keeps its line whenever the key shows, and always on Practice and Past days */
+  html:not(.large) body .app.app:is(:has(#legend:not([hidden])), :has(.trypill)) #keyRow > #howLink[hidden] { display: flex !important; visibility: hidden; }
+  /* the row's height */
+  html:not(.large) body .app.app:has(.trypill):has(#keyRow > #legend) { --lg: 52px; }
+  html:not(.large) body .app.app:has(#keyRow > #legend:not([hidden]) .li) { --lg: 52px; }
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(4)), :has(.trypill):has(#keyRow > #legend .li:nth-child(4))) { --lg: 76px; }
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(6)), :has(.trypill):has(#keyRow > #legend .li:nth-child(6))) { --lg: 100px; }
+  /* Practice and Past days, a cleared map: the result line takes the empty chip slot above it as well as its own, and the
+     buttons take Pour's and the stone tray's place, so Next sits exactly where Pour was and the key stays put */
+  html:not(.large) body .app.app:has(.trypill):has(#nextBox:not([hidden])):not(:has(#lvRow:not([hidden]))):not(:has(#chips:not(:empty))) #lvRow { display: none !important; }
+  html:not(.large) body .app.app:has(.trypill):has(#nextBox:not([hidden])):not(:has(#chips:not(:empty))) .ctl-bot #hint { height: calc(var(--lv) + var(--g) + var(--ht)) !important; min-height: 0 !important; }
+  html:not(.large) body .app.app:has(.trypill) .ctl-bot #nextBox:not([hidden]) { height: calc(var(--pd) + var(--g) + var(--tr) + var(--tl)); display: flex; flex-direction: column; justify-content: flex-start; margin: 0 !important; }
+}
+@media (orientation: portrait) and (min-width: 400px) and (max-width: 480px) {
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(5)), :has(.trypill):has(#keyRow > #legend .li:nth-child(5))) { --lg: 100px; }
+}
+@media (orientation: portrait) and (min-width: 400px) and (max-width: 419px) {
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(4)), :has(.trypill):has(#keyRow > #legend .li:nth-child(4))) { --lg: 100px; }
+}
+@media (orientation: portrait) and (max-width: 399px) {
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(3)), :has(.trypill):has(#keyRow > #legend .li:nth-child(3))) { --lg: 76px; }
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(4)), :has(.trypill):has(#keyRow > #legend .li:nth-child(4))) { --lg: 100px; }
+  html:not(.large) body .app.app:is(:has(#keyRow > #legend:not([hidden]) .li:nth-child(5)), :has(.trypill):has(#keyRow > #legend .li:nth-child(5))) { --lg: 124px; }
+}
