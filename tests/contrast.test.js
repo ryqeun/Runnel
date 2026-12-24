@@ -40,10 +40,43 @@ const FIXED = [
   ['light locked collection card text', '#6B4C42', '#F1E3D3'],
   ['dark locked collection card text', '#CDB4AE', '#2F0A0E'],
   ['dark Hint and Undo count', '#FFF4E6', '#551820'],
+  // Build 136, measured light/dark pass
+  ['dark muted text on the page', '#C9ABA8', '#300913'],
+  ['dark muted text on a sheet', '#C9ABA8', '#23060E'],
+  ['dark cream text on a card', '#FFF4E6', '#350A16'],
+  ['dark cream text on the board', '#FFF4E6', '#591122'],
+  ['dark cream on the menu icon tile', '#FFF4E6', '#520D1C'],
+  ['light cream on the menu icon tile', '#FFF4E6', '#6B1526'],
+  ['light height number on its chip', '#3A1A12', '#FFFAF3'],
+  ['dark height number on its chip', '#FFF4E6', '#23060E'],
+  ['dark Hint and Undo count (new chip)', '#FFF4E6', '#4A1622'],
+  ['light gold tip and Pro words on the card', '#8A5A00', '#FFFAF3'],
+  ['light gold tip icon on its tint', '#8A5A00', '#FBEBD0'],
+  ['dark gold words on a sheet', '#F5B84A', '#23060E'],
+  ['dark locked level title', '#C9ABA8', '#2C0812'],
 ];
+// Disabled Undo and icons: 3:1 (WCAG non-text and inactive-control floor)
+const SOFT = [
+  ['light disabled Undo', '#86705F', '#F1E4D6'],
+  ['dark disabled Undo', '#9F8385', '#3A0B18'],
+  ['light Hint bulb', '#9A6200', '#FFFFFF'],
+  ['dark Hint bulb', '#F5B84A', '#23060E'],
+  ['light switch ring on the card', '#3A1A12', '#F1EAE2'],
+  ['dark switch ring on the card', '#F3E6D6', '#2C0812'],
+  ['dark board ring on the page', '#F3E6D6', '#300913'],
+];
+SOFT.forEach(([what, fg, bg]) => {
+  const r = ratio(fg, bg);
+  assert(r >= 3, `${what}: ${fg} on ${bg} is ${r.toFixed(2)}:1, needs 3:1`);
+  pass++;
+});
 FIXED.forEach(([what, fg, bg]) => {
   const r = ratio(fg, bg);
   assert(r >= 4.5, `${what}: ${fg} on ${bg} is ${r.toFixed(2)}:1, needs 4.5:1`);
   pass++;
 });
+// The dark board sits the same step off the page as light's (1.30:1)
+const step = ratio('#591122', '#300913');
+assert(Math.abs(step - ratio('#E9D7BD', '#FFF4E6')) < 0.03, `dark board step ${step.toFixed(2)} should match light's 1.30`);
+pass++;
 console.log(`ok ${pass} contrast pairs`);

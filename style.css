@@ -4208,3 +4208,11 @@ html:root[data-theme="dark"] body #dlgDiff .diffopt.locked > b { color: var(--mu
 html:root[data-theme="dark"] body #dlgDiff .diffopt.locked .tstat { color: var(--ink) !important; opacity: 1 !important; }
 html:root[data-theme="dark"] body #dlgDiff .diffopt.locked[data-diff]::before { background: var(--track) !important; box-shadow: inset 0 0 0 2px var(--hair) !important; }
 html:root[data-theme="dark"] body #dlgDiff .diffopt.locked[data-diff]::after { background: var(--muted) !important; background-color: var(--muted) !important; opacity: .55 !important; }
+/* Gold and orange words and tip icons: light uses a deep gold (#8A5A00, 5.7:1 on the card) where it had the bright brand
+   gold (2:1) or #B87808 (3.3:1); dark keeps a bright gold on the deep maroon (9:1 and more) */
+html:root[data-theme="light"] body .le-tips i { color: #8A5A00 !important; background: #FBEBD0 !important; }
+html:root[data-theme="dark"] body .le-tips i { color: #F5B84A !important; background: rgba(245, 184, 74, .14) !important; }
+html:root[data-theme="light"] body .le-trail li:nth-child(3) b, html:root[data-theme="light"] body .rcount b.go, html:root[data-theme="light"] body .medal.on.rar-l .mname { color: #8A5A00 !important; }
+html:root[data-theme="dark"] body .le-trail li:nth-child(3) b, html:root[data-theme="dark"] body .rcount b.go, html:root[data-theme="dark"] body .medal.on.rar-l .mname { color: #F5B84A !important; }
+html:root[data-theme="light"] body #chipHint.pourhint .hic { color: #9A6200 !important; }
+html:root[data-theme="dark"] body #chipHint.pourhint .hic { color: #F5B84A !important; }
