@@ -3,10 +3,10 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 136;
+  var BUILD = 137;
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
-    setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
+    setTimeout(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { b.classList.add('out'); setTimeout(function () { document.documentElement.classList.remove('booting'); }, 200); setTimeout(function () { b.remove(); if (typeof startMapClock === 'function' && !mapOpenedAt) startMapClock(); }, 520); }); }); }, Math.max(0, (document.documentElement.classList.contains('veryfirst') ? 3000 : document.documentElement.classList.contains('firstrun') ? 2500 : 1300) - (performance.now ? performance.now() : 0)));   // two frames: the start screen is laid out first; the launch screen fades away, then the start screen rises in (never both at once)
   }
   window.addEventListener('load', function () { setTimeout(bootDone, 50); });
   setTimeout(bootDone, 4000);
@@ -23,8 +23,8 @@
       '<p class="askline">It halves the drops this map earns.</p><p class="small">It lights up a square where one of your stones belongs. One per map.</p>' +
       '<div class="tools two"><button class="cta alt" type="button" data-close>Cancel</button><button class="cta" type="button" id="hintYes">Use hint</button></div></dialog>' +
       '<dialog id="dlgRushGo" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>Rush</h2>' +
-      '<ul class="rushrules"><li><b>90 seconds.</b> Play as many maps as you can.</li><li><b>One pour per map,</b> then the next map comes. Pouring with no stone costs 3 seconds.</li>' +
-      '<li><b>10 points a fire.</b> Put out every fire to double the points and add 2 seconds (up to 30 seconds a run). Quick clears earn extra points.</li><li><b>Clears in a row</b> build a combo bonus.</li><li><b>Stuck?</b> Skip a map: it costs 5 seconds and your combo.</li></ul>' +
+      '<ul class="rushrules"><li><b>90 seconds.</b> Clear as many maps as you can.</li><li><b>One pour per map.</b> Then a new map comes. A pour with no stone loses 3 seconds.</li>' +
+      '<li><b>10 points a fire.</b> Put out every fire for double points and 2 extra seconds. You can earn 30 extra seconds at most.</li><li><b>Be quick</b> for bonus points. Clear maps in a row for a combo.</li><li><b>Stuck?</b> Skip the map. You lose 5 seconds and your combo.</li></ul>' +
       '<p class="small" id="rushGoBest"></p><button class="cta big" type="button" id="rushGo">Start</button><button class="cta alt" type="button" data-close>Not now</button></dialog>' +
       '<dialog id="dlgRushEnd" class="asksheet"><button class="close" data-close aria-label="Close"></button><h2>End this Rush run?</h2>' +
       '<p class="askline" id="rushEndLine">The clock is paused.</p><p class="small">Your points so far are saved as this run\u2019s score.</p>' +
@@ -268,7 +268,7 @@
   }
 
   var mapOpenedAt = 0;
-  function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone() && !splashOn && !document.querySelector('dialog[open]') && !document.hidden) ? Date.now() : 0; }
+  function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone() && !splashOn && !document.getElementById('boot') && !document.querySelector('dialog[open], .splash:not([hidden])') && !document.hidden) ? Date.now() : 0; }   // Build 137: never under the launch screen, a sheet or the start screen
   function pauseMapClock() { if (mapOpenedAt && day && !day.ms) { day.acc = (day.acc || 0) + (Date.now() - mapOpenedAt); save(); } mapOpenedAt = 0; }
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) pauseMapClock(); else startMapClock();
@@ -830,7 +830,7 @@
         var ans = !b || b.c < P.par;   // a missed map offers the answer beside Share
         if (nx && !mapInfo(nx).closed) {
           next = '<button class="cta big" id="nextMap">Next: ' + DIFF[nx].name + '</button>';
-          if (ans && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
+          if (ans && !anim && !holdPar) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
         } else next = '<button class="cta big" id="chipResult">See results</button><div class="nextrow' + (ans ? '' : ' one') + '"><button class="cta alt sharenow" id="nextShare" aria-label="Share your result">' + SHARE_IC + '<span>Share</span></button>' +
           (ans ? '<button class="cta alt" id="nextAnswer" aria-pressed="false">Show the answer</button>' : '') + '</div>';
       }
@@ -838,7 +838,7 @@
     if (practice && !practice.rush) {
       var pn = practice.past ? ORDER[ORDER.indexOf(practice.pd) + 1] : null;   // a won past-day level leads on to that day's next level
       if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button><div class="nextrow one"><button class="cta alt" id="nextPast">More past days</button></div>' : '<button class="cta big" id="nextPast">More past days</button><div class="nextrow one"><button class="cta alt" id="pastToday">Back to today</button></div>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
-      else if (day.pours.length >= 2 && !anim) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
+      else if (day.pours.length >= 2 && !anim && !holdPar) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '">' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
     var nbx = $('nextBox'), nbHide = !next || beat || !!anim || holdPar;   // nothing gives the result away while the water runs
@@ -855,7 +855,7 @@
     hb.hidden = !showHint; $('pourDock').classList.toggle('withhint', showHint);   // Hint sits beside Pour, next to the stones and Undo, so it never scrolls away; it stays in place (greyed) when it can't be used, so nothing beside it jumps
     if (showHint) {
       var left = Math.max(0, DIFF[hd].hints - (day.hints || 0)), hbh = HINT_IC + '<span>Hint</span><b class="ucount">' + left + '</b>';
-      hb.disabled = !left || !!anim || !hintOn;
+      hb.disabled = !left || !!anim || holdPar || !hintOn;   // Build 137: also greyed in the instant before the water starts
       if (hb._h !== hbh) { hb._h = hbh; hb.innerHTML = hbh; }
       hb.setAttribute('aria-label', 'Hint, ' + left + ' left' + (!practice && !(day.hints) ? '. It halves the drops this map earns' : ''));
     }
@@ -964,7 +964,7 @@
       var won = got >= P.par, fl = '';
       P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
       var before = day.pours.slice(0, -1).reduce(function (m, x) { return Math.max(m, x.c); }, 0);   // earlier tries only: this pour counts as the water arrives
-      var liveN = Math.max(got, before), liveH = (day.pours.length > 1 && liveN < P.par ? '<small class="bestlbl">Best</small>' : '') + parHtml(liveN);   // the same words render() settles on, so nothing flickers when the water stops
+      var liveN = Math.max(got, before), liveH = (day.pours.length > 2 && liveN < P.par ? '<small class="bestlbl">Best</small>' : '') + parHtml(liveN);   // Build 137: the "Best" label stays as it was before this pour (it showed up mid-pour on a second try and flashed); it settles once the water stops
       if (!(practice && practice.rush) && anim.parN !== liveH) { anim.parN = liveH; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); }   // the hiss lands on the same frame the fire goes out; the win chord waits for the map's celebration
@@ -1156,7 +1156,7 @@
     if (!mp) return;
     var best = store.get('rushBest', 0); store.set('rushLast', sc); store.set('rushRuns', store.get('rushRuns', 0) + 1);
     if (sc > best) store.set('rushBest', sc);
-    toast('Rush ended: ' + sc + (sc === 1 ? ' point' : ' points') + (sc > best && best ? '. New best!' : '.'));
+    toast('Rush ended: ' + sc + (sc === 1 ? ' point' : ' points') + (sc > best && best ? '. New best!' : sc && sc === best ? '. You tied your best!' : '.'));
   }
   function endRush() {
     if (!rush) return;
@@ -1166,11 +1166,12 @@
     store.set('rushRuns', store.get('rushRuns', 0) + 1);
     $('rushShare').hidden = !res.score;   // nothing to share at 0 points
     countUp($('rushScore'), res.score); $('rushMaps').textContent = res.maps; $('rushMapsW').textContent = res.maps === 1 ? 'map' : 'maps'; $('rushPerf').textContent = res.perfects; $('rushCombo').textContent = res.bestCombo;
-    $('rushTitle').textContent = isBest && best ? 'New best!' : 'Time’s up!';
+    var tied = !isBest && best > 0 && res.score === best;   // Build 137: matching your best gets its own line
+    $('rushTitle').textContent = isBest && best ? 'New best!' : tied ? 'You tied your best!' : 'Time’s up!';
     $('rushLine').textContent = res.maps === 0 ? 'Place a stone, then Pour. Each fire you put out scores.' :
       res.score === 0 ? 'No fires out this time. Put a stone in the water\u2019s path before you pour.' :
       res.score >= 1400 ? 'Incredible run! You\u2019re a fire chief.' : res.score >= 900 ? 'Great run! Drip is impressed.' : res.score >= 400 ? 'Nice run! Clears in a row build a combo.' : res.perfects ? 'Good start! Clear maps faster to fit more in and build a bigger combo.' : 'Good start! Putting out every fire doubles the points and adds time.';
-    $('rushBestLine').textContent = isBest ? (best ? 'You beat your old best of ' + best + '.' : 'That’s your first score. Can you beat it?') : best ? 'Your best: ' + best + '.' : 'Put out one fire to set your first score.';
+    $('rushBestLine').textContent = isBest ? (best ? 'You beat your old best of ' + best + '.' : 'That’s your first score. Can you beat it?') : tied ? 'You tied your best of ' + best + '. One more fire beats it.' : best ? 'Your best: ' + best + '.' : 'Put out one fire to set your first score.';
     var hv = store.get('badges', {}), got = [];
     [['rush100', res.score >= 600], ['rush200', res.score >= 1200], ['combo5', res.bestCombo >= 5]].forEach(function (x) { if (x[1] && !hv[x[0]]) { hv[x[0]] = todayKey(); got.push(x[0]); } });
     store.set('badges', hv);
@@ -1900,6 +1901,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
      if the browser then gives the click to the page itself, it is passed on to the button under the finger. */
   var tapThru = null;
   window.addEventListener('pointerdown', function (e) {
+    tapLate = 0;   // Build 137: a new tap is never swallowed as the late click of an earlier one
     var shutting = document.querySelectorAll('dialog.closing[open]');
     if (!shutting.length || document.querySelector('dialog[open]:not(.closing)')) return;
     shutting.forEach(function (d) { if (d._shut) d._shut(); });
@@ -1910,18 +1912,25 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var tt = tapThru; if (!tt) return;
     setTimeout(function () {
       if (tapThru !== tt) return;   // a click came: the handler below took care of it
-      tapThru = null; tapLate = Date.now() + 500;   // a late click from this same tap is swallowed, so nothing is pressed twice
+      tapThru = null;
       var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
-      if (hit && !hit.disabled && !document.querySelector('dialog[open]:not(.closing)')) { tapSelf = true; try { hit.click(); } finally { tapSelf = false; } }
+      if (hit && !hit.disabled && !document.querySelector('dialog[open]:not(.closing)')) { tapLate = Date.now() + 500; tapSelf = true; try { hit.click(); } finally { tapSelf = false; } }   // a late click from this same tap is swallowed, so nothing is pressed twice
     }, 120);
   }, true);
   window.addEventListener('click', function (e) {
     if (tapSelf) return;
     if (tapLate) { var late = Date.now() < tapLate; tapLate = 0; if (late) { e.preventDefault(); e.stopPropagation(); return; } }
     var tt = tapThru; tapThru = null;
-    if (!tt || Date.now() - tt.t > 1500 || e.target.closest && e.target.closest('button, a, input, select, textarea, label, summary, [role="button"], [tabindex]')) return;
+    if (!tt || Date.now() - tt.t > 1500) return;
+    /* Build 137: the first tap on Menu after a sheet closed was sometimes lost. On touch the click goes to where the press
+       began: the sheet that was sliding away, which is closed by now. A sheet carries tabindex="-1", so it read as a control
+       of its own and the tap was dropped (and the fallback above stood down). A click inside a closed sheet now always goes
+       to the button under the finger, once, and never to a button of the sheet that has gone. */
+    var tg = e.target, gone = tg && tg.closest && tg.closest('dialog') && !tg.closest('dialog[open]');
+    if (!gone && tg && tg.closest && tg.closest('button, a, input, select, textarea, label, summary, [role="button"], [tabindex]')) return;
     var el = document.elementFromPoint(tt.x, tt.y), hit = el && el.closest('button, a, summary, [role="button"]');
-    if (hit && !hit.disabled) { e.preventDefault(); e.stopPropagation(); hit.click(); }
+    if (hit && !hit.disabled && !(hit.closest('dialog') && !hit.closest('dialog[open]'))) { e.preventDefault(); e.stopPropagation(); hit.click(); }
+    else if (gone) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   /* A page opened from the menu slides in from the side, over the menu; Back slides it away the same way. */
   /* Any sheet opened from another sheet slides in with a Back to the one it came from (and that one keeps its own Back). */
@@ -1952,7 +1961,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   var backSkip = false;
   function backArm() { try { if (!(history.state && history.state.rd)) history.pushState({ rd: 1 }, ''); } catch (e) {} }
   window.addEventListener('popstate', function () {
-    if (backSkip) { backSkip = false; return; }
+    if (backSkip) { backSkip = false; if (document.querySelector('dialog[open]:not(.closing)')) backArm(); return; }   // Build 137: a sheet opened before our step back landed keeps its Back step
     var open = Array.prototype.slice.call(document.querySelectorAll('dialog[open]:not(.closing)'));
     if (!open.length) return;
     open.sort(function (a, b) { return (+b.dataset.openedAt || 0) - (+a.dataset.openedAt || 0); });
@@ -2030,12 +2039,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var LS = lifeStats(), wk = '', wkn = {}, dn = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
     for (var q = 6; q >= 0; q--) {
       var kk = dayStep(k, -q), dd = new Date(Date.parse(kk + 'T12:00:00')), e = LS.set[kk];
-      var cls = e === 3 ? 'gold' : e ? 'good' : (!LS.first || kk < LS.first) ? 'before' : 'none';
+      var cls = e === 3 ? 'gold' : e ? 'good' : 'none';   // Build 137: all 7 days, like Stats: a day with no play (before you started too) is a dashed ring, as the key below says
       wk += '<span class="' + cls + (q === 0 ? ' today' : '') + '" title="' + kk + '"><i></i>' + (q === 0 ? 'Today' : dn[dd.getDay()]) + '</span>';
       wkn[cls] = (wkn[cls] || 0) + 1;
     }
     $('doneWeek').innerHTML = wk;
-    $('doneWeek').hidden = (wkn.before || 0) >= 6;   // a strip with only today on it says nothing yet
+    $('doneWeek').hidden = false;
     var wlg = document.querySelector('#dlgDone .weeklegend'); if (wlg) wlg.hidden = $('doneWeek').hidden;   // no strip, no key for it
     $('doneWeek').setAttribute('aria-label', 'Last 7 days: ' + ((wkn.good || 0) + (wkn.gold || 0)) + ' played, ' + (wkn.gold || 0) + ' with all 3 maps cleared, ' + (wkn.none || 0) + ' with no play');   // the strip in words, not colour alone
     $('doneBonus').hidden = true;
@@ -3133,9 +3142,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     m.co = Object.keys(store.get('badges', {})).filter(shelfBadge).length;
     return m;
   }
-  function awardLadders(silent) {     // ladder badges are earned whenever their count is reached
+  function awardLadders(silent, skip) {     // ladder badges are earned whenever their count is reached
     var have = store.get('badges', {}), m = badgeMetrics(), got = [];
-    Object.keys(LADDER_OF).forEach(function (id) { var L = LADDER_OF[id]; if (L[0] !== 'co' && !have[id] && m[L[0]] >= L[1]) { have[id] = key || todayKey(); got.push(id); } });
+    Object.keys(LADDER_OF).forEach(function (id) { var L = LADDER_OF[id]; if (L[0] !== 'co' && !(skip && skip.indexOf(L[0]) >= 0) && !have[id] && m[L[0]] >= L[1]) { have[id] = key || todayKey(); got.push(id); } });   // Build 137: a map cleared with a hint never hands out a no-hint badge, even one the count already reached
     var n = Object.keys(have).filter(shelfBadge).length;
     Object.keys(LADDER_OF).forEach(function (id) { var L = LADDER_OF[id]; if (L[0] === 'co' && !have[id] && n >= L[1]) { have[id] = key || todayKey(); got.push(id); n++; } });
     if (got.length) { store.set('badges', have); if (!silent) badgeToast(got); }
@@ -3239,9 +3248,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     want.forEach(function (id) { have[id] = key; got.push(id); });   // every badge earned is kept; they wait quietly in the results fold
     if (ctx.done) store.set('badgeQ', []);
     if (got.length) store.set('badges', have);
-    if (ctx.done) got = got.concat(awardLadders(true));
+    if (ctx.done) got = got.concat(awardLadders(true, day.hints ? ['nh'] : null));
     return got;
   }
+  function noHelpBadge(id) { return id === 'nohint' || (LADDER_OF[id] && LADDER_OF[id][0] === 'nh'); }   // the badges that say "without a hint"
   function shelfBadge(id) { var f = null; SHELVES.forEach(function (sh) { sh[1].forEach(function (x) { if (x.id === id) f = x; }); }); return f; }
   function badgeName(id) { var f = shelfBadge(id); if (f) return f; for (var i = 0; i < BADGES.length; i++) if (BADGES[i].id === id) return BADGES[i]; return { name: id, d: '' }; }
   function badgeToast(ids) { if (settings.calm) return; ids = [].concat(ids).filter(shelfBadge); if (!ids.length) return; toast(ids.length === 1 ? 'New badge: ' + badgeName(ids[0]).name : ids.length === 2 ? '2 new badges: ' + ids.map(function (id) { return badgeName(id).name; }).join(' and ') : ids.length + ' new badges. See them in Menu \u203A Badges.'); }   // badges earned outside a map (sharing, leaderboard, name)
@@ -3303,8 +3313,16 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!rw) { el.innerHTML = ''; $('doneBadges').hidden = true; return; }
     var a = levelOf(rw.xp0), z = rankNow(), first = !rw.seen;   // the bar shows your drops now, the same numbers as the Collection
     var up = z.lv > a.lv, un = unlocksBetween(a.lv, z.lv);
-    var shown = rw.badges.filter(shelfBadge);   // only badges that mean something are announced
-    var badgesHtml = shown.length > 2 ? '<button type="button" class="bchip more bsum" id="doneMoreBadges" aria-label="See your ' + shown.length + ' new badges">\u2605 ' + shown.length + ' new badges \u00B7 see them</button>' : shown.slice(0, 2).map(function (id) { var bd = badgeName(id); return '<button type="button" class="bchip" data-bdef="' + esc(bd.d) + '" aria-expanded="false" title="' + esc(bd.d) + '">\u2605 ' + esc(bd.name) + '</button>'; }).join('') +   // tap a badge to read what it means (no hover on a phone)
+    var shown = [], from = {}, hintedToday = false;   // Build 137: only badges that are new (earned since the results last showed; on a second look, this map's own), never a no-hint badge from a map that used one
+    ORDER.forEach(function (d) {
+      var st = d === diff ? day : store.get(dk(key, d), null), r = st && st.reward; if (!r) return;
+      if (r.hints) hintedToday = true;
+      if (first ? r.seen : d !== diff) return;
+      (r.badges || []).forEach(function (id) { if (shelfBadge(id) && !(r.hints && noHelpBadge(id)) && shown.indexOf(id) < 0) { shown.push(id); from[id] = d; } });
+    });
+    var chipName = function (id) { var n = badgeName(id).name; return hintedToday && noHelpBadge(id) ? n + ' (' + DIFF[from[id]].name + ')' : n; };   // a day with a hint on one map says which map earned the no-hint badge
+    var nbLabel = first ? (shown.length === 1 ? 'New badge:' : 'New badges:') : (shown.length === 1 ? 'Badge earned:' : 'Badges earned:');
+    var badgesHtml = shown.length > 2 ? '<button type="button" class="bchip more bsum" id="doneMoreBadges" aria-label="See your ' + shown.length + ' new badges">\u2605 ' + shown.length + (first ? ' new badges' : ' badges') + ' \u00B7 see them</button>' : (shown.length ? '<span class="nblbl">' + nbLabel + '</span>' : '') + shown.slice(0, 2).map(function (id) { var bd = badgeName(id); return '<button type="button" class="bchip" data-bdef="' + esc(bd.d) + '" aria-expanded="false" title="' + esc(bd.d) + '">\u2605 ' + esc(chipName(id)) + '</button>'; }).join('') +   // tap a badge to read what it means (no hover on a phone)
       '';   // Build 135: three or more arrive as one summary chip, not a row of them
     var nbEl = $('doneBadges');      // new badges are part of the win, so they show without opening anything
     nbEl.hidden = !badgesHtml;

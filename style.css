@@ -1,3 +1,6 @@
+/* Build 137: round 9 play fixes */
+.newbadges .nblbl { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.2; }   /* "New badge:" above the badge chips */
+/* end Build 137 round 9 play fixes */
 /* Build 136: round 7 play fixes */
 .headsup.slim { width: auto; max-width: min(92vw, 380px); padding: 10px 16px; gap: 0; }   /* a one-line tip at the top: no icon, never two lines */
 .headsup.slim .hu-t { white-space: nowrap; overflow: hidden; min-width: 0; }
@@ -4224,4 +4227,85 @@ html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.sv
    never scrolls and the chips' tray never shrinks to a thin bar behind them (Rush had no room: the tray was 0px tall) */
 @media (orientation: portrait) and (max-width: 699px) {
   html:not(.large) .app:has(#chips:not(:empty)) { --ch: 50px; }
+}
+/* Build 137: round 9 look fixes */
+/* 1. The colour key wraps: its words and "How does this work?" share one wrapping row (#keyRow), the key's items flow
+   first and the link sits at the end of the last line, so every item is whole and readable (it was one row that
+   scrolled sideways and faded out). The row's height is counted in the fit: one line (28px) for a two-item key,
+   two lines (52px) for a longer one; a rarer third line on narrow phones is taken from the map (it shrinks, square). */
+.keyrow { display: contents; }
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .ctl-bot .keyrow { display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center;
+    gap: 2px 12px; min-height: var(--lg); margin: 0; }
+  html:not(.large) .ctl-bot .keyrow > .legend:not([hidden]) { display: contents; }
+  html:not(.large) .ctl-bot .keyrow .legend .li { display: inline-flex; align-items: center; gap: 0; height: 22px; white-space: nowrap; flex: none;
+    font-size: 13.5px !important; line-height: 22px; color: var(--muted); }
+  html:not(.large) .ctl-bot .keyrow .legend .lg { flex: none; margin: 0 5px 0 0; vertical-align: 0; }
+  html:not(.large) .ctl-bot .keyrow .howlink, html:not(.large) .ctl-bot .keyrow .legend:not([hidden]) + .howlink,
+  html:not(.large) .ctl-bot .keyrow .legend[hidden] + .howlink { margin: 0 !important; flex: none; height: 28px; }
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(3)) { --lg: 52px; }
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(5)) { --lg: 76px; }
+  html:not(.large) .app:has(#legend[hidden]):has(#howLink[hidden]), html:not(.large) .app:not(:has(#legend:not([hidden]))):not(:has(#howLink:not([hidden]))) { --lg: calc(-1 * var(--g)); }
+  html:not(.large) .app:has(#legend[hidden]):has(#howLink[hidden]) .keyrow { display: none; }
+}
+/* narrow phones (under 400px): a four-item key (rock and hole, or the two arrow lines) takes three lines, five or more four */
+@media (orientation: portrait) and (max-width: 399px) {
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(4)) { --lg: 76px; }
+  html:not(.large) .app:has(#legend:not([hidden]) .li:nth-child(5)) { --lg: 100px; }
+}
+/* 2. Stats: today's ring is cream in dark, as strong as light's maroon ring on cream (it was maroon on the maroon card) */
+html:root[data-theme="dark"] body .cal > .w-today { box-shadow: 0 0 0 2.5px #F3E6D6, inset 0 -2px 0 rgba(0, 0, 0, .12) !important; }
+html:root[data-theme="dark"] body .weeklegend i.w-today { box-shadow: 0 0 0 2px #F3E6D6 !important; }
+/* 3. How to play: Rocks, Holes and New maps sit on the same raised deep-maroon tile as every other tip (they were a flat
+   grey, green and sand tile). The rock and the hole stay pictures, drawn inside the tile; New maps is a cream line calendar
+   with a blue drop. */
+html:root[data-theme] body #dlgHelp .tip-ic:is(.t-rock, .t-hole, .t-day) { display: grid; place-items: center; position: relative;
+  background: linear-gradient(180deg, #6B1526, #520D1C) !important; color: #FFF4E6 !important; }
+html:root[data-theme="light"] body #dlgHelp .tip-ic:is(.t-rock, .t-hole, .t-day) {
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(40, 6, 14, .25), 0 2px 0 #3A0C15, 0 6px 10px -6px rgba(58, 26, 18, .45) !important; }
+html:root[data-theme="dark"] body #dlgHelp .tip-ic:is(.t-rock, .t-hole, .t-day) {
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, .22), inset 0 0 0 1px rgba(255, 244, 230, .16), 0 2px 0 #12030A, 0 6px 10px -6px rgba(0, 0, 0, .6) !important; }
+#dlgHelp .tip-ic:is(.t-rock, .t-hole, .t-day)::before { content: ""; display: block; width: 28px; height: 28px; }
+#dlgHelp .tip-ic.t-rock::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M2.5 16l1.3-7 3.8-4.4 5.2-1 3.8 3 1.4 5.4-1.4 4z' fill='%23697076' stroke='%23272A2D' stroke-width='1.5' stroke-linejoin='round'/%3E%3Cpath d='M3.8 9l3.8-4.4 5.2-1-2.2 5z' fill='%23A7AEB4'/%3E%3C/svg%3E") center / contain no-repeat; }
+#dlgHelp .tip-ic.t-hole::before { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1.5px rgba(255, 244, 230, .55);
+  background: radial-gradient(ellipse 34% 28% at 50% 54%, #05090D 0 70%, transparent 74%), radial-gradient(ellipse 44% 37% at 50% 52%, #6E4D31 0 80%, transparent 84%), #4C8A3C; }
+#dlgHelp .tip-ic.t-day::before { width: 24px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFF4E6' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4'/%3E%3Cpath d='M12 12.2c-1.4 1.8-2.3 2.9-2.3 4a2.3 2.3 0 0 0 4.6 0c0-1.1-.9-2.2-2.3-4z' fill='%235FA8EE' stroke='none'/%3E%3C/svg%3E") center / contain no-repeat; }
+#dlgHelp .tip-ic.t-day > * { display: none; }
+/* 4. How to play, Colours: "Press and hold" / "Click and hold" stays inside its sentence (the text column was a flex
+   column, so the word span took a line of its own) */
+#dlgHelp .tip > span:last-child { display: block; }
+#dlgHelp .tip > span:last-child > b { display: block; }
+#holdTip { display: inline; white-space: nowrap; }
+/* 5. Rush results: the sheet is as tall as what it holds (it was the full-sheet height, almost half empty) */
+html body #dlgRush[open] { height: auto !important; min-height: 0 !important; max-height: var(--sheet-full) !important; }
+/* 6. Earned badges: dark mirrors light's lip under the disc (light a soft brown lip on cream, dark a soft cream lip on maroon) */
+html:root[data-theme="dark"] body .medal.on .mdisc { box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(0, 0, 0, .12), 0 3px 0 rgba(243, 230, 214, .38), 0 12px 18px -10px rgba(0, 0, 0, .7) !important; }
+/* 7. Past days and Practice: the board follows the same size rule as today's maps. Their two chips (Past days or Skip,
+   and Today's maps) take the slot of the "4 fires, 3 stones" row right under the map (same 30px height), so no extra row
+   is added and the map is as big as on today's maps. With no chips (a cleared map) the slot holds the level's row again. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .app:has(.trypill), html:not(.large) .app:has(.trypill):has(#chips:not(:empty)) { --ch: 0px; }
+  html:not(.large) .app:has(.trypill) :is(#hint, #nextBox, #pourDock, #trayBox, #bonusLine, #keyRow, #devBar, #foot) { order: 1; }
+  html:not(.large) .app:has(.trypill):has(#chips:not(:empty)) #lvRow { display: none !important; }
+  html:not(.large) .app:has(.trypill) #chips:not(:empty) { order: 0; height: var(--lv) !important; min-height: 0; margin: 0 auto !important; padding: 0 !important;
+    width: auto !important; max-width: 100%; gap: 8px; flex-wrap: nowrap !important; justify-content: center; align-items: center;
+    background: none !important; box-shadow: none !important; border-radius: 0; }
+  html:not(.large) .app:has(.trypill) #chips:not(:empty) .chip { flex: 0 1 auto !important; height: var(--lv); min-height: 0 !important; padding: 0 16px !important;
+    border-radius: 99px; font-size: 14px; line-height: 1; }
+  html:not(.large) .app:has(.trypill):not(:has(#lvRow:not([hidden]))):not(:has(#chips:not(:empty))) #lvRow { display: block !important; visibility: hidden; }
+  /* Rush has no level row and its Skip chip keeps its own row: the empty level row's space goes back to the map */
+  html:not(.large) .app:not(:has(.trypill)):has(#lvRow[hidden]) { --lv: calc(-1 * var(--g)); }
+}
+/* 8. Past days rows: the level tiles sit as far from the right edge as the date sits from the left (14px), and the
+   cleared check and the "not cleared" ring stay inside the card */
+.pastlist li { padding: 12px 14px !important; }
+/* 9. While the water runs on a Past day or in Practice (the map is won the moment you pour), the stone tray stays in
+   place until the result shows, so the map and the rows under it never move during the pour */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .app:has(#nextBox[hidden]) #trayBox[hidden] { display: flex !important; }
+}
+/* A finished map on a full-height screen (8x8 maps, or a two-line colour key): the result line takes two lines, so the
+   second button is 40px (was 44px) and the result fits the rows the map was sized for (the map shrank 4px on the win) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) .app .ctl-bot .nextbox .cta.alt { height: 40px; }
 }

@@ -64,6 +64,11 @@ const SOFT = [
   ['light switch ring on the card', '#3A1A12', '#F1EAE2'],
   ['dark switch ring on the card', '#F3E6D6', '#2C0812'],
   ['dark board ring on the page', '#F3E6D6', '#300913'],
+  // Build 137, round 9
+  ['dark Stats today ring on the card', '#F3E6D6', '#2C0812'],
+  ['light Stats today ring on the card', '#731D27', '#F1EAE2'],
+  ['dark Past days chip text on its chip', '#FFF4E6', '#23060E'],
+  ['help tile cream glyph (New maps) on the tile', '#FFF4E6', '#520D1C'],
 ];
 SOFT.forEach(([what, fg, bg]) => {
   const r = ratio(fg, bg);
