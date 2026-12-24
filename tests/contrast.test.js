@@ -54,6 +54,12 @@ const FIXED = [
   ['light gold tip icon on its tint', '#8A5A00', '#FBEBD0'],
   ['dark gold words on a sheet', '#F5B84A', '#23060E'],
   ['dark locked level title', '#C9ABA8', '#2C0812'],
+  // Build 138, round 10
+  ['light muted segment word on its trough', '#7A5A4E', '#E8DDD0'],
+  ['light ink segment word on its trough', '#3A1A12', '#E8DDD0'],
+  ['dark muted segment word on its trough', '#C9ABA8', '#2A0A12'],
+  ['cleared badge check on its green disc', '#FFF4E6', '#1F7A45'],
+  ['not-cleared badge cross on its rust disc', '#FFF4E6', '#A9452B'],
 ];
 // Disabled Undo and icons: 3:1 (WCAG non-text and inactive-control floor)
 const SOFT = [
@@ -69,6 +75,18 @@ const SOFT = [
   ['light Stats today ring on the card', '#731D27', '#F1EAE2'],
   ['dark Past days chip text on its chip', '#FFF4E6', '#23060E'],
   ['help tile cream glyph (New maps) on the tile', '#FFF4E6', '#520D1C'],
+  // Build 138, round 10: one level glyph #28120A on every level tile, both themes
+  ['level glyph on the Beginner tile', '#28120A', '#85A24F'],
+  ['level glyph on the Intermediate tile', '#28120A', '#3E7FC0'],
+  ['level glyph on the Pro tile', '#28120A', '#B98A3A'],
+  ['dark switch knob on the on track', '#22060D', '#D8C1A5'],
+  ['dark knob ring on the off track', '#F3E6D6', '#5A1A26'],
+  ['light knob ring on the off track', '#3A1A12', '#CDBFB3'],
+  ['light segmented ring on the card', '#3A1A12', '#F1EAE2'],
+  ['dark segmented ring on the card', '#F3E6D6', '#2C0812'],
+  ['dark See it on the map ring on the sheet', '#F3E6D6', '#23060E'],
+  ['cleared badge on the dark card', '#1F7A45', '#300913'],
+  ['cleared badge on the light card', '#1F7A45', '#FFFAF3'],
 ];
 SOFT.forEach(([what, fg, bg]) => {
   const r = ratio(fg, bg);
