@@ -127,7 +127,7 @@
   }
   /* A heads-up card for something new on the map: slides in under the header, goes by itself */
   function headsUp(kind, title, text) {
-    if ($('boot') || document.querySelector('dialog[open]') || document.hidden) { setTimeout(function () { headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
+    if ($('boot') || document.querySelector('dialog[open]') || document.hidden) { var forP = P; setTimeout(function () { if (P === forP) headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
     var el = $('headsup');
     if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
     el.classList.toggle('slim', !text);   // Build 136: a one-line tip (no icon, no second line)
@@ -270,7 +270,13 @@
   var mapOpenedAt = 0;
   function startMapClock() { mapOpenedAt = (!practice && day && !day.ms && !isDone() && !splashOn && !document.querySelector('dialog[open]') && !document.hidden) ? Date.now() : 0; }
   function pauseMapClock() { if (mapOpenedAt && day && !day.ms) { day.acc = (day.acc || 0) + (Date.now() - mapOpenedAt); save(); } mapOpenedAt = 0; }
-  document.addEventListener('visibilitychange', function () { if (document.hidden) pauseMapClock(); else startMapClock(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) pauseMapClock(); else startMapClock();
+    if (rush && rush.endAtSet) {   // Rush: a hidden tab's timers are slowed or stopped, so the clock is held here and starts again from the same time
+      if (document.hidden) { if (!anim && !rush.busy && !rush.pausedAt) rush.left = Math.max(0, rush.endAt - Date.now()); }
+      else rush.endAt = Date.now() + rush.left;
+    }
+  });
   function goToday(keep) {   // fetch today's ready-made maps first, so switching to today never freezes the page building one
     var tk = todayKey();
     if (!missingMaps(tk).length) return loadDaily(keep);
@@ -873,6 +879,7 @@
   if (TAP !== 'Tap' && $('holdTip')) $('holdTip').textContent = 'Click and hold';   // a mouse holds the button down the same way
   var pourNote = '';   // what the last pour did, kept on screen until a stone moves
   function hint(msg) {
+    if (!msg && anim && !anim.quiet) return;   // the water is running: the message line shows the fires going out, not the result
     var t = msg;
     if (!t && pourNote && !perfect && !isDone() && !(practice && practice.won)) t = pourNote;
     if (!t) {
@@ -939,7 +946,7 @@
     var keepHold = holdPar; stopAnim(); holdPar = keepHold;   // Build 136: a pour's result stays held (tries, fire count, Next) until its water has finished, even if the board redraws meanwhile
     var shown = new Uint8Array(W * W), step = 0;
     var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    anim = { done: done, timer: 0, river: river };
+    anim = { done: done, timer: 0, river: river, quiet: !!opt.quiet };
     var count = 0, hintEl = $('hint');
     hintEl.setAttribute('aria-live', 'off');   // screen readers hear the result, not every step of the water
     cells.forEach(function (c) { c.classList.remove('end'); });
@@ -957,8 +964,8 @@
       var won = got >= P.par, fl = '';
       P.flowers.forEach(function (f) { fl += '<i class="' + (shown[f] ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });
       var before = day.pours.slice(0, -1).reduce(function (m, x) { return Math.max(m, x.c); }, 0);   // earlier tries only: this pour counts as the water arrives
-      var liveN = Math.max(got, before), liveH = parHtml(liveN);
-      if (!(practice && practice.rush) && anim.parN !== liveN) { anim.parN = liveN; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
+      var liveN = Math.max(got, before), liveH = (day.pours.length > 1 && liveN < P.par ? '<small class="bestlbl">Best</small>' : '') + parHtml(liveN);   // the same words render() settles on, so nothing flickers when the water stops
+      if (!(practice && practice.rush) && anim.parN !== liveH) { anim.parN = liveH; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
       hintEl.innerHTML = '<span class="flowrow">' + fl + '</span>';
       if (got > (anim.got || 0)) { anim.got = got; buzz(30); sfx('fizz'); }   // the hiss lands on the same frame the fire goes out; the win chord waits for the map's celebration
       anim.timer = setTimeout(tick, stepMs ? Math.max(0, t0 + step * stepMs - performance.now()) : 0);
@@ -976,7 +983,7 @@
     flipRiver = null;
     if (river && river.steps && river.steps.length) animate(river, null, { ghost: perfect, quiet: true });
   }
-  function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); if (anim.timer && anim.river) stopFlow(); anim = null; } $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
+  function stopAnim() { holdPar = false; if (anim) { clearTimeout(anim.timer); if (anim.timer && anim.river) stopFlow(); anim = null; } $('hint').classList.remove('count'); $('hint').setAttribute('aria-live', 'polite'); cells.forEach(function (c) { c.classList.remove('pop'); }); }
   function finishAnim() {
     if (!anim) return;
     var cb = anim.done, river = anim.river;
@@ -1972,8 +1979,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     barTo(300);
     if (open || splashOn) pauseMapClock(); else if (!mapOpenedAt) startMapClock();
     if (rush && rush.endAtSet) {   // Rush stops while any sheet (How to play, the menu) is open: the clock and the quick-clear timer both wait
-      if (open && !rush.pausedAt) { if (!document.hidden) rush.left = Math.max(0, rush.endAt - Date.now()); rush.pausedAt = Date.now(); }
-      else if (!open && rush.pausedAt) { if (rush.mapAt) rush.mapAt += Date.now() - rush.pausedAt; rush.pausedAt = 0; rush.endAt = Date.now() + rush.left; }
+      if (open && !rush.pausedAt) { if (!document.hidden && !anim && !rush.busy) rush.left = Math.max(0, rush.endAt - Date.now()); rush.pausedAt = Date.now(); }   // during a pour the clock is already held
+      else if (!open && rush.pausedAt) { if (rush.mapAt && !rush.pourAt) rush.mapAt += Date.now() - rush.pausedAt; rush.pausedAt = 0; rush.endAt = Date.now() + rush.left; }
     }
   }
   document.querySelectorAll('dialog').forEach(function (d) { d.addEventListener('close', function () {
@@ -2298,7 +2305,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var srTxt = puz.flowers ? R.wateredCount(r, puz.flowers) + ' of ' + puz.flowers.length + ' fires out.' : r.count + ' squares.';
     if (el._rp && el._rp.puz === puz && el.contains(el._rp.list[0])) {   // same map: keep the squares and buttons, only the water changes
       list = el._rp.list; el.querySelector('p.sr').textContent = srTxt;
-      var rb = el.firstChild; rb.classList.remove('rpswap'); list.forEach(function (c) { c.classList.remove('bloom', 'outagain', 'wet', 'end'); }); rb.classList.add('nolerp'); requestAnimationFrame(function () { requestAnimationFrame(function () { rb.classList.remove('nolerp'); }); }); void rb.offsetWidth;   // the burnt logs jump to their new corner, never glide across the square rb.classList.add('rpswap');   // every fire goes out again on the new river, not only the ones the last river missed
+      var rb = el.firstChild; rb.classList.remove('rpswap'); list.forEach(function (c) { c.classList.remove('bloom', 'outagain', 'wet', 'end'); }); rb.classList.add('nolerp'); requestAnimationFrame(function () { requestAnimationFrame(function () { rb.classList.remove('nolerp'); }); }); void rb.offsetWidth; rb.classList.add('rpswap');   // the burnt logs jump to their new corner, never glide across the square; every fire goes out again on the new river, not only the ones the last river missed
     } else {
       el.innerHTML = '<div class="mini rp-board" aria-hidden="true" inert style="grid-template-columns:repeat(' + w + ',minmax(0,1fr))"></div>' +
         '<div class="rp-ctl"><button data-rp="start" aria-label="Back to start">&#8676;</button><button data-rp="back" aria-label="Step back">&lsaquo;</button>' +
@@ -4049,7 +4056,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var k = todayKey();
     ORDER.forEach(function (d) {
       var m = mapInfo(d, k), op = document.querySelector('.diffopt[data-diff="' + d + '"]'), open = mapOpen(d, k);
-      op.disabled = false; op.setAttribute('aria-disabled', String(!open)); op.classList.toggle('locked', !open);   // Build 136: a locked level still answers a tap, with what opens it op.classList.toggle('current', !practice && d === diff);
+      op.disabled = false; op.setAttribute('aria-disabled', String(!open)); op.classList.toggle('locked', !open); op.classList.toggle('current', !practice && d === diff);   // Build 136: a locked level still answers a tap, with what opens it
       var proNote = d === 'p' && key && key < R.PRO_FROM ? ' \u00B7 ' + proSoon() : '';
       $('tstat-' + d).textContent = (!open ? 'Locked: finish ' + DIFF[ORDER[ORDER.indexOf(d) - 1]].name + ' first' :
         m.perfect ? 'Cleared in ' + m.tries + (m.tries === 1 ? ' try' : ' tries') : m.closed ? 'Out of tries: ' + m.best + ' of ' + m.par + ' fires' :
