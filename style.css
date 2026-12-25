@@ -4555,3 +4555,75 @@ html:root[data-theme="light"] body .ctl-bot .lvp { box-shadow: inset 0 0 0 1px r
 /* 8. Tries per map: each count is read with its share ("7 maps, 70%"); the words are there for screen readers only */
 .spread .sp-n { position: relative; }
 .spread .sp-n .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Build 141: round 13 fixes */
+/* 1. A fire goes out on the very frame the water reaches its square, the frame its "This try" mark turns to a drop and
+   the count goes up (all three come from the one paint in a pour's step, when that step's water lands). The flame used
+   to swell and brighten for the first third of a slow .55s douse, and its glow and embers faded over .6s and 1.4s, so the
+   fire read as still burning under the water. Now the flame is already pressed down and faint on that frame and gone in
+   .2s; the glow and the embers go with it. The steam and the smoke after it are unchanged. */
+.cell.bloom .flw .fx-flame { animation: douse13 .2s cubic-bezier(.2, .7, .3, 1) forwards !important; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes douse13 { 0% { transform: scale(.85, .45); opacity: .35; } 100% { transform: scale(.4, .05); opacity: 0; } }
+.cell.bloom .flw .fx-glow { animation: glow13 .2s ease-out forwards !important; }
+@keyframes glow13 { 0% { opacity: .25; transform: scale(.6); } 100% { opacity: 0; transform: scale(.4); } }
+.cell.bloom .flw .fx-ember circle, .cell.bloom .flw .fx-ember circle + circle { animation: ember13 .3s ease-out forwards !important; }
+@keyframes ember13 { 0% { opacity: .4; } 100% { opacity: 0; } }
+/* 2. Height numbers, dark: a clearly maroon chip (#4A1220, the segmented controls' trough; the near-black #23060E read as
+   black), cream digit (13.8:1) and the same 1px cream hairline. Light keeps its mirror: cream chip, ink digit, 1px ink hairline. */
+html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-theme="dark"] body.nums:not(.hc) .mini.learn .cell .n, html:root[data-theme="dark"] body:not(.hc) #dlgHelp .mini .cell .n {
+  background: #4A1220 !important; color: #FFF4E6 !important; box-shadow: 0 0 0 1px rgba(243, 230, 214, .85), 0 1px 0 1px rgba(0, 0, 0, .3) !important; }
+/* 3. Past days and Practice, a cleared map: the result line keeps its place (the level's row, or its empty slot, stays
+   above it) and the two pills (Past days, Today's maps) sit under the main button, not above "All fires out!" */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app.app.app:has(.trypill):has(#nextBox:not([hidden])) #chips:not(:empty) { order: 1 !important; }
+  html:not(.large) body .app.app.app:has(.trypill):has(#nextBox:not([hidden])) #lvRow { display: flex !important; }
+  html:not(.large) body .app.app.app:has(.trypill):has(#nextBox:not([hidden])) #lvRow[hidden] { visibility: hidden; }
+}
+/* 4. A cleared map with one button (the Weekly map's "See the Weekly map leaderboard", a level's "Next: ..."): the button
+   sits right under the result line and the footer line ("a new one comes on Monday", "New maps in ...") right under the
+   button, as on Pro's cleared screen (it was centred in the old Pour and tray room, with a gap above it and the line at
+   the foot of the screen). The map doesn't move: only the rows under it change. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app.app.app:not(:has(.trypill)) .ctl-bot #nextBox:not([hidden]):not(:has(.nextrow)) { flex: none !important; justify-content: flex-start !important; }
+}
+/* 5. One map size for every level and mode (5x5, 7x7, 8x8, the Weekly map, Rush, Practice, Past days). The map's height
+   is the screen less the rows under it; the rows that change with the mode (the level's row, the tray caption, the colour
+   key, Rush's chip row and time bar) now count as one fixed allowance: Beginner's, the most any level needs (level row
+   30 + caption 22 + a two-line key and its link 76 = 128px; 152px under 420px wide, where that key takes three lines).
+   A mode that needs less leaves the rest free under the rows; a rarer longer key still takes its room from the map, so
+   the page never scrolls. 500x813: 405px on every map; 500x725: 317px; 500x647: 239px. */
+/* Build 141 decision: the allowance is Intermediate's (104px; 128px under 420px wide), so Pro and Weekly 8x8 squares stay
+   big enough to tap on small phones. Only a rare longer key (a player's first Beginner maps, a past-day Beginner) takes
+   its extra line from the map, 24px. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app { --e13: 104px; --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--ht) + var(--pd) + var(--tr) + 7 * var(--g) + max(var(--e13), var(--lv) + var(--tl) + var(--lg) + var(--ch) + var(--rb, 0px))) !important; }
+}
+@media (orientation: portrait) and (max-width: 419px) {
+  html:not(.large) body .app { --e13: 128px; }
+}
+/* 6. Leaderboard: both segmented rows have equal segments, so their four tabs line up (the level row sized each tab to
+   its word). A word too long for its quarter on a very narrow phone still gets its room. */
+html body #dlgBoard .fmts .dbtn, html body #dlgBoard .fmts.lv .dbtn { flex: 1 1 0 !important; min-width: max-content !important; padding: 0 6px !important; }
+/* 7. Empty stone wells, dark: the same well as light's, mirrored. Light sinks a darker dot (ink at 18%) into its tan well;
+   dark sinks a cream dot (cream at 34%) into its deep well, and both wells carry a soft lip on their lower edge. */
+html:root[data-theme="dark"] body .plate.empty::after { background: rgba(243, 230, 214, .34); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55); }
+html:root[data-theme="dark"] body .plate.empty { box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 236, 230, .16), 0 0 0 1px rgba(243, 230, 214, .2) !important; }
+html:root[data-theme="light"] body .plate.empty { box-shadow: inset 0 3px 5px rgba(50, 28, 14, .45), inset 0 -2px 2px rgba(255, 255, 255, .25), 0 0 0 1px rgba(58, 26, 18, .14) !important; }
+/* 8. A stone in the tray that can't be picked up (a finished Rush, the water running) is greyed like Pour, Undo and the
+   chips beside it */
+#tray .plate .tstone:disabled { opacity: .5; filter: grayscale(.7) drop-shadow(0 3px 2px rgba(40, 20, 10, .25)); }
+/* 9. Beginner's key line "arrow = where water goes" and its Arrows chip under the map show only while arrows are on the
+   map (app.js marks both "noar" when none are: before the first pour, under the water, once a stone is down) */
+#legend.noar .li:has(> .lg.ar), #lvRow.noar .lvp.p-arrow { display: none !important; }
+/* 10. Play sheet: the cleared check sits 4px further from the row's words (it almost touched them) */
+#dlgDiff .diffopt > .lvbadge { left: 36px !important; }
+/* 11. Badges of one family share its icon; each step now carries its own small mark (I to V) on the disc's lower edge,
+   in the disc's own colours, so a family's badges never look identical */
+.mdisc .mtier, .bp-disc .mtier { position: absolute; right: -3px; bottom: -3px; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px;
+  display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 10.5px; line-height: 1; letter-spacing: .04em; pointer-events: none;
+  background: var(--card); color: var(--ink); box-shadow: 0 0 0 2px var(--rc2); }
+.bp-disc { position: relative; }
+.medal:not(.on) .mdisc .mtier { color: var(--muted); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rc) 55%, transparent); }
+/* Build 141: Settings' Back up / Restore buttons carry the same 2px ring in both themes (light ink, dark cream), so they sit identically */
+html:root body .srow .sbtns .sbtn { border: 2px solid #3A1A12 !important; box-sizing: border-box; }
+html:root[data-theme="dark"] body .srow .sbtns .sbtn { border-color: #F3E6D6 !important; }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .srow .sbtns .sbtn { border-color: #F3E6D6 !important; } }
