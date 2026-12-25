@@ -4481,3 +4481,31 @@ html:root[data-theme="dark"] body .sp-trail::before { border-top-color: rgba(243
   html:not(.large) body .app:has(#keyRow[data-k="4"]) { --lg: 100px !important; }
   html:not(.large) body .app:has(#keyRow[data-k="5"], #keyRow[data-k="6"], #keyRow[data-k="7"]) { --lg: 124px !important; }
 }
+/* 4. The tutorial's Pro card: "Pro" is the one ochre word; "holes" is bold in the line's own colour (it was a second,
+   paler ochre, faded by the line's opacity) */
+html:root[data-theme] body .le-trail li:nth-child(3) .le-txt > span b { color: inherit !important; }
+/* 5. Replay steps: all four glyphs are drawn, one 2.6px round stroke on a 24px grid (the back-to-start arrow was a
+   heavier font glyph than the step chevrons); Play is a solid rounded triangle in the same box */
+.rp-ctl button[data-rp] { font-size: 0 !important; line-height: 0; display: inline-grid; place-items: center; padding: 0; }
+.rp-ctl button[data-rp]::before { content: ""; width: 22px; height: 22px; background: currentColor;
+  -webkit-mask: var(--rpi) center / contain no-repeat; mask: var(--rpi) center / contain no-repeat; }
+.rp-ctl button[data-rp="start"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 6v12M17 6l-6 6 6 6'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="back"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="fwd"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="play"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z' fill='%23000'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="play"][aria-label="Pause"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M8.5 6.5v11M15.5 6.5v11'/%3E%3C/svg%3E"); }
+/* 1 (Rush). Rush's time bar is a row too: it is counted in the fit and keeps its place when the round ends, so the map
+   doesn't grow behind the results (it was squeezed 18px by the bar, then grew back when the bar went) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app { --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--lv) + var(--ht) + var(--pd) + var(--tr) + var(--tl) + var(--lg) + var(--ch) + var(--rb, 0px) + 7 * var(--g)) !important; }
+  html:not(.large) body[data-tier="r"] .app { --rb: calc(10px + var(--g)); }
+  html:not(.large) body[data-tier="r"] .app #rushBar[hidden] { display: block !important; visibility: hidden; }
+}
+/* 2 and 3. Segmented controls, dark: the same three rings as light, read the same way. Light: a 2px ink ring, a 2px
+   paper-white gap ring, then a beige trough a step darker (toward ink) than its card. Dark is the mirror: a 2px cream
+   ring, a 2px deep gap ring, then a trough a step toward cream from its card: a clear maroon #4A1220 (the near-black
+   #2A0A12 swallowed the gap ring, so dark read as one thinner ring). Gap ring against trough is 1.27:1 in dark and
+   1.29:1 in light; the labels on the trough are 8.8:1 (muted cream) and the picked pill keeps its colours. */
+html:root[data-theme="dark"] body :is(.pillseg, #dlgBoard .fmts) { background: #4A1220 !important; border-color: #F3E6D6 !important;
+  box-shadow: inset 0 0 0 2px #22060D, inset 0 4px 5px -2px rgba(0, 0, 0, .45) !important; }
+html:root[data-theme="dark"] body :is(.pillseg > button:not([aria-pressed="true"]), #dlgBoard .fmts .dbtn:not([aria-pressed="true"])) { color: #D9C2B4 !important; }
