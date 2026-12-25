@@ -4591,11 +4591,14 @@ html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-
    30 + caption 22 + a two-line key and its link 76 = 128px; 152px under 420px wide, where that key takes three lines).
    A mode that needs less leaves the rest free under the rows; a rarer longer key still takes its room from the map, so
    the page never scrolls. 500x813: 405px on every map; 500x725: 317px; 500x647: 239px. */
+/* Build 141 decision: the allowance is Intermediate's (104px; 128px under 420px wide), so Pro and Weekly 8x8 squares stay
+   big enough to tap on small phones. Only a rare longer key (a player's first Beginner maps, a past-day Beginner) takes
+   its extra line from the map, 24px. */
 @media (orientation: portrait) and (max-width: 699px) {
-  html:not(.large) body .app { --e13: 128px; --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--ht) + var(--pd) + var(--tr) + 7 * var(--g) + max(var(--e13), var(--lv) + var(--tl) + var(--lg) + var(--ch) + var(--rb, 0px))) !important; }
+  html:not(.large) body .app { --e13: 104px; --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--ht) + var(--pd) + var(--tr) + 7 * var(--g) + max(var(--e13), var(--lv) + var(--tl) + var(--lg) + var(--ch) + var(--rb, 0px))) !important; }
 }
 @media (orientation: portrait) and (max-width: 419px) {
-  html:not(.large) body .app { --e13: 152px; }
+  html:not(.large) body .app { --e13: 128px; }
 }
 /* 6. Leaderboard: both segmented rows have equal segments, so their four tabs line up (the level row sized each tab to
    its word). A word too long for its quarter on a very narrow phone still gets its room. */
