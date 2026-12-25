@@ -2297,7 +2297,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     return '<div class="spread" role="img" aria-label="Tries per map, out of ' + d.maps + (d.maps === 1 ? ' map: ' : ' maps: ') +
       ['1', '2', '3', '4', 'x'].map(function (k) { return lbl[k] + ', ' + d[k] + (d[k] === 1 ? ' map, ' : ' maps, ') + (d[k] ? pc(d[k]) : 0) + '%'; }).join('; ') + '">' + ['1', '2', '3', '4', 'x'].map(function (k) {   // Build 140: each row reads "7 maps, 70%" (the count and its share ran together as "770%")
       var n = d[k], w = n ? Math.max(4, pc(n)) : 0;   // one shared scale: the bar is the share of all your maps
-      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '" aria-hidden="true"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + '<small>' + (n ? pc(n) : 0) + '%</small></b></div>';
+      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '" aria-hidden="true"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + '<span class="sp-sr"> ' + (n === 1 ? 'map' : 'maps') + ', </span><small>' + (n ? pc(n) : 0) + '%</small></b></div>';
     }).join('') + '</div><p class="sp-note">' + (d.all > d.maps ? 'Based on ' + d.maps + ' of your ' + d.all + ' maps played (the oldest ones didn\u2019t keep how many tries they took).' : (d.maps === 1 ? 'Based on your 1 map played.' : 'Based on all ' + d.maps + ' maps played.')) + ' Not cleared: the tries ran out with a fire still burning.</p>';   // says plainly how it matches "Maps played" above
   }
   function renderDays(T) {

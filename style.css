@@ -4545,3 +4545,13 @@ html:root[data-theme="dark"] body .lvp.p-stone svg path { fill: #B9ACA3; stroke:
 html:root[data-theme="dark"] body .lvp.p-stone svg ellipse:first-child { fill: rgba(0, 0, 0, .45); }
 html:root[data-theme="dark"] body .lvp.p-hole svg ellipse:first-child { fill: #A87A4E; }
 html:root[data-theme="light"] body .ctl-bot .lvp { box-shadow: inset 0 0 0 1px rgba(58, 26, 18, .12), inset 0 1px 0 #FFFFFF, 0 2px 0 #DCC6AC, 0 4px 10px -6px rgba(58, 26, 18, .3) !important; }
+/* 5. A finished map whose result is a single button (the cleared Weekly map: "See the Weekly map leaderboard"; a cleared
+   level with the next one open) centres that button in the room Pour and the stone tray had, as Past days and Practice
+   do, so it no longer sits high over an empty strip. Two rows of buttons (Pro's See results and Share) stay as they are. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app.app:not(:has(.trypill)) .ctl-bot #nextBox:not([hidden]):not(:has(.nextrow)) { flex: 1 0 auto !important; height: auto !important; min-height: 0 !important;
+    display: flex; flex-direction: column; justify-content: center !important; margin: 0 !important; }
+}
+/* 8. Tries per map: each count is read with its share ("7 maps, 70%"); the words are there for screen readers only */
+.spread .sp-n { position: relative; }
+.spread .sp-n .sp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
