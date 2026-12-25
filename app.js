@@ -661,6 +661,8 @@
     svg._args = [list, w, river, shown];
     var cw = list[0].offsetWidth, ch = list[0].offsetHeight;
     if (!cw) return;                                    // hidden for now: drawn when it gets a size
+    if (svg._anims) svg._anims.forEach(function (a) { try { a.finish(); } catch (e) {} });   // Build 140: the last step's water lands now, on the same frame its fires go out and their pips turn to drops (a slow frame could leave it still growing towards a fire that was already counted)
+    svg._anims = [];
     host.classList.add('svgriver'); var oldCs = parseFloat(host.style.getPropertyValue('--cs')) || 0; if (Math.abs(oldCs - cw) > 0.5) host.style.setProperty('--cs', cw + 'px');
     var keys = {}, fresh = [], n = 0, size = host.clientWidth + 'x' + host.clientHeight;
     if (river) for (var j = 0; j < list.length && j < river.wet.length; j++) {
@@ -698,9 +700,9 @@
         if (!grow || !l.animate) continue;
         if (q < 2) {
           l.style.strokeDasharray = len + 'px ' + (2 * len) + 'px';
-          l.animate([{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }], { duration: grow, easing: 'linear', fill: 'forwards' })
-            .onfinish = function () { this.effect.target.style.strokeDasharray = ''; };
-        } else l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' });
+          var la = l.animate([{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }], { duration: grow, easing: 'linear', fill: 'forwards' });
+          la.onfinish = function () { this.effect.target.style.strokeDasharray = ''; }; svg._anims.push(la);
+        } else svg._anims.push(l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' }));
       }
       if (grow && !(river && e[0] === river.pour)) {    // the front of the water (none on the first step: Drip's pool is the start)
         var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .16).toFixed(1));
@@ -761,15 +763,15 @@
       $('poursBox').title = doneNow ? doneTxt : tl + (tl === 1 ? ' try left' : ' tries left');
     }
     renderFoot(); renderLvRow();
-    var running = !!anim || holdPar, doneLay = isDone() && !running;   // Build 136: while the water runs, everything under the map stays where it is (greyed), so nothing jumps; the finished layout comes when it settles
+    var running = !!anim || holdPar, doneLay = isDone() && !running, rushOver = !!(practice && practice.rush && !rush);   // Build 140: rushOver, a finished Rush map frozen behind its results; Build 136: while the water runs, everything under the map stays where it is (greyed), so nothing jumps; the finished layout comes when it settles
     $('trayBox').hidden = (!practice && doneLay) || !!(practice && !practice.rush && practice.won);
     var free = doneLay ? 0 : Math.max(0, stoneMax() - day.stones.length), tray = '';
     tray += '<span class="plates">';
-    for (var t = 0; t < free; t++) tray += '<span class="plate"><button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '"' + (running ? ' disabled' : '') + ' aria-label="Stone: drag it onto the map, or ' + tapWord().toLowerCase() + ' it and then a square"></button></span>';
+    for (var t = 0; t < free; t++) tray += '<span class="plate"><button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '"' + (running || rushOver ? ' disabled' : '') + ' aria-label="Stone: drag it onto the map, or ' + tapWord().toLowerCase() + ' it and then a square"></button></span>';
     for (var t2 = free; t2 < stoneMax(); t2++) tray += '<span class="plate empty" aria-hidden="true"></span>';   // an empty dish: that stone is on the map
     tray += '</span>';
     var ul = undosLeft();   // one Undo button; Reset is gone (a stone you tap lifts off, so clearing two or three is a tap each)
-    tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && ul && !isDone() && !running ? '' : ' disabled') +
+    tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && ul && !isDone() && !running && !rushOver ? '' : ' disabled') +
       ' aria-label="Undo' + (ul === Infinity ? '' : ', ' + ul + ' left ' + (diff === 'w' ? 'this week' : 'today')) + '"><svg class="uic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9"/></svg>Undo' +
       (ul === Infinity ? '' : '<b class="ucount">' + ul + '</b>') + '</button></span>';
     var fa = document.activeElement, keep = fa && $('tray').contains(fa) ? (fa.id ? '#' + fa.id : '.tstone') : null;
@@ -1193,7 +1195,7 @@
   function endRush() {
     if (!rush) return;
     var res = rush; stopRush();
-    stopAnim(); clearSel(); day.stones = []; view = null; render(); $('par').innerHTML = rushTop(0, res.score);   // Build 140: the map behind the results is frozen at 0:00: no stones on it and Pour greyed until you leave the sheet
+    stopAnim(); clearSel(); armed = false; stoneHist = []; day.stones = []; view = null; render(); $('par').innerHTML = rushTop(0, res.score);   // Build 140: the map behind the results is frozen at 0:00: no stones on it and Pour greyed until you leave the sheet
     var best = store.get('rushBest', 0), isBest = res.score > best; store.set('rushLast', res.score);
     if (isBest) store.set('rushBest', res.score);
     store.set('rushRuns', store.get('rushRuns', 0) + 1);
