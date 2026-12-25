@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 141;
+  var BUILD = 142;
   var usingKeys = false;   // true after Tab or an arrow key: keyboard players get focus moved for them (set below)
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
@@ -1624,8 +1624,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   /* Recorded sounds (build 139): real recordings for the common moments, mixed so the quiet, frequent ones sit low
      and the rare ones are fuller. Effects (about 80 KB) load on the first tap with sound on; the music loop loads only
      when Music is turned on. Until a file has arrived, the generated sound above plays instead. */
-  var SAMPLES = { tap: ['tap', 0.32], stone: [['stone_1', 'stone_2'], 0.8], lift: ['lift', 0.62], fizz: ['fire_out', 0.78], short: ['short', 0.72], win: ['win', 0.82] };
-  var sampleBuf = {}, sampleAsked = {}, SND_V = '1';
+  var SAMPLES = { tap: ['tap', 0.3], stone: [['stone_1', 'stone_2'], 0.85], lift: ['lift', 0.62], fizz: ['fire_out', 0.7], short: ['short', 0.6], win: ['win', 0.75], pour: ['pour', 0.75] };   // levels set from each file's measured loudness (sound.py check), so frequent sounds sit low
+  var sampleBuf = {}, sampleAsked = {}, SND_V = '2';
   function loadSample(file, then) {
     if (sampleBuf[file]) { if (then) then(sampleBuf[file]); return; }
     if (sampleAsked[file]) return; sampleAsked[file] = 1;
