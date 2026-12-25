@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 139;
+  var BUILD = 140;
   var usingKeys = false;   // true after Tab or an arrow key: keyboard players get focus moved for them (set below)
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
@@ -492,6 +492,7 @@
   function lvPlant(d) { return '<svg class="lvplant" viewBox="0 0 24 24" aria-hidden="true"><path d="' + LV_PLANT[d] + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
   /* ---------- board ---------- */
   var FIRE_ICON = '<svg class="ficon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg>';
+  var OUT_ICON = '<svg class="ficon oicon" viewBox="0 0 40 44" aria-hidden="true"><path d="M20 4C15 13 8 20 8 29a12 12 0 0 0 24 0C32 20 25 13 20 4z" fill="var(--water)" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M14 29a6.5 6.5 0 0 0 3.6 6.4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2.6" stroke-linecap="round"/></svg>';   // Build 140: "This try": a fire put out is a drop of water
   var DRIP_SVG = '<svg viewBox="0 0 40 48"><path d="M20 2C14 14 5 22 5 31a15 15 0 0 0 30 0C35 22 26 14 20 2z" fill="var(--water)" stroke="#3A1A12" stroke-width="3" stroke-linejoin="round"/><path d="M11 30a9 9 0 0 0 4 9" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/><g class="eyes"><circle cx="15" cy="30" r="2.6" fill="#3A1A12"/><circle cx="25" cy="30" r="2.6" fill="#3A1A12"/></g><path d="M16 36q4 3 8 0" stroke="#3A1A12" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>';
   // A little campfire: logs, flame, and a steam puff that shows once the water puts it out
   var FIRE_SVG = '<svg viewBox="0 0 40 44"><defs><radialGradient id="rfGlow"><stop offset="0" stop-color="#FFB13B" stop-opacity=".75"/><stop offset="1" stop-color="#FF7A1A" stop-opacity="0"/></radialGradient></defs>' +
@@ -660,6 +661,8 @@
     svg._args = [list, w, river, shown];
     var cw = list[0].offsetWidth, ch = list[0].offsetHeight;
     if (!cw) return;                                    // hidden for now: drawn when it gets a size
+    if (svg._anims) svg._anims.forEach(function (a) { try { a.finish(); } catch (e) {} });   // Build 140: the last step's water lands now, on the same frame its fires go out and their pips turn to drops (a slow frame could leave it still growing towards a fire that was already counted)
+    svg._anims = [];
     host.classList.add('svgriver'); var oldCs = parseFloat(host.style.getPropertyValue('--cs')) || 0; if (Math.abs(oldCs - cw) > 0.5) host.style.setProperty('--cs', cw + 'px');
     var keys = {}, fresh = [], n = 0, size = host.clientWidth + 'x' + host.clientHeight;
     if (river) for (var j = 0; j < list.length && j < river.wet.length; j++) {
@@ -670,7 +673,7 @@
       });
     }
     var g = svg.childNodes, old = Object.keys(svg._keys), superset = !redraw && svg._size === size && old.every(function (k) { return keys[k]; });
-    var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
+    var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, Math.round((now - svg._t) * .7))) : 0;   // Build 140: a stretch grows in a little faster than the pour's step, so the water has visibly reached a fire on the step it goes out (and its pip turns to a drop); it grew for the whole step and started a frame late, so the count ran ahead of the water
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
     if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; svg._pool = 0; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
     else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
@@ -697,9 +700,9 @@
         if (!grow || !l.animate) continue;
         if (q < 2) {
           l.style.strokeDasharray = len + 'px ' + (2 * len) + 'px';
-          l.animate([{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }], { duration: grow, easing: 'linear', fill: 'forwards' })
-            .onfinish = function () { this.effect.target.style.strokeDasharray = ''; };
-        } else l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' });
+          var la = l.animate([{ strokeDashoffset: len + 'px' }, { strokeDashoffset: '0px' }], { duration: grow, easing: 'linear', fill: 'forwards' });
+          la.onfinish = function () { this.effect.target.style.strokeDasharray = ''; }; svg._anims.push(la);
+        } else svg._anims.push(l.animate([{ opacity: 0 }, { opacity: 0, offset: .8 }, { opacity: 1 }], { duration: grow + 200, fill: 'backwards' }));
       }
       if (grow && !(river && e[0] === river.pour)) {    // the front of the water (none on the first step: Drip's pool is the start)
         var h = document.createElementNS(SVGNS, 'circle'); h.setAttribute('r', (cw * .16).toFixed(1));
@@ -740,7 +743,7 @@
     $('num').textContent = (practice ? (practice.past ? '#' + P.number : practice.rush ? 'Rush' : 'Practice') : diff === 'w' ? 'Week of ' + Number(key.slice(8)) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+key.slice(5, 7) - 1] : '#' + P.number) + (dev ? ' \u00B7 test' : '');
     var best = day.pours.length ? bestPour().c : 0;
     var need = winNeed(P.par);
-    var parTxt = (day.pours.length > 1 && best < P.par ? '<small class="bestlbl">Best</small>' : '') + parHtml(best);   // the count is your best try, so say so (the label floats above the count, so the count never moves)
+    var parTxt = (day.pours.length && best < P.par ? '<small class="bestlbl">' + (day.pours.length > 1 ? 'Best' : 'Your try') + '</small>' : '') + parHtml(best);   // Build 140: after the first pour too, the count says whose it is (it stood bare over a reset board)   // the count is your best try, so say so (the label floats above the count, so the count never moves)
     if (!anim && !holdPar && !(practice && practice.rush) && $('par').innerHTML !== parTxt) { $('par').innerHTML = parTxt; bump($('par')); }
     document.body.dataset.tier = practice ? (practice.past ? practice.pd : practice.rush ? 'r' : 'pr') : diff;   // each level has its colour: grey, green, blue, purple, gold
     if (practice) {
@@ -760,15 +763,15 @@
       $('poursBox').title = doneNow ? doneTxt : tl + (tl === 1 ? ' try left' : ' tries left');
     }
     renderFoot(); renderLvRow();
-    var running = !!anim || holdPar, doneLay = isDone() && !running;   // Build 136: while the water runs, everything under the map stays where it is (greyed), so nothing jumps; the finished layout comes when it settles
+    var running = !!anim || holdPar, doneLay = isDone() && !running, rushOver = !!(practice && practice.rush && !rush);   // Build 140: rushOver, a finished Rush map frozen behind its results; Build 136: while the water runs, everything under the map stays where it is (greyed), so nothing jumps; the finished layout comes when it settles
     $('trayBox').hidden = (!practice && doneLay) || !!(practice && !practice.rush && practice.won);
     var free = doneLay ? 0 : Math.max(0, stoneMax() - day.stones.length), tray = '';
     tray += '<span class="plates">';
-    for (var t = 0; t < free; t++) tray += '<span class="plate"><button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '"' + (running ? ' disabled' : '') + ' aria-label="Stone: drag it onto the map, or ' + tapWord().toLowerCase() + ' it and then a square"></button></span>';
+    for (var t = 0; t < free; t++) tray += '<span class="plate"><button class="tstone' + (armed && t === 0 ? ' armed' : '') + '" data-t="' + t + '"' + (running || rushOver ? ' disabled' : '') + ' aria-label="Stone: drag it onto the map, or ' + tapWord().toLowerCase() + ' it and then a square"></button></span>';
     for (var t2 = free; t2 < stoneMax(); t2++) tray += '<span class="plate empty" aria-hidden="true"></span>';   // an empty dish: that stone is on the map
     tray += '</span>';
     var ul = undosLeft();   // one Undo button; Reset is gone (a stone you tap lifts off, so clearing two or three is a tap each)
-    tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && ul && !isDone() && !running ? '' : ' disabled') +
+    tray += '<span class="tray-btns"><button class="chip small-chip" id="stUndo"' + (stoneHist.length && ul && !isDone() && !running && !rushOver ? '' : ' disabled') +
       ' aria-label="Undo' + (ul === Infinity ? '' : ', ' + ul + ' left ' + (diff === 'w' ? 'this week' : 'today')) + '"><svg class="uic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h7.5a4.5 4.5 0 0 1 0 9H9"/></svg>Undo' +
       (ul === Infinity ? '' : '<b class="ucount">' + ul + '</b>') + '</button></span>';
     var fa = document.activeElement, keep = fa && $('tray').contains(fa) ? (fa.id ? '#' + fa.id : '.tstone') : null;
@@ -785,7 +788,7 @@
     $('diffBlurb').textContent = practice ? (practice.past ? 'Past day: unlimited tries, nothing scored' : 'Practice: unlimited tries, nothing scored') : DIFF[diff].name + ': ' + blurb(diff);
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
     $('pourDock').hidden = (doneLay && !(rush && rush.busy)) || perfect || !!(practice && !practice.rush && practice.won);   // in Rush the button stays put (disabled) between maps, so nothing flickers
-    $('pourGo').disabled = !!(rush && rush.busy) || running;
+    $('pourGo').disabled = !!(rush && rush.busy) || running || !!(practice && practice.rush && !rush);   // Build 140: greyed on a finished Rush map
     $('pourGo').textContent = rush && rush.busy && !rush.endAtSet ? 'Get ready\u2026' : day.pours.length && !practice && sameStones(day.pours[day.pours.length - 1].s, day.stones) ? 'Pour again' : 'Pour';   // "again" only while the stones are the ones just poured; move one and it is a new Pour
     var newbie = Object.keys(store.get('hist', {})).length + Object.keys(store.get('hist:b', {})).length + Object.keys(store.get('hist:p', {})).length < 3;
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
@@ -794,7 +797,7 @@
     var arrowsShown = arrowsHere();
     var lg = '<span class="li"><span class="lg hi"></span>sandy = high</span><span class="li"><span class="lg lo"></span>dark green = low</span>';
     if (arrowsShown) lg += '<span class="li"><span class="lg ar">&#9662;</span>arrow = where water goes</span><span class="li"><span class="lg pit"></span>circle = water stops here</span>';
-    var featNew = ((f.rock && f.rock.length) || (f.sink && f.sink.length)) && store.get('seenRocks:' + diff, 0) < 3;
+    var featNew = ((f.rock && f.rock.length) || (f.sink && f.sink.length)) && Math.max(store.get('seenRocks:' + diff, 0), diff === 'w' ? store.get('seenRocks:p', 0) : 0) < 3;   // Build 140: the Weekly map's rocks and holes are Pro's: once Pro has taught them, the Weekly map's key and its reserved rows are Pro's too (it kept two extra key lines for weeks, so its 8x8 map was 24px smaller than Pro's)
     var lvl = practice ? (practice.past ? practice.pd : '') : diff, keyColours = lvl === 'i' || lvl === 'p' || lvl === 'w';   // no arrows on these levels, so the colour key stays (one short line)
     if (f.rock && f.rock.length && (newbie || featNew)) lg += '<span class="li"><span class="lg rkl"></span>rock = blocked</span>';
     if (f.sink && f.sink.length && (newbie || featNew)) lg += '<span class="li"><span class="lg skl"></span>hole = water falls in and stops here</span>';
@@ -847,7 +850,7 @@
     var pSettledWon = !!(practice && !practice.rush && (running ? practice.won : wonMap));   // Build 138: a practice map counts as cleared under the map only once its water has stopped
     if (practice && !practice.rush) {
       var pn = practice.past ? ORDER[ORDER.indexOf(practice.pd) + 1] : null;   // a won past-day level leads on to that day's next level
-      if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button><div class="nextrow one"><button class="cta alt" id="nextPast">More past days</button></div>' : '<button class="cta big" id="nextPast">More past days</button><div class="nextrow one"><button class="cta alt" id="pastToday">Back to today</button></div>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on
+      if (wonMap) next = practice.past ? (pn ? '<button class="cta big" id="nextPastLvl">Next: ' + DIFF[pn].name + '</button>' : '<button class="cta big" id="nextPast">More past days</button>') : '<button class="cta big" id="nextPractice">Next map</button>';   // a won practice map leads straight on; Build 140: the way out (Past days, Today's maps) is the one chip pair under it, never a second pair of the same buttons
       if (!pSettledWon && day.pours.length - (running ? 1 : 0) >= 2) chips += '<button class="chip ghostbtn" id="chipPerfect" aria-pressed="' + perfect + '"' + (running ? ' disabled' : '') + '>' + (perfect ? 'Show my try' : 'Show the answer') + '</button>';   // Build 138: while the water runs the row stays as it was before the pour (greyed), so it never shrinks and grows back
     }
     var beat = Date.now() < celebrateUntil;            // a short moment to enjoy the win before Next slides in
@@ -871,7 +874,7 @@
     }
     var cOff = running ? ' disabled' : '';   // greyed while the water runs: leaving mid-pour would lose a clear before it counts
     if (practice && !practice.rush && !pSettledWon) chips += (practice.past ? '<button class="chip" id="chipPast"' + cOff + '>Past days</button>' : '<button class="chip" id="chipNewPractice"' + cOff + '>Skip this map</button>') + '<button class="chip" id="chipDaily"' + cOff + '>Today\u2019s maps</button>';
-    else if (practice && !practice.rush) chips += (practice.past ? '<button class="chip" id="chipPast">Past days</button>' : '<button class="chip" id="chipNewPractice" disabled>Skip this map</button>') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';   // Build 139: a cleared Practice or past-day map keeps the same chips in the same places (Skip greyed: Next map above does its job), so nothing under the map moves or shrinks the board
+    else if (practice && !practice.rush) chips += (practice.past ? (pn ? '<button class="chip" id="chipPast">Past days</button>' : '') : '') + '<button class="chip" id="chipDaily">Today\u2019s maps</button>';   // Build 140: a cleared map keeps one way out under Next: Practice drops Skip (Next map does its job) and a past day's last level drops Past days (More past days above is it); the chip row keeps its height, so the map never moves
 
     if (practice && practice.rush) chips = '<button class="chip" id="chipRushSkip"' + (rush && !rush.busy && !anim && rush.endAtSet ? '' : ' disabled') + '>Skip this map (\u22125s)</button>';   // stuck on a map? swap it for a little time (always in place, greyed between maps, so the board never shifts)
     $('chips').innerHTML = chips;
@@ -909,6 +912,7 @@
         return;
       }
       else if (isDone()) t = bestPour().c >= P.par ? 'Every fire is out!' : 'Out of tries on this map.';
+      else if (practice && practice.rush && !rush) t = 'Time\u2019s up! This run is over.';   // Build 140: the frozen map behind Rush's results
       else if (practice && practice.rush && !day.pours.length && !placed && rush && rush.last) t = rush.last + (rush.maps ? ' Next map!' : '');
       else if (!day.pours.length && !placed) t = ((practice ? practice.past && practice.pd !== 'b' : diff !== 'b') ? 'No arrows here. Use the colours to find low ground, place your stones, then Pour.' : 'Water rolls downhill. Place stones to turn it towards every fire.');
       else if (day.pours.some(function (x) { return sameStones(x.s, day.stones); })) t = 'You already tried these stones. Move one, then Pour.';   // Undo can land on a layout already poured
@@ -978,7 +982,7 @@
       hintEl.classList.add('count');
       var got = 0; P.flowers.forEach(function (f) { if (shown[f] === 1) got++; });   // Build 138: a fire counts only once the water has really reached it, never while the river is still growing towards it
       var won = got >= P.par, fl = '';
-      P.flowers.forEach(function (f, n) { fl += '<i class="' + (n < got ? 'on' : '') + '">' + FIRE_ICON + '</i>'; });   // Build 139: the pips fill from the left, one for each fire as it goes out (they used to follow the fires' places on the map, so in Rush they lit right to left)
+      P.flowers.forEach(function (f, n) { fl += n < got ? '<i class="on out">' + OUT_ICON + '</i>' : '<i class="lit">' + FIRE_ICON + '</i>'; });   // Build 140: a fire still burning is a lit flame; one put out turns into a drop (a lit flame used to mean "out", which read backwards)   // Build 139: the pips fill from the left, one for each fire as it goes out (they used to follow the fires' places on the map, so in Rush they lit right to left)
       var tryLbl = opt.label || 'This try';   // Build 139: the live count always says whose it is, on every pour (it showed only from the second try, and only above the count)
       var liveN = got, liveH = '<small class="bestlbl">' + tryLbl + '</small>' + parHtml(liveN);   // Build 138: while the water runs the count is this pour's alone (it used to start at your best, so it read 3 of 4 with one fire wet); your best comes back, labelled, when the water stops
       if (!(practice && practice.rush) && anim.parN !== liveH) { anim.parN = liveH; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
@@ -1191,6 +1195,7 @@
   function endRush() {
     if (!rush) return;
     var res = rush; stopRush();
+    stopAnim(); clearSel(); armed = false; stoneHist = []; day.stones = []; view = null; render(); $('par').innerHTML = rushTop(0, res.score);   // Build 140: the map behind the results is frozen at 0:00: no stones on it and Pour greyed until you leave the sheet
     var best = store.get('rushBest', 0), isBest = res.score > best; store.set('rushLast', res.score);
     if (isBest) store.set('rushBest', res.score);
     store.set('rushRuns', store.get('rushRuns', 0) + 1);
@@ -1265,6 +1270,7 @@
   /* ---------- input ---------- */
   function onCell(i) {
     if (rush && rush.busy) return;
+    if (practice && practice.rush && !rush) return;   // Build 140: a finished Rush map behind its results takes no stones
     if (anim) { finishAnim(); return; }
     if (perfect) { flipAnswer(false); return; }
     if (isDone()) { var ts = !practice && diff !== 'w' ? trailState(key) : null; toast(practice ? 'This map is done.' : diff === 'w' ? 'The Weekly map is done. A new one comes on Monday.' : ts && ts.state === 'playing' && ts.at !== diff ? 'This map is done. ' + DIFF[ts.at].name + ' is next: pick it from the level button at the top.' : 'Today\u2019s maps are done. ' + tapWord() + ' the level button at the top for Rush or Practice.'); return; }
@@ -2288,10 +2294,10 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var d = triesSpread(T);
     if (!d.maps) return '';
     var lbl = { 1: '1 try', 2: '2 tries', 3: '3 tries', 4: '4 tries', x: 'Not cleared' }, pc = function (n) { return Math.round(n / d.maps * 100); };
-    return '<div class="spread" role="img" aria-label="Tries per map, out of ' + d.maps + ': ' +
-      ['1', '2', '3', '4', 'x'].map(function (k) { return lbl[k] + ' ' + d[k]; }).join(', ') + '">' + ['1', '2', '3', '4', 'x'].map(function (k) {
+    return '<div class="spread" role="img" aria-label="Tries per map, out of ' + d.maps + (d.maps === 1 ? ' map: ' : ' maps: ') +
+      ['1', '2', '3', '4', 'x'].map(function (k) { return lbl[k] + ', ' + d[k] + (d[k] === 1 ? ' map, ' : ' maps, ') + (d[k] ? pc(d[k]) : 0) + '%'; }).join('; ') + '">' + ['1', '2', '3', '4', 'x'].map(function (k) {   // Build 140: each row reads "7 maps, 70%" (the count and its share ran together as "770%")
       var n = d[k], w = n ? Math.max(4, pc(n)) : 0;   // one shared scale: the bar is the share of all your maps
-      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + '<small>' + (n ? pc(n) : 0) + '%</small></b></div>';
+      return '<div class="sp-row sp-' + k + (mark === k ? ' me' : '') + (n ? '' : ' zero') + '" aria-hidden="true"><span class="sp-l">' + lbl[k] + '</span><span class="sp-track"><i style="width:' + w + '%"></i></span><b class="sp-n">' + n + '<span class="sp-sr"> ' + (n === 1 ? 'map' : 'maps') + ', </span><small>' + (n ? pc(n) : 0) + '%</small></b></div>';
     }).join('') + '</div><p class="sp-note">' + (d.all > d.maps ? 'Based on ' + d.maps + ' of your ' + d.all + ' maps played (the oldest ones didn\u2019t keep how many tries they took).' : (d.maps === 1 ? 'Based on your 1 map played.' : 'Based on all ' + d.maps + ' maps played.')) + ' Not cleared: the tries ran out with a fire still burning.</p>';   // says plainly how it matches "Maps played" above
   }
   function renderDays(T) {
@@ -3554,6 +3560,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!musicSrc || !musicGain) return;
     try { var X = musicGain.context, t = X.currentTime, g = musicGain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOL * 0.6, t, 0.03); g.setTargetAtTime(MUSIC_VOL, t + Math.min(2, len || 0.4), 0.25); } catch (e) {}
   }
+  function musicEnds(b) {   // where the sound really starts and ends: AAC adds a few ms of silence at both ends
+    var ch = b.getChannelData(0), n = ch.length, lim = Math.min(n >> 2, Math.round(b.sampleRate * 0.12)), a = 0, z = n - 1;
+    while (a < lim && Math.abs(ch[a]) < 1e-4) a++;
+    while (z > n - 1 - lim && Math.abs(ch[z]) < 1e-4) z--;
+    return [a / b.sampleRate, (z + 1) / b.sampleRate];
+  }
   function startMusic() {
     stopMusic(); musicTimer = 1;
     audioMode(); wakeCtx();
@@ -3561,6 +3573,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!musicTimer || musicSrc || !settings.music || document.hidden) return;
       try { var X = audioCtx(), src = X.createBufferSource(), bus = musicBus(), t = X.currentTime;
         src.buffer = b; src.loop = true; src.connect(bus);
+        var ends = musicEnds(b); src.loopStart = ends[0]; src.loopEnd = ends[1];   // the file's encoder silence at either end is skipped, so the loop has no gap
         bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(0.0001, t); bus.gain.exponentialRampToValueAtTime(MUSIC_VOL, t + 1.2);   // fade in, never a jump
         src.start(t); musicSrc = src;
       } catch (e) {}
@@ -4223,7 +4236,9 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     setTimeout(function () { document.querySelectorAll('#dlgDiff .diffopt').forEach(function (x) { x.setAttribute('aria-pressed', String(x.classList.contains('current'))); }); }, 0);
     $('tstat-rush').textContent = '90 seconds, one pour per map' + (rb ? ' \u00B7 best ' + rb : '');
     document.querySelectorAll('[data-mode]').forEach(function (b) { var m = b.dataset.mode; b.classList.toggle('current', m === 'weekly' ? !practice && diff === 'w' : m === 'past' ? !!(practice && practice.past) : !!practice && !practice.past && (m === 'rush') === !!practice.rush); });
-    var wk = mapInfo('w', weekNow());
+    var wk = mapInfo('w', weekNow()), wop = document.querySelector('#dlgDiff .diffopt[data-mode="weekly"]'), wbg = wop && wop.querySelector('.lvbadge');
+    if (wop && wk.perfect && !wbg) wop.insertAdjacentHTML('afterbegin', '<em class="lvbadge won" aria-hidden="true"></em>');   // Build 140: a cleared Weekly map gets the same green check as the levels
+    else if (wbg && !wk.perfect) wbg.remove();
     $('tstat-weekly').textContent = wk.perfect ? 'Cleared this week in ' + wk.tries + (wk.tries === 1 ? ' try' : ' tries') + ' \u00B7 a new map on Monday' : wk.closed ? 'Out of tries this week \u00B7 a new map on Monday' : wk.tries ? (3 - wk.tries) + ' of 3 tries left \u00B7 until Sunday ' + weekEnds(weekNow()) : 'One map all week, 3 tries \u00B7 until Sunday ' + weekEnds(weekNow());
     pushDlg('dlgDiff');
   }

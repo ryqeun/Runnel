@@ -56,7 +56,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="139">
+<meta name="runnel-build" content="140">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -287,6 +287,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
       <button class="chip" id="btnPerfect">See it on the map</button>
       <details class="ways" hidden><summary id="doneWaysSum">Other ways to solve it</summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
     </section>
+    <p class="small wk-h" id="doneWeekH">This week</p>
     <div class="week" id="doneWeek" role="img" aria-label="Your last 7 days"></div>
     <p class="weeklegend"><span><i class="w-good"></i> played</span> <span><i class="w-gold"></i> all 3 cleared</span> <span><i class="w-none"></i> no play</span></p>
     <p class="vsres" id="doneVs" hidden></p>
@@ -336,8 +337,8 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <section class="mpanel" data-panel="settings" hidden>
     <h3 class="sgh">Sound and touch</h3>
     <div class="sgroup">
-      <div class="srow"><span class="srow-t"><span id="lbl-sound">Sound effects</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-sound" data-set="sound"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-music">Music</span><small id="desc-music">Soft water tones</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-music" aria-describedby="desc-music" data-set="music"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-sound">Sound effects</span><small id="desc-sound">Taps, stones and water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-sound" aria-describedby="desc-sound" data-set="sound"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-music">Music</span><small id="desc-music">Calm background music</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-music" aria-describedby="desc-music" data-set="music"><i></i></button></div>
       <div class="srow" id="rowHaptics"><span class="srow-t"><span id="lbl-haptics">Vibration</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-haptics" data-set="haptics"><i></i></button></div>
     </div>
     <h3 class="sgh">Display</h3>
