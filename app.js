@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 139;
+  var BUILD = 140;
   var usingKeys = false;   // true after Tab or an arrow key: keyboard players get focus moved for them (set below)
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
@@ -3554,6 +3554,12 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!musicSrc || !musicGain) return;
     try { var X = musicGain.context, t = X.currentTime, g = musicGain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOL * 0.6, t, 0.03); g.setTargetAtTime(MUSIC_VOL, t + Math.min(2, len || 0.4), 0.25); } catch (e) {}
   }
+  function musicEnds(b) {   // where the sound really starts and ends: AAC adds a few ms of silence at both ends
+    var ch = b.getChannelData(0), n = ch.length, lim = Math.min(n >> 2, Math.round(b.sampleRate * 0.12)), a = 0, z = n - 1;
+    while (a < lim && Math.abs(ch[a]) < 1e-4) a++;
+    while (z > n - 1 - lim && Math.abs(ch[z]) < 1e-4) z--;
+    return [a / b.sampleRate, (z + 1) / b.sampleRate];
+  }
   function startMusic() {
     stopMusic(); musicTimer = 1;
     audioMode(); wakeCtx();
@@ -3561,6 +3567,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       if (!musicTimer || musicSrc || !settings.music || document.hidden) return;
       try { var X = audioCtx(), src = X.createBufferSource(), bus = musicBus(), t = X.currentTime;
         src.buffer = b; src.loop = true; src.connect(bus);
+        var ends = musicEnds(b); src.loopStart = ends[0]; src.loopEnd = ends[1];   // the file's encoder silence at either end is skipped, so the loop has no gap
         bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(0.0001, t); bus.gain.exponentialRampToValueAtTime(MUSIC_VOL, t + 1.2);   // fade in, never a jump
         src.start(t); musicSrc = src;
       } catch (e) {}
