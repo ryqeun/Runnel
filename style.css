@@ -1,3 +1,17 @@
+/* Build 139: round 11 play fixes */
+.hint .flowlive { display: inline-flex; align-items: center; justify-content: center; gap: 10px; max-width: 100%; }   /* during a pour: "This try" beside the fire pips */
+.hint .trylbl { flex: none; font-size: 12px; font-weight: 800; line-height: 1; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.hint .flowlive .flowrow { min-width: 0; }
+@media (max-width: 380px) { .hint .flowlive { gap: 6px; } .hint .flowlive .flowrow { gap: 5px; } }
+.pbtn.replay::after, html:root[data-theme] body .pbtn.replay::after { content: ""; position: absolute; left: auto; top: auto; right: -5px; bottom: -5px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F7A45' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.4 8.5A7 7 0 1 0 19 13'/%3E%3Cpath d='M19 3.8v4.9h-4.9'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: inset 0 0 0 2.5px #1F7A45, 0 0 0 2px var(--card); }   /* cleared in a replay only: a green ring with a replay arrow, not the cleared-on-the-day check */
+.pastkey .pk.replay, html:root[data-theme] body .pastkey .pk.replay { position: relative; display: inline-block; right: auto; top: auto; width: 20px; height: 20px; border-radius: 50%; flex: none; margin-left: 10px; vertical-align: middle;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F7A45' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.4 8.5A7 7 0 1 0 19 13'/%3E%3Cpath d='M19 3.8v4.9h-4.9'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: inset 0 0 0 2.5px #1F7A45; }
+#dlgDiff .diffopt > .lvbadge { position: absolute; left: 40px; top: 50%; margin-top: 7px; z-index: 2; width: 20px; height: 20px; border-radius: 50%; pointer-events: none;
+  background: #1F7A45 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFF4E6' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center / 12px no-repeat; box-shadow: 0 0 0 2px var(--card); }   /* a cleared level in the Play sheet: the same green check as Results and Past days */
+dialog.closing, dialog.closing::backdrop { pointer-events: auto !important; }   /* a sheet sliding away still takes the tap (the page under it is inert until it has closed): app.js then shuts it at once and passes the tap on, so the first tap on Menu always lands */
+#doneWeek.cal { margin: 12px 0 4px; }   /* Results' week strip is the Stats strip now (same markup, same key) */
+/* end Build 139 round 11 play fixes */
 /* Build 137: round 9 play fixes */
 .newbadges .nblbl { flex-basis: 100%; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.2; }   /* "New badge:" above the badge chips */
 /* end Build 137 round 9 play fixes */
@@ -4426,3 +4440,91 @@ html body .app.app:has(.trypill) #legend[hidden] { display: flex !important; }
 /* The greeting's dashed path between the three levels: the same strength in both themes (dark's hairline vanished on the page) */
 html:root[data-theme="light"] body .sp-trail::before { border-top-color: rgba(58, 26, 18, .2) !important; }
 html:root[data-theme="dark"] body .sp-trail::before { border-top-color: rgba(243, 230, 214, .2) !important; }
+/* Build 139: round 11 look fixes */
+/* 1. The map is one size from the first tap to the result, on every mode (today's maps, Past days, Practice, the Weekly
+   map, Rush). On phones the map's height is the screen less the rows under it, and every one of those rows is now
+   counted from the mode and the map alone, never from the moment: the colour key reserves the lines its longest version
+   will take on this map (app.js marks #keyRow with data-k, the most items it will hold while the map is played, set once
+   per map; Beginner's arrow items join after the first pour), "How does this work?" always has its line, the chips row
+   only counts where it is always there (Rush's Skip), and Rush has no tray caption. A finished map lays its result out
+   in the room that Pour and the stone tray had, so nothing can push the map smaller or let it grow. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app { --lg: 28px !important; --ch: 0px !important; }
+  html:not(.large) body[data-tier="r"] .app { --ch: 50px !important; --tl: 0px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="2"], #keyRow[data-k="3"]) { --lg: 52px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="4"], #keyRow[data-k="5"]) { --lg: 76px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="6"], #keyRow[data-k="7"]) { --lg: 100px !important; }
+  /* the key's box is always its reserved height while the map is played; a finished map drops it (today's maps and
+     the Weekly map say "done" in their result line) and the result takes the room */
+  html:not(.large) body .ctl-bot #keyRow { height: var(--lg) !important; }
+  html:not(.large) body .app:not(:has(.trypill)):has(#legend[hidden]):has(#howLink[hidden]):has(#nextBox:not([hidden])) #keyRow { display: none !important; }
+  /* a chip row that only shows on a finished map (today's "Show the answer") keeps a real height of its own */
+  html:not(.large) body .app:not(:has(.trypill)) #chips:not(:empty) { height: 44px !important; min-height: 0; }
+  /* "New maps in ..." waits for the result: while the water runs it would add a row and squeeze the map */
+  html:not(.large) body .app:has(#nextBox[hidden]) #foot { display: none !important; }
+  /* Past days and Practice: the colour key sits at the foot of the screen in both states, and on a finished map the
+     result's buttons fill the room between the result line and the key, centred in it (Practice's one Next button had
+     an 80px hole under it, and a two-line result line pushed the map 17px smaller) */
+  html:not(.large) body .app:has(.trypill) .ctl-bot #keyRow { margin-top: auto !important; }
+  html:not(.large) body .app.app:has(.trypill) .ctl-bot #nextBox:not([hidden]) { flex: 1 0 auto !important; height: auto !important; min-height: 0 !important;
+    justify-content: center !important; margin: 0 !important; }
+  html:not(.large) body .app.app:has(.trypill):has(#nextBox:not([hidden])) .ctl-bot #hint { height: auto !important; min-height: var(--ht) !important; }
+}
+@media (orientation: portrait) and (min-width: 420px) and (max-width: 480px) {
+  html:not(.large) body .app:has(#keyRow[data-k="5"]) { --lg: 100px !important; }
+}
+@media (orientation: portrait) and (min-width: 400px) and (max-width: 419px) {
+  html:not(.large) body .app:has(#keyRow[data-k="4"], #keyRow[data-k="5"]) { --lg: 100px !important; }
+}
+@media (orientation: portrait) and (max-width: 399px) {
+  html:not(.large) body .app:has(#keyRow[data-k="3"]) { --lg: 76px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="4"]) { --lg: 100px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="5"], #keyRow[data-k="6"], #keyRow[data-k="7"]) { --lg: 124px !important; }
+}
+/* 4. The tutorial's Pro card: "Pro" is the one ochre word; "holes" is bold in the line's own colour (it was a second,
+   paler ochre, faded by the line's opacity) */
+html:root[data-theme] body .le-trail li:nth-child(3) .le-txt > span b { color: inherit !important; }
+/* 5. Replay steps: all four glyphs are drawn, one 2.6px round stroke on a 24px grid (the back-to-start arrow was a
+   heavier font glyph than the step chevrons); Play is a solid rounded triangle in the same box */
+.rp-ctl button[data-rp] { font-size: 0 !important; line-height: 0; display: inline-grid; place-items: center; padding: 0; }
+.rp-ctl button[data-rp]::before { content: ""; width: 22px; height: 22px; background: currentColor;
+  -webkit-mask: var(--rpi) center / contain no-repeat; mask: var(--rpi) center / contain no-repeat; }
+.rp-ctl button[data-rp="start"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 6v12M17 6l-6 6 6 6'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="back"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 6l-6 6 6 6'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="fwd"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="play"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.6v12.8a1 1 0 0 0 1.5.86l10.2-6.4a1 1 0 0 0 0-1.72L9.5 4.74A1 1 0 0 0 8 5.6z' fill='%23000'/%3E%3C/svg%3E"); }
+.rp-ctl button[data-rp="play"][aria-label="Pause"] { --rpi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M8.5 6.5v11M15.5 6.5v11'/%3E%3C/svg%3E"); }
+/* 1 (Rush). Rush's time bar is a row too: it is counted in the fit and keeps its place when the round ends, so the map
+   doesn't grow behind the results (it was squeezed 18px by the bar, then grew back when the bar went) */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app { --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--lv) + var(--ht) + var(--pd) + var(--tr) + var(--tl) + var(--lg) + var(--ch) + var(--rb, 0px) + 7 * var(--g)) !important; }
+  html:not(.large) body[data-tier="r"] .app { --rb: calc(10px + var(--g)); }
+  html:not(.large) body[data-tier="r"] .app #rushBar[hidden] { display: block !important; visibility: hidden; }
+}
+/* 2 and 3. Segmented controls, dark: the same three rings as light, read the same way. Light: a 2px ink ring, a 2px
+   paper-white gap ring, then a beige trough a step darker (toward ink) than its card. Dark is the mirror: a 2px cream
+   ring, a 2px deep gap ring, then a trough a step toward cream from its card: a clear maroon #4A1220 (the near-black
+   #2A0A12 swallowed the gap ring, so dark read as one thinner ring). Gap ring against trough is 1.27:1 in dark and
+   1.29:1 in light; the labels on the trough are 8.8:1 (muted cream) and the picked pill keeps its colours. */
+html:root[data-theme="dark"] body :is(.pillseg, #dlgBoard .fmts) { background: #4A1220 !important; border-color: #F3E6D6 !important;
+  box-shadow: inset 0 0 0 2px #22060D, inset 0 4px 5px -2px rgba(0, 0, 0, .45) !important; }
+html:root[data-theme="dark"] body :is(.pillseg > button:not([aria-pressed="true"]), #dlgBoard .fmts .dbtn:not([aria-pressed="true"])) { color: #D9C2B4 !important; }
+/* 1 (8x8 and Rush). The stone tray is exactly the rows counted for it: an old 56px floor made it 2px taller than its
+   54px on 8x8 maps and in Rush, so the map was 2px smaller while played and grew 2px on the result */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .ctl-bot .tray { min-height: 0 !important; height: calc(var(--tr) + var(--tl)) !important; box-sizing: border-box; }
+}
+/* 6. Results' week and Stats' days are one strip: the same circle size in both sheets (they took the width of their
+   card, so Results' circles were a pixel or two smaller than Stats'), the same 6px gaps, centred. 52px circles, or
+   less on a narrow phone, worked out from the screen width so both sheets get the very same size. */
+.cal { --wk: min(52px, calc((100vw - 128px) / 7)); grid-template-columns: repeat(7, var(--wk)) !important; justify-content: center; gap: 6px !important; }
+.cal > * { width: var(--wk); height: var(--wk); box-sizing: border-box; }
+/* Past days: a level cleared in a replay carries the class "replay", which also picked up the replay player's 8px
+   margins, so those rows were 16px taller and their tiles sat 8px lower than the tiles beside them */
+.pastlist .pbtn.replay { margin: 0 !important; }
+/* The "cleared in a replay" mark in dark: the same ring-and-arrow disc as light, in a lighter green (#5BC98A, 8.7:1 on
+   the deep disc) so it reads as clearly as light's #1F7A45 on cream (it was the light theme green on the deep disc, about 3.3:1) */
+html:root[data-theme="dark"] body .pastlist .pbtn.replay::after, html:root[data-theme="dark"] body .pastkey .pk.replay {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235BC98A' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18.4 8.5A7 7 0 1 0 19 13'/%3E%3Cpath d='M19 3.8v4.9h-4.9'/%3E%3C/svg%3E") !important; }
+html:root[data-theme="dark"] body .pastlist .pbtn.replay::after { box-shadow: inset 0 0 0 2.5px #5BC98A, 0 0 0 2px var(--card) !important; }
+html:root[data-theme="dark"] body .pastkey .pk.replay { box-shadow: inset 0 0 0 2.5px #5BC98A !important; }

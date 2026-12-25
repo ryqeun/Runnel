@@ -37,6 +37,8 @@ let pass = 0;
 });
 // Fixed colours set outside the tokens (Build 135): [what, text, surface]
 const FIXED = [
+  ['dark replay mark on its deep disc (build 139)', '#5BC98A', '#22060D'],
+  ['dark segmented control labels on the maroon trough (build 139)', '#D9C2B4', '#4A1220'],
   ['light locked collection card text', '#6B4C42', '#F1E3D3'],
   ['dark locked collection card text', '#CDB4AE', '#2F0A0E'],
   ['dark Hint and Undo count', '#FFF4E6', '#551820'],

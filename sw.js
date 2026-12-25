@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION on every release so players get the new files, and BUILD in core.js, app.js and index.html to match.
-const VERSION = 'runnel-v138';
+const VERSION = 'runnel-v139';
 const SHELL = ['./', 'index.html', 'style.css', 'core.js', 'app.js', 'boot.js', 'manifest.webmanifest', 'fonts/fredoka.woff2'];
 const AVATARS = Array.from({ length: 40 }, (_, i) => 'icons/av/' + i + '.webp?v=2');
 const OPTIONAL = ['vendor/confetti.js', 'worker-gen.js', 'icons/logo-light.png?v=106', 'icons/logo-dark.png?v=106', 'icons/logo-light-48.png?v=106', 'icons/logo-dark-48.png?v=106', 'icons/apple-touch-icon.png?v=106', 'icons/icon-192.png?v=106', 'icons/icon-any-192.png?v=106', 'icons/icon-maskable-512.png?v=106'];
@@ -27,8 +27,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
-  // Pictures and fonts never change under the same address: answer from the cache at once, fetch only if missing.
-  if (u.pathname.startsWith('/icons/') || u.pathname.startsWith('/fonts/')) {
+  // Pictures, fonts and sounds never change under the same address: answer from the cache at once, fetch only if missing.
+  if (u.pathname.startsWith('/icons/') || u.pathname.startsWith('/fonts/') || u.pathname.startsWith('/sounds/')) {   // sounds too: cached the first time the game plays them, never before
     const ck = cacheKey(u);
     e.respondWith(caches.match(ck).then(hit => hit || fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(ck, copy)); } return res; })));
     return;
