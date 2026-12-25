@@ -823,6 +823,8 @@
       dirs = Array.prototype.map.call(dirs, function (d, i) { if (!d || d === 16 || !flow.wet[i]) return d; var wv = riverWay(flow, i, W); return wv || d; });
     }
     curDirs = dirs;
+    var arOn = false; if (dirs && !perfect) for (var ai = 0; ai < dirs.length; ai++) { if (dirs[ai] && dirs[ai] !== 16 && day.stones.indexOf(ai) < 0 && !(view && view.wet && view.wet[ai])) { arOn = true; break; } }
+    $('legend').classList.toggle('noar', !arOn);   // Build 141: the key explains arrows only while arrows are on the map (its rows stay reserved, so nothing moves)
     var ps = perfect ? perfectSol || { pour: P.pour, stones: answerOf(P) } : null;   // the answer is worked out only when it is shown
     var still = perfect ? (flipRiver ? null : runPour(ps.pour, ps.stones)) : preview ? null : flipRiver ? null : view;   // the water that stays on the map (not a preview)
     if (perfect) paint(cells, W, still, ps.stones, null, true);   // switching: start dry, the water then flows in
@@ -3236,6 +3238,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     ['co', 'Collection', 'sun', [[10, 'u', 'Collector'], [25, 'r', 'Curator'], [45, 'e', 'Museum piece'], [65, 'l', 'Completionist']], 'Earn # badges']
   ];
   var RARITY = { river: 'c', firsttry: 'u', prodelta: 'r', win7: 'u', streak3: 'c', streak7: 'u', days10: 'c', days30: 'u', rush100: 'u', rush200: 'r', combo5: 'r', named: 'c', top10: 'r', champion: 'e', friend: 'u', spreader: 'u', weekly: 'r', shield: 'u' };
+  var BADGE_TIER = {};
   var RNAME = { c: 'Common', u: 'Uncommon', r: 'Rare', e: 'Epic', l: 'Legendary' }, LADDER_OF = {};
   (function buildLadders() {
     var moveTo = { prodelta: 'Levels', spreader: 'Sharing' }, byName = {};
@@ -3248,7 +3251,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       L[3].forEach(function (st) {
         var id = 'L' + L[0] + st[0];
         byName[L[1]][1].push({ id: id, name: st[2], d: st[0] === 1 ? L[4].replace('# times', 'once').replace('# days', 'one day') : L[4].replace('#', st[0].toLocaleString('en-US')) });   // no "1 times"
-        BADGE_ICON[id] = LIC[L[2]]; RARITY[id] = st[1]; LADDER_OF[id] = [L[0], st[0]];
+        BADGE_ICON[id] = LIC[L[2]]; RARITY[id] = st[1]; LADDER_OF[id] = [L[0], st[0]]; BADGE_TIER[id] = ['I', 'II', 'III', 'IV', 'V'][L[3].indexOf(st)];   // Build 141: each step of a family gets its own mark on the shared icon
       });
     });
     var order = ['Fires', 'Levels', 'Habit', 'Rush and Practice', 'Players', 'Sharing', 'Collection'];
@@ -3290,6 +3293,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!m && LADDER_OF[id]) { var bm = badgeProgress.m || (badgeProgress.m = badgeMetrics()); m = [bm[LADDER_OF[id][0]] || 0, LADDER_OF[id][1]]; }
     return m ? [Math.min(m[0], m[1]), m[1]] : null;
   }
+  function tierMark(id) { return BADGE_TIER[id] ? '<i class="mtier" aria-hidden="true">' + BADGE_TIER[id] + '</i>' : ''; }
   function openBadges(from) {
     badgeProgress.m = null; awardLadders(true);
     var have = store.get('badges', {}), total = 0, got = 0;
@@ -3298,7 +3302,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       return '<h3 class="bshelf">' + sh[0] + '<small>' + gotN + '/' + sh[1].length + '</small></h3><div class="medals">' + sh[1].map(function (b) {
         var on = !!have[b.id], pr = on ? null : badgeProgress(b.id); total++; if (on) got++;
         return '<button class="medal rar-' + (RARITY[b.id] || 'c') + (on ? ' on' : '') + '" data-badge="' + b.id + '" aria-label="' + b.name + ', ' + RNAME[RARITY[b.id] || 'c'] + (on ? ', earned' : ', not yet') + '">' +
-          '<span class="mdisc"><svg viewBox="0 0 24 24" aria-hidden="true">' + BADGE_ICON[b.id] + '</svg></span><span class="mname">' + b.name + '</span>' +
+          '<span class="mdisc"><svg viewBox="0 0 24 24" aria-hidden="true">' + BADGE_ICON[b.id] + '</svg>' + tierMark(b.id) + '</span><span class="mname">' + b.name + '</span>' +
           (pr ? '<span class="mbar"><i style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></i></span>' : '') + '</button>';
       }).join('') + '</div>';
     }).join('');
@@ -3320,7 +3324,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (cur) { pop.classList.remove('on'); sel(null); return; }
     var when = store.get('badges', {})[id], pr = when ? null : badgeProgress(id), r = RARITY[id] || 'c';
     pop.dataset.id = id; pop.className = 'badgepop rar-' + r;
-    pop.innerHTML = '<span class="bp-disc"><svg viewBox="0 0 24 24" aria-hidden="true">' + BADGE_ICON[id] + '</svg></span><span class="bp-t"><em>' + RNAME[r] + '</em><b>' + b.name + '</b><span>' + b.d + '</span>' +
+    pop.innerHTML = '<span class="bp-disc"><svg viewBox="0 0 24 24" aria-hidden="true">' + BADGE_ICON[id] + '</svg>' + tierMark(id) + '</span><span class="bp-t"><em>' + RNAME[r] + '</em><b>' + b.name + '</b><span>' + b.d + '</span>' +
       (when ? '<small>Earned' + (typeof when === 'string' ? ' ' + (/^\d{4}-\d\d-\d\d$/.test(when) ? dayName(when) : when) : '') + '</small>' : pr ? '<span class="bp-bar"><i style="width:' + Math.round(pr[0] / pr[1] * 100) + '%"></i></span><small>' + pr[0].toLocaleString('en-US') + ' of ' + pr[1].toLocaleString('en-US') + '</small>' : '<small>Not yet</small>') + '</span>';
     void pop.offsetWidth; pop.classList.add('on'); sel(id); buzz(8);
     var md = document.querySelector('.medal[data-badge="' + id + '"]');   // the card never covers the badge it describes
