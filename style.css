@@ -4578,11 +4578,12 @@ html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-
   html:not(.large) body .app.app.app:has(.trypill):has(#nextBox:not([hidden])) #lvRow { display: flex !important; }
   html:not(.large) body .app.app.app:has(.trypill):has(#nextBox:not([hidden])) #lvRow[hidden] { visibility: hidden; }
 }
-/* 4. The cleared Weekly map: its one button sits right under the result line and "a new one comes on Monday" right under
-   the button, as on the daily cleared screen (it was centred in the old Pour and tray room, with a gap above it and the
-   line at the foot of the screen). The map doesn't move: only the rows under it change. */
+/* 4. A cleared map with one button (the Weekly map's "See the Weekly map leaderboard", a level's "Next: ..."): the button
+   sits right under the result line and the footer line ("a new one comes on Monday", "New maps in ...") right under the
+   button, as on Pro's cleared screen (it was centred in the old Pour and tray room, with a gap above it and the line at
+   the foot of the screen). The map doesn't move: only the rows under it change. */
 @media (orientation: portrait) and (max-width: 699px) {
-  html:not(.large) body[data-tier="w"] .app.app:not(:has(.trypill)) .ctl-bot #nextBox:not([hidden]) { flex: none !important; justify-content: flex-start !important; }
+  html:not(.large) body .app.app.app:not(:has(.trypill)) .ctl-bot #nextBox:not([hidden]):not(:has(.nextrow)) { flex: none !important; justify-content: flex-start !important; }
 }
 /* 5. One map size for every level and mode (5x5, 7x7, 8x8, the Weekly map, Rush, Practice, Past days). The map's height
    is the screen less the rows under it; the rows that change with the mode (the level's row, the tray caption, the colour
@@ -4600,21 +4601,22 @@ html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-
    its word). A word too long for its quarter on a very narrow phone still gets its room. */
 html body #dlgBoard .fmts .dbtn, html body #dlgBoard .fmts.lv .dbtn { flex: 1 1 0 !important; min-width: max-content !important; padding: 0 6px !important; }
 /* 7. Empty stone wells, dark: the same well as light's, mirrored. Light sinks a darker dot (ink at 18%) into its tan well;
-   dark sinks a cream dot (cream at 22%) into its deep well, and both wells carry a soft lip on their lower edge. */
-html:root[data-theme="dark"] body .plate.empty::after { background: rgba(243, 230, 214, .22); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55); }
-html:root[data-theme="dark"] body .plate.empty { box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 236, 230, .16), 0 0 0 1px rgba(243, 230, 214, .14) !important; }
+   dark sinks a cream dot (cream at 34%) into its deep well, and both wells carry a soft lip on their lower edge. */
+html:root[data-theme="dark"] body .plate.empty::after { background: rgba(243, 230, 214, .34); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .55); }
+html:root[data-theme="dark"] body .plate.empty { box-shadow: inset 0 3px 4px rgba(0, 0, 0, .6), inset 0 -1px 0 rgba(255, 236, 230, .16), 0 0 0 1px rgba(243, 230, 214, .2) !important; }
 html:root[data-theme="light"] body .plate.empty { box-shadow: inset 0 3px 5px rgba(50, 28, 14, .45), inset 0 -2px 2px rgba(255, 255, 255, .25), 0 0 0 1px rgba(58, 26, 18, .14) !important; }
 /* 8. A stone in the tray that can't be picked up (a finished Rush, the water running) is greyed like Pour, Undo and the
    chips beside it */
 #tray .plate .tstone:disabled { opacity: .5; filter: grayscale(.7) drop-shadow(0 3px 2px rgba(40, 20, 10, .25)); }
-/* 9. The colour key's arrow line shows only while arrows are on the map (app.js marks the key "noar" when none are) */
-#legend.noar .li:has(> .lg.ar) { display: none !important; }
+/* 9. Beginner's key line "arrow = where water goes" and its Arrows chip under the map show only while arrows are on the
+   map (app.js marks both "noar" when none are: before the first pour, under the water, once a stone is down) */
+#legend.noar .li:has(> .lg.ar), #lvRow.noar .lvp.p-arrow { display: none !important; }
 /* 10. Play sheet: the cleared check sits 4px further from the row's words (it almost touched them) */
 #dlgDiff .diffopt > .lvbadge { left: 36px !important; }
 /* 11. Badges of one family share its icon; each step now carries its own small mark (I to V) on the disc's lower edge,
    in the disc's own colours, so a family's badges never look identical */
 .mdisc .mtier, .bp-disc .mtier { position: absolute; right: -3px; bottom: -3px; min-width: 20px; height: 20px; padding: 0 4px; box-sizing: border-box; border-radius: 10px;
-  display: grid; place-items: center; font-weight: 800; font-size: 10.5px; line-height: 1; letter-spacing: .02em; pointer-events: none;
+  display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 10.5px; line-height: 1; letter-spacing: .04em; pointer-events: none;
   background: var(--card); color: var(--ink); box-shadow: 0 0 0 2px var(--rc2); }
 .bp-disc { position: relative; }
 .medal:not(.on) .mdisc .mtier { color: var(--muted); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rc) 55%, transparent); }

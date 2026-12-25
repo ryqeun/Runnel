@@ -824,7 +824,7 @@
     }
     curDirs = dirs;
     var arOn = false; if (dirs && !perfect) for (var ai = 0; ai < dirs.length; ai++) { if (dirs[ai] && dirs[ai] !== 16 && day.stones.indexOf(ai) < 0 && !(view && view.wet && view.wet[ai])) { arOn = true; break; } }
-    $('legend').classList.toggle('noar', !arOn);   // Build 141: the key explains arrows only while arrows are on the map (its rows stay reserved, so nothing moves)
+    $('legend').classList.toggle('noar', !arOn); $('lvRow').classList.toggle('noar', !arOn);   // Build 141: the key explains arrows only while arrows are on the map (its rows stay reserved, so nothing moves)
     var ps = perfect ? perfectSol || { pour: P.pour, stones: answerOf(P) } : null;   // the answer is worked out only when it is shown
     var still = perfect ? (flipRiver ? null : runPour(ps.pour, ps.stones)) : preview ? null : flipRiver ? null : view;   // the water that stays on the map (not a preview)
     if (perfect) paint(cells, W, still, ps.stones, null, true);   // switching: start dry, the water then flows in
