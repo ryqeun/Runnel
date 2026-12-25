@@ -1537,6 +1537,7 @@
   function unlockAudio() {
     if ((!settings.sound && !settings.music) || document.hidden) return;
     audioMode(); wakeCtx();
+    if (settings.sound) loadEffects();
     if (settings.music && !musicTimer) startMusic();
   }
   ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (ev) { document.addEventListener(ev, unlockAudio, true); });
@@ -1610,10 +1611,36 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var at = Date.now();
     setTimeout(function () { if (sndAt < at - 5) uiSound('tap'); }, 70);
   });
+  /* Recorded sounds (build 139): real recordings for the common moments, mixed so the quiet, frequent ones sit low
+     and the rare ones are fuller. Effects (about 80 KB) load on the first tap with sound on; the music loop loads only
+     when Music is turned on. Until a file has arrived, the generated sound above plays instead. */
+  var SAMPLES = { tap: ['tap', 0.32], stone: [['stone_1', 'stone_2'], 0.8], lift: ['lift', 0.62], fizz: ['fire_out', 0.78], short: ['short', 0.72], win: ['win', 0.82] };
+  var sampleBuf = {}, sampleAsked = {}, SND_V = '1';
+  function loadSample(file, then) {
+    if (sampleBuf[file]) { if (then) then(sampleBuf[file]); return; }
+    if (sampleAsked[file]) return; sampleAsked[file] = 1;
+    try { var X = audioCtx();
+      fetch('sounds/' + file + '.m4a?v=' + SND_V).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+        .then(function (a) { return new Promise(function (ok, no) { X.decodeAudioData(a, ok, no); }); })
+        .then(function (b) { sampleBuf[file] = b; if (then) then(b); }, function () { sampleAsked[file] = 0; });   // a failed load can be tried again later
+    } catch (e) { sampleAsked[file] = 0; }
+  }
+  function loadEffects() { Object.keys(SAMPLES).forEach(function (k) { [].concat(SAMPLES[k][0]).forEach(function (f) { loadSample(f); }); }); }
+  var lastTake = {};
+  function playSample(name, when) {
+    var spec = SAMPLES[name]; if (!spec) return false;
+    var takes = [].concat(spec[0]), f = takes.length > 1 ? takes[(lastTake[name] = ((lastTake[name] || 0) + 1 + ((Math.random() * (takes.length - 1)) | 0)) % takes.length)] : takes[0];   // never the same take twice in a row
+    var b = sampleBuf[f]; if (!b) { loadSample(f); return false; }
+    var X = audioCtx(), src = X.createBufferSource(), g = X.createGain(), t = X.currentTime + (when || 0) + 0.005;
+    src.buffer = b; src.playbackRate.value = name === 'win' || name === 'short' ? 1 : 0.96 + Math.random() * 0.08;   // a little change in pitch, so a sound heard often never repeats exactly
+    g.gain.value = spec[1]; src.connect(g); g.connect(sndOut()); src.start(t);
+    duckMusic(b.duration);
+    return true;
+  }
   function sfx(name, when) {
     if (!settings.sound || document.hidden) return;
     sndAt = Date.now();
-    try { var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume(); (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
+    try { var X = audioCtx(); if (X.state !== 'running' && X.state !== 'closed') X.resume(); if (playSample(name, when)) return; (FX[name] ? FX[name](X, X.currentTime + (when || 0) + 0.005) : zzfxCore.apply(null, SFX[name])); } catch (e) {}
   }
   function drip(k, n) { if (settings.sound) tone(SCALE[Math.min(SCALE.length - 1, k)], 0, 0.14, 0.05); }
   /* The water's sound, laid out on the audio clock for the whole pour at once, so it moves with the water:
@@ -1650,7 +1677,8 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     try { var t = f.X.currentTime; f.g.gain.cancelScheduledValues(t); f.g.gain.setTargetAtTime(0.0001, t, 0.03); f.nodes.forEach(function (o) { try { o.stop(t + 0.12); } catch (e) {} }); } catch (e) {}
   }
   function chime(quiet) { if (settings.calm) return;
-    if (settings.sound) [523.25, 659.25, 783.99, 1046.5].forEach(function (f, k) { tone(f, k * 0.085, 0.5, 0.07, true); tone(f * 2, k * 0.085 + 0.01, 0.25, 0.012, true); tone(f, k * 0.085 + 0.24, 0.45, 0.018, true); });   // up the chord, with a soft echo
+    if (settings.sound && !document.hidden && sampleBuf.win) { try { playSample('win'); } catch (e) {} }
+    else if (settings.sound) [523.25, 659.25, 783.99, 1046.5].forEach(function (f, k) { tone(f, k * 0.085, 0.5, 0.07, true); tone(f * 2, k * 0.085 + 0.01, 0.25, 0.012, true); tone(f, k * 0.085 + 0.24, 0.45, 0.018, true); });   // up the chord, with a soft echo
     if (!quiet) buzz(30); }
   function thock() { sfx('stone'); }
 
@@ -3515,20 +3543,28 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (!$('dlgCollection').open) pushDlg('dlgCollection');
   }
 
-  /* ---------- Music: soft generated water tones, off by default ---------- */
-  var musicTimer = 0, MSCALE = [392, 440, 523.25, 587.33, 659.25, 783.99];
-  function startMusic() {
-    stopMusic();
-    var tick = function () {
-      if (!settings.music || !actx || actx.state !== 'running') return;   // still locked (iPhone before the first tap): wait, don't queue notes
-      var f = MSCALE[(Math.random() * MSCALE.length) | 0] / (Math.random() < 0.3 ? 2 : 1);
-      if (f < 300) f *= 2;   // phone speakers barely play the low notes
-      tone(f, 0, 2.6, 0.03, true);
-      if (Math.random() < 0.35) tone(f * 1.5, 0.5, 2.2, 0.015, true);
-    };
-    audioMode(); wakeCtx(); tick(); musicTimer = setInterval(tick, 2600);
+  /* ---------- Music: a recorded loop (sounds/music.m4a), off by default ----------
+     Loaded only once Music is turned on, played with Web Audio as a seamless loop (an audio tag leaves a gap),
+     lowered a little while an effect plays, stopped when the page is hidden. musicTimer is 1 while it should play. */
+  var musicTimer = 0, musicSrc = null, musicGain = null, MUSIC_VOL = 0.5;
+  function musicBus() { var X = audioCtx(); if (!musicGain || musicGain.context !== X) { musicGain = X.createGain(); musicGain.gain.value = MUSIC_VOL; musicGain.connect(X.destination); } return musicGain; }
+  function duckMusic(len) {
+    if (!musicSrc || !musicGain) return;
+    try { var X = musicGain.context, t = X.currentTime, g = musicGain.gain; g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOL * 0.6, t, 0.03); g.setTargetAtTime(MUSIC_VOL, t + Math.min(2, len || 0.4), 0.25); } catch (e) {}
   }
-  function stopMusic() { clearInterval(musicTimer); musicTimer = 0; }
+  function startMusic() {
+    stopMusic(); musicTimer = 1;
+    audioMode(); wakeCtx();
+    loadSample('music', function (b) {
+      if (!musicTimer || musicSrc || !settings.music || document.hidden) return;
+      try { var X = audioCtx(), src = X.createBufferSource(), bus = musicBus(), t = X.currentTime;
+        src.buffer = b; src.loop = true; src.connect(bus);
+        bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(0.0001, t); bus.gain.exponentialRampToValueAtTime(MUSIC_VOL, t + 1.2);   // fade in, never a jump
+        src.start(t); musicSrc = src;
+      } catch (e) {}
+    });
+  }
+  function stopMusic() { musicTimer = 0; var src = musicSrc; musicSrc = null; if (src) try { var t = src.context.currentTime; musicGain.gain.cancelScheduledValues(t); musicGain.gain.setTargetAtTime(0.0001, t, 0.08); src.stop(t + 0.4); } catch (e) { try { src.stop(); } catch (e2) {} } }
 
   /* ---------- Guided intro: learn by doing on a tiny map ---------- */
   var LEARN = { w: 4, h: [7, 3, 1, 1, 5, 7, 9, 2, 3, 3, 2, 2], spring: 0, flowers: [3, 10] };

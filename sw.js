@@ -27,8 +27,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   const u = new URL(req.url);
   if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/')) return;
-  // Pictures and fonts never change under the same address: answer from the cache at once, fetch only if missing.
-  if (u.pathname.startsWith('/icons/') || u.pathname.startsWith('/fonts/')) {
+  // Pictures, fonts and sounds never change under the same address: answer from the cache at once, fetch only if missing.
+  if (u.pathname.startsWith('/icons/') || u.pathname.startsWith('/fonts/') || u.pathname.startsWith('/sounds/')) {   // sounds too: cached the first time the game plays them, never before
     const ck = cacheKey(u);
     e.respondWith(caches.match(ck).then(hit => hit || fetch(req).then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(ck, copy)); } return res; })));
     return;
