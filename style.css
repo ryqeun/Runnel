@@ -4568,7 +4568,7 @@ html:root[data-theme="light"] body .ctl-bot .lvp { box-shadow: inset 0 0 0 1px r
 .cell.bloom .flw .fx-ember circle, .cell.bloom .flw .fx-ember circle + circle { animation: ember13 .3s ease-out forwards !important; }
 @keyframes ember13 { 0% { opacity: .4; } 100% { opacity: 0; } }
 /* 2. Height numbers, dark: a clearly maroon chip (#4A1220, the segmented controls' trough; the near-black #23060E read as
-   black), cream digit (12.9:1) and the same 1px cream hairline. Light keeps its mirror: cream chip, ink digit, 1px ink hairline. */
+   black), cream digit (13.8:1) and the same 1px cream hairline. Light keeps its mirror: cream chip, ink digit, 1px ink hairline. */
 html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-theme="dark"] body.nums:not(.hc) .mini.learn .cell .n, html:root[data-theme="dark"] body:not(.hc) #dlgHelp .mini .cell .n {
   background: #4A1220 !important; color: #FFF4E6 !important; box-shadow: 0 0 0 1px rgba(243, 230, 214, .85), 0 1px 0 1px rgba(0, 0, 0, .3) !important; }
 /* 3. Past days and Practice, a cleared map: the result line keeps its place (the level's row, or its empty slot, stays
@@ -4590,7 +4590,7 @@ html:root[data-theme="dark"] body.nums:not(.hc) .board .cell .n, html:root[data-
    key, Rush's chip row and time bar) now count as one fixed allowance: Beginner's, the most any level needs (level row
    30 + caption 22 + a two-line key and its link 76 = 128px; 152px under 420px wide, where that key takes three lines).
    A mode that needs less leaves the rest free under the rows; a rarer longer key still takes its room from the map, so
-   the page never scrolls. 500x813: 436px on every map; 500x725: 348px; 500x647: 270px. */
+   the page never scrolls. 500x813: 405px on every map; 500x725: 317px; 500x647: 239px. */
 @media (orientation: portrait) and (max-width: 699px) {
   html:not(.large) body .app { --e13: 128px; --fit: calc(var(--pt) + var(--pb) + var(--hd) + var(--st) + var(--ht) + var(--pd) + var(--tr) + 7 * var(--g) + max(var(--e13), var(--lv) + var(--tl) + var(--lg) + var(--ch) + var(--rb, 0px))) !important; }
 }
