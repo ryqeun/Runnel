@@ -4509,3 +4509,13 @@ html:root[data-theme] body .le-trail li:nth-child(3) .le-txt > span b { color: i
 html:root[data-theme="dark"] body :is(.pillseg, #dlgBoard .fmts) { background: #4A1220 !important; border-color: #F3E6D6 !important;
   box-shadow: inset 0 0 0 2px #22060D, inset 0 4px 5px -2px rgba(0, 0, 0, .45) !important; }
 html:root[data-theme="dark"] body :is(.pillseg > button:not([aria-pressed="true"]), #dlgBoard .fmts .dbtn:not([aria-pressed="true"])) { color: #D9C2B4 !important; }
+/* 1 (8x8 and Rush). The stone tray is exactly the rows counted for it: an old 56px floor made it 2px taller than its
+   54px on 8x8 maps and in Rush, so the map was 2px smaller while played and grew 2px on the result */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .ctl-bot .tray { min-height: 0 !important; height: calc(var(--tr) + var(--tl)) !important; box-sizing: border-box; }
+}
+/* 6. Results' week and Stats' days are one strip: the same circle size in both sheets (they took the width of their
+   card, so Results' circles were a pixel or two smaller than Stats'), the same 6px gaps, centred. 52px circles, or
+   less on a narrow phone, worked out from the screen width so both sheets get the very same size. */
+.cal { --wk: min(52px, calc((100vw - 128px) / 7)); grid-template-columns: repeat(7, var(--wk)) !important; justify-content: center; gap: 6px !important; }
+.cal > * { width: var(--wk); height: var(--wk); box-sizing: border-box; }
