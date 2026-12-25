@@ -4623,3 +4623,7 @@ html:root[data-theme="light"] body .plate.empty { box-shadow: inset 0 3px 5px rg
   background: var(--card); color: var(--ink); box-shadow: 0 0 0 2px var(--rc2); }
 .bp-disc { position: relative; }
 .medal:not(.on) .mdisc .mtier { color: var(--muted); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--rc) 55%, transparent); }
+/* Build 141: Settings' Back up / Restore buttons carry the same 2px ring in both themes (light ink, dark cream), so they sit identically */
+html:root body .srow .sbtns .sbtn { border: 2px solid #3A1A12 !important; box-sizing: border-box; }
+html:root[data-theme="dark"] body .srow .sbtns .sbtn { border-color: #F3E6D6 !important; }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .srow .sbtns .sbtn { border-color: #F3E6D6 !important; } }
