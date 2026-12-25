@@ -671,7 +671,7 @@
       });
     }
     var g = svg.childNodes, old = Object.keys(svg._keys), superset = !redraw && svg._size === size && old.every(function (k) { return keys[k]; });
-    var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, now - svg._t)) : 0;
+    var now = Date.now(), grow = superset && svg._live === river && fresh.length ? Math.max(40, Math.min(420, Math.round((now - svg._t) * .7))) : 0;   // Build 140: a stretch grows in a little faster than the pour's step, so the water has visibly reached a fire on the step it goes out (and its pip turns to a drop); it grew for the whole step and started a frame late, so the count ran ahead of the water
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) grow = 0;
     if (!superset) { for (var q = 0; q < 4; q++) g[q].textContent = ''; svg._pool = 0; fresh = Object.keys(keys).map(function (k) { return keys[k]; }); }
     else if (!fresh.length) { g[3].textContent = ''; svg._live = river; return; }   // nothing new: the water front is gone
@@ -795,7 +795,7 @@
     var arrowsShown = arrowsHere();
     var lg = '<span class="li"><span class="lg hi"></span>sandy = high</span><span class="li"><span class="lg lo"></span>dark green = low</span>';
     if (arrowsShown) lg += '<span class="li"><span class="lg ar">&#9662;</span>arrow = where water goes</span><span class="li"><span class="lg pit"></span>circle = water stops here</span>';
-    var featNew = ((f.rock && f.rock.length) || (f.sink && f.sink.length)) && store.get('seenRocks:' + diff, 0) < 3;
+    var featNew = ((f.rock && f.rock.length) || (f.sink && f.sink.length)) && Math.max(store.get('seenRocks:' + diff, 0), diff === 'w' ? store.get('seenRocks:p', 0) : 0) < 3;   // Build 140: the Weekly map's rocks and holes are Pro's: once Pro has taught them, the Weekly map's key and its reserved rows are Pro's too (it kept two extra key lines for weeks, so its 8x8 map was 24px smaller than Pro's)
     var lvl = practice ? (practice.past ? practice.pd : '') : diff, keyColours = lvl === 'i' || lvl === 'p' || lvl === 'w';   // no arrows on these levels, so the colour key stays (one short line)
     if (f.rock && f.rock.length && (newbie || featNew)) lg += '<span class="li"><span class="lg rkl"></span>rock = blocked</span>';
     if (f.sink && f.sink.length && (newbie || featNew)) lg += '<span class="li"><span class="lg skl"></span>hole = water falls in and stops here</span>';
