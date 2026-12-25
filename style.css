@@ -4519,3 +4519,6 @@ html:root[data-theme="dark"] body :is(.pillseg > button:not([aria-pressed="true"
    less on a narrow phone, worked out from the screen width so both sheets get the very same size. */
 .cal { --wk: min(52px, calc((100vw - 128px) / 7)); grid-template-columns: repeat(7, var(--wk)) !important; justify-content: center; gap: 6px !important; }
 .cal > * { width: var(--wk); height: var(--wk); box-sizing: border-box; }
+/* Past days: a level cleared in a replay carries the class "replay", which also picked up the replay player's 8px
+   margins, so those rows were 16px taller and their tiles sat 8px lower than the tiles beside them */
+.pastlist .pbtn.replay { margin: 0 !important; }
