@@ -4440,3 +4440,44 @@ html body .app.app:has(.trypill) #legend[hidden] { display: flex !important; }
 /* The greeting's dashed path between the three levels: the same strength in both themes (dark's hairline vanished on the page) */
 html:root[data-theme="light"] body .sp-trail::before { border-top-color: rgba(58, 26, 18, .2) !important; }
 html:root[data-theme="dark"] body .sp-trail::before { border-top-color: rgba(243, 230, 214, .2) !important; }
+/* Build 139: round 11 look fixes */
+/* 1. The map is one size from the first tap to the result, on every mode (today's maps, Past days, Practice, the Weekly
+   map, Rush). On phones the map's height is the screen less the rows under it, and every one of those rows is now
+   counted from the mode and the map alone, never from the moment: the colour key reserves the lines its longest version
+   will take on this map (app.js marks #keyRow with data-k, the most items it will hold while the map is played, set once
+   per map; Beginner's arrow items join after the first pour), "How does this work?" always has its line, the chips row
+   only counts where it is always there (Rush's Skip), and Rush has no tray caption. A finished map lays its result out
+   in the room that Pour and the stone tray had, so nothing can push the map smaller or let it grow. */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app { --lg: 28px !important; --ch: 0px !important; }
+  html:not(.large) body[data-tier="r"] .app { --ch: 50px !important; --tl: 0px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="2"], #keyRow[data-k="3"]) { --lg: 52px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="4"], #keyRow[data-k="5"]) { --lg: 76px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="6"], #keyRow[data-k="7"]) { --lg: 100px !important; }
+  /* the key's box is always its reserved height while the map is played; a finished map drops it (today's maps and
+     the Weekly map say "done" in their result line) and the result takes the room */
+  html:not(.large) body .ctl-bot #keyRow { height: var(--lg) !important; }
+  html:not(.large) body .app:not(:has(.trypill)):has(#legend[hidden]):has(#howLink[hidden]):has(#nextBox:not([hidden])) #keyRow { display: none !important; }
+  /* a chip row that only shows on a finished map (today's "Show the answer") keeps a real height of its own */
+  html:not(.large) body .app:not(:has(.trypill)) #chips:not(:empty) { height: 44px !important; min-height: 0; }
+  /* "New maps in ..." waits for the result: while the water runs it would add a row and squeeze the map */
+  html:not(.large) body .app:has(#nextBox[hidden]) #foot { display: none !important; }
+  /* Past days and Practice: the colour key sits at the foot of the screen in both states, and on a finished map the
+     result's buttons fill the room between the result line and the key, centred in it (Practice's one Next button had
+     an 80px hole under it, and a two-line result line pushed the map 17px smaller) */
+  html:not(.large) body .app:has(.trypill) .ctl-bot #keyRow { margin-top: auto !important; }
+  html:not(.large) body .app.app:has(.trypill) .ctl-bot #nextBox:not([hidden]) { flex: 1 0 auto !important; height: auto !important; min-height: 0 !important;
+    justify-content: center !important; margin: 0 !important; }
+  html:not(.large) body .app.app:has(.trypill):has(#nextBox:not([hidden])) .ctl-bot #hint { height: auto !important; min-height: var(--ht) !important; }
+}
+@media (orientation: portrait) and (min-width: 420px) and (max-width: 480px) {
+  html:not(.large) body .app:has(#keyRow[data-k="5"]) { --lg: 100px !important; }
+}
+@media (orientation: portrait) and (min-width: 400px) and (max-width: 419px) {
+  html:not(.large) body .app:has(#keyRow[data-k="4"], #keyRow[data-k="5"]) { --lg: 100px !important; }
+}
+@media (orientation: portrait) and (max-width: 399px) {
+  html:not(.large) body .app:has(#keyRow[data-k="3"]) { --lg: 76px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="4"]) { --lg: 100px !important; }
+  html:not(.large) body .app:has(#keyRow[data-k="5"], #keyRow[data-k="6"], #keyRow[data-k="7"]) { --lg: 124px !important; }
+}

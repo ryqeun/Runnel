@@ -800,6 +800,7 @@
     if ($('legend')._h !== lg) { $('legend')._h = lg; $('legend').innerHTML = lg; }
     $('legend').hidden = (!newbie && !featNew && !keyColours) || doneLay || !!(practice && !practice.past);   // Rush and Practice: no key line under the board (it pushed Skip and How does this work? off the screen)
     $('howLink').hidden = doneLay || perfect;
+    var kr = $('keyRow'); if (kr._p !== P) { kr._p = P; kr.dataset.k = (practice ? !practice.rush : newbie || featNew || keyColours) ? 2 + ((!practice ? diff === 'b' : practice.past ? practice.pd === 'b' : (practice.k || 1) <= PRACTICE_ARROWS) ? 2 : 0) + (f.rock && f.rock.length && (newbie || featNew) ? 1 : 0) + (f.sink && f.sink.length && (newbie || featNew) ? 1 : 0) : 0; }   // Build 139: the most items this map's colour key will hold while it is played (arrows join after the first pour), set once per map, so the phone layout reserves its rows up front and the map never changes size
     var bl = $('bonusLine'), g = practice ? null : bonusFor();
     bl.hidden = !g;
     if (g) { bl.className = 'bonus' + (day.bonusDone ? ' got' : ''); bl.textContent = (day.bonusDone ? '\u2605 Bonus done: ' : '\u2606 Bonus: ') + g.text; }
