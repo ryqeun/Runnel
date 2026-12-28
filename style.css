@@ -4639,3 +4639,16 @@ html:root[data-theme="dark"] body .srow .sbtns .sbtn { border-color: #F3E6D6 !im
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cal .w-good { color: #5C0A18 !important; } }
 /* Sub-lines in Settings and the menu, and small notes, at 14px */
 .srow-t small, .mrow-t small { font-size: 14px !important; }
+/* Build 144: the short-phone room reaches every map. Build 139's key-size rules name the key inside :has(), which
+   outranked build 143's --lg: 0, so 7x7 and 8x8 maps kept an empty band. This rule names the key the same way. */
+@media (orientation: portrait) and (max-width: 699px) and (max-height: 700px) {
+  html:root:not(.large) body .app:has(#keyRow[data-k]), html:root:not(.large) body .app.app:has(#keyRow) { --lg: 0px !important; --e13: 52px !important; }
+  /* with the key hidden, How to play stays one tap away in the header, also for returning players */
+  html:root:not(.large) body header #btnHelp[hidden] { display: inline-grid !important; }
+}
+/* No stray gap between the stone tray and the colour key on Practice and Past days */
+html:not(.large) body .app:has(.trypill) .ctl-bot #keyRow { margin-top: 0 !important; }
+/* Disabled Undo in light: still clearly off, but readable (about 5:1) */
+html:root[data-theme="light"] body #stUndo[disabled], html:root[data-theme="light"] body #stUndo[disabled] .ucount { color: #6B5647 !important; }
+/* Play sheet: "Locked: finish ... first" reads like the other sub-lines, not bold */
+#dlgDiff .diffopt .tstat { font-weight: 500 !important; }
