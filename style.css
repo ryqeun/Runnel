@@ -4631,7 +4631,7 @@ html:root[data-theme="dark"] body .srow .sbtns .sbtn { border-color: #F3E6D6 !im
    "How does this work?" took (help stays one tap away on the header's ? button and in the menu), so 8x8 squares
    grow from about 24px to about 36px. Every level and mode keeps one map size. */
 @media (orientation: portrait) and (max-width: 699px) and (max-height: 700px) {
-  html:not(.large) body #keyRow { display: none !important; }
+  html:root:not(.large) body .app #keyRow, html:root:not(.large) body .app #keyRow.keyrow, html:root:not(.large) body .app #howLink, html:root:not(.large) body .app #legend { display: none !important; }
   html:not(.large) body .app, html:not(.large) body .app.app[class] { --e13: 52px !important; --lg: 0px !important; }
 }
 /* Dark Stats: a played day is a cream disc, so its number is maroon, not white */
