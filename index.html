@@ -56,7 +56,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="144">
+<meta name="runnel-build" content="145">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -157,7 +157,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can’t pass them, and stones can’t go on them.</span></div>
     <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>On Pro, the Weekly map and harder Rush and Practice maps. Water that reaches a hole falls in and stops there. A stone covers a hole, so water can’t fall in.</span></div>
     <div class="tip"><span class="tip-ic ti t-ht" aria-hidden="true"><span class="ti-ht"><i></i><i></i><i></i></span></span><span><b>Colours</b>Dark green is low ground, sandy is high ground. <span id="holdTip">Press and hold</span> a square to see its height.</span></div>
-    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, and on early Rush and Practice maps. After your first pour, arrows show where the water runs on its own. For your first 5 pours they cover the whole map. After that, they show only the water’s path, and only while no stones are on the map.</span></div>
+    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, and on early Rush and Practice maps. After your first pour, arrows show where the water runs on its own. In Rush, Practice and your first 5 pours they cover the whole map and follow your stones. After that, on Beginner, they show only the water’s path, and only while no stones are on the map.</span></div>
   </div>
   <h3 class="hh">Your tools</h3>
   <div class="tips">
@@ -351,7 +351,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <div class="sgroup">
       <div class="srow"><span class="srow-t"><span id="lbl-large">Larger text</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-large" data-set="large"><i></i></button></div>
       <div class="srow"><span class="srow-t"><span id="lbl-contrast">High contrast</span><small id="desc-contrast">Bold outlines, striped water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-contrast" aria-describedby="desc-contrast" data-set="contrast"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, badge pop-ups or win chimes</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, pop-ups, win chimes or moving water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
     </div>
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">

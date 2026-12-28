@@ -4652,3 +4652,45 @@ html:not(.large) body .app:has(.trypill) .ctl-bot #keyRow { margin-top: 0 !impor
 html:root[data-theme="light"] body #stUndo[disabled], html:root[data-theme="light"] body #stUndo[disabled] .ucount { color: #6B5647 !important; }
 /* Play sheet: "Locked: finish ... first" reads like the other sub-lines, not bold */
 #dlgDiff .diffopt .tstat { font-weight: 500 !important; }
+/* Build 145: the heights are printed on the squares, with no chip behind them. The digit takes the ink that reads on its
+   square (ink on sand and light green, cream on the dark greens, height 3 and under), with a thin halo of the opposite
+   colour so it still reads where the river or a stone passes under it. Same in light and dark: the squares don't change. */
+html:root body:not(.hc) .board .cell .n, html:root body:not(.hc) .board.svgriver .cell .n, html:root body:not(.hc) .board.board-8 .cell .n,
+html:root body.nums:not(.hc) .board .cell .n, html:root body.nums:not(.hc) .mini.learn .cell .n, html:root body:not(.hc) #dlgHelp .mini .cell .n,
+html:root[data-theme] body.nums:not(.hc) .board .cell .n, html:root[data-theme] body.nums:not(.hc) .mini.learn .cell .n, html:root[data-theme] body:not(.hc) #dlgHelp .mini .cell .n {
+  background: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; min-width: 0 !important;
+  left: calc(var(--cs, 44px) * .09) !important; top: calc(var(--cs, 44px) * .04) !important; line-height: 1 !important;
+  color: #2A120C !important; -webkit-text-stroke: .2em #FFF4E6 !important; paint-order: stroke fill; font-weight: 800 !important;
+  text-shadow: none !important; letter-spacing: 0; }
+html:root body:not(.hc) .board .cell.darkh .n, html:root body.nums:not(.hc) .board .cell.darkh .n, html:root body.nums:not(.hc) .mini.learn .cell.darkh .n,
+html:root body:not(.hc) #dlgHelp .mini .cell.darkh .n, html:root[data-theme] body.nums:not(.hc) .board .cell.darkh .n, html:root[data-theme] body.nums:not(.hc) .mini.learn .cell.darkh .n,
+html:root[data-theme] body:not(.hc) #dlgHelp .mini .cell.darkh .n {
+  color: #FFF4E6 !important; -webkit-text-stroke: .2em #173A16 !important; }
+html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.svgriver .cell .n, html:root[data-theme] body .board.board-8 .cell .n, html:root[data-theme] body .board.svgriver.board-8 .cell .n {
+  font-size: clamp(13px, calc(var(--cs, 44px) * .32), 22px) !important; }
+/* The no-arrows line now says which colour is high and which is low, on every screen, so the separate colour key goes:
+   it said the same thing twice on tall phones, and short phones had to hide it. */
+html:root body .app.app #keyRow, html:root body .app.app #keyRow.keyrow, html:root:not(.x) body .app.app .ctl-bot #keyRow { display: none !important; }
+html:root body .app.app:has(#keyRow), html:root body .app.app:has(#keyRow[data-k]) { --lg: 0px !important; }
+/* Play sheet: a locked level's "Locked: finish ... first" is in the same muted colour as every other sub-line (it was in ink,
+   so it read heavier than the level's own name) */
+html:root[data-theme] body #dlgDiff .diffopt.locked .tstat, #dlgDiff .diffopt.locked .tstat { color: var(--muted) !important; font-weight: 500 !important; }
+/* Build 145, round 17 fixes */
+/* The shine is one stream: flat ends, so a glint that crosses from one square into the next stays one glint (round
+   ends split it into two blobs at every square edge) */
+html:root body .river .sheen line { stroke-linecap: butt !important; }
+/* Drip stands in the middle of its square, on its pool where the river starts (it sat to the right of the pool, clear
+   of the old number chip, so Drip looked doubled) */
+html:root body .svgriver .cell.spring .drip, html:root body .board .cell.spring .drip, html:root body .mini .cell.spring .drip { inset: 15% 27% 27% !important; }
+/* How to play pictures: between loops only the water fades, never the whole picture (it blinked to the page colour) */
+html:root body #dlgHelp .demo .mini.dfade { opacity: 1 !important; transform: none !important; }
+#dlgHelp .demo .mini .river { transition: opacity .35s ease; } #dlgHelp .demo .mini.dfade .river { opacity: 0 !important; }
+/* Pour on stones you already poured: it looks off, and a tap says why (it read "Pour again" and then refused) */
+html:root body #pourGo.repeat { opacity: .55; filter: saturate(.6); box-shadow: none !important; transform: none !important; }
+/* Holes chip, dark: the pit reads as a pit (the black centre vanished into the dark chip, leaving an empty ring) */
+html:root[data-theme="dark"] body .lvp.p-hole svg ellipse:last-child { fill: #0A1620; stroke: rgba(243, 230, 214, .45); stroke-width: .9; }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .lvp.p-hole svg ellipse:last-child { fill: #0A1620; stroke: rgba(243, 230, 214, .45); stroke-width: .9; } }
+/* Past days: with the colour key gone there is room again for the "3 fires · 2 stones" row under the map */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app.app.app:has(.trypill):has(#chips:not(:empty)) #lvRow:not([hidden]) { display: flex !important; }
+}

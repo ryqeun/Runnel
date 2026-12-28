@@ -791,6 +791,16 @@
    * (same rule as simulate's first step). Bits: 1 up, 2 down, 4 left, 8 right; 16 = a pool
    * (nowhere lower or level to go). Stones get 0.
    */
+  /* Build 145: every way the water left square i on river r (a split has more than one; 0 where the water stops).
+     The map's arrows on the water's own path come from here, so they can only ever point where the water really went. */
+  function riverOuts(r, i, w) {
+    var n = r.wet.length, col = i % w, m = 0;
+    if (i - w >= 0 && r.wet[i - w] && (r.inc[i - w] & 2)) m |= 1;
+    if (i + w < n && r.wet[i + w] && (r.inc[i + w] & 1)) m |= 2;
+    if (col > 0 && r.wet[i - 1] && (r.inc[i - 1] & 8)) m |= 4;
+    if (col < w - 1 && r.wet[i + 1] && (r.inc[i + 1] & 4)) m |= 8;
+    return m;
+  }
   function flowDirs(h, w, ht, stones) {
     var size = w * ht, st = new Uint8Array(size), out = new Uint8Array(size);
     for (var k = 0; k < stones.length; k++) st[stones[k]] = 1;
@@ -928,7 +938,7 @@
     return out;
   }
 
-  var api = { resendFromStart: resendFromStart, weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 144, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
+  var api = { riverOuts: riverOuts, resendFromStart: resendFromStart, weekKey: weekKey, makeWeekly: makeWeekly, BUILD: 145, wetOf: wetOf, GEN_FROM: GEN_FROM, GEN_TO: GEN_TO, hardness: hardness, pickHardest: pickHardest, GARDEN: GARDEN, makeGarden: makeGarden, PRO: PRO, PRO_FROM: PRO_FROM, CURVE: CURVE, CURVE_FROM: CURVE_FROM, HOLE_FROM: HOLE_FROM, DEEP_TO: DEEP_TO, riverSets: riverSets, greedyWins: greedyWins, wateredCount: wateredCount, stoneSets: stoneSets, flowDirs: flowDirs, riverShape: riverShape, fieldNote: fieldNote, DNA: DNA, N: N, EPOCH: EPOCH, simulate: simulate, solve: solve, genHeights: genHeights, makePuzzle: makePuzzle, makeDaily: makeDaily, winAt: winAt, grade: grade, packMap: packMap, unpackMap: unpackMap, solveMap: solveMap, DIFFS: DIFFS, makePractice: makePractice, nextRank: nextRank,
     dateKeyUTC: dateKeyUTC, dateKeyLocal: dateKeyLocal, nextLocalMidnight: nextLocalMidnight,
     allSolutions: allSolutions, bonusGoal: bonusGoal, bonusMet: bonusMet, setupsAtLeast: setupsAtLeast, setupCount: setupCount, cellName: cellName, puzzleNumber: puzzleNumber, rank: rank, RANKS: RANKS, shareText: shareText,
     mulberry32: mulberry32, hashStr: hashStr, mapTally: mapTally };
