@@ -441,7 +441,8 @@
     view = null; perfect = false; clearSel();
     if (day.pours.length) {
       var b = bestPour();
-      if (isDone() || sameStones(day.stones, b.s)) view = runPour(b.p, b.s);
+      var mp = day.pours.filter(function (x) { return sameStones(day.stones, x.s); }).pop();   // Build 145: the stones on the board show their own water after a reload, not only when they were your best
+      if (isDone()) view = runPour(b.p, b.s); else if (mp) view = runPour(mp.p, mp.s);
     }
     buildBoard();
     render();
@@ -603,7 +604,7 @@
         if ((d & 4) && stones.indexOf(i - 1) >= 0) d &= ~4; if ((d & 8) && stones.indexOf(i + 1) >= 0) d &= ~8;
         if (!d && list === cells && P) { var nd = R.flowDirs(P.heights, w, w, stones)[i]; if (nd) d = nd; }   // its new way, so a square next to a stone never looks like a dead end
       }
-      if (list === cells && d && d !== 16) d &= -d;   // Build 136: one arrow a square on the map, the first way core's water takes (up, down, left, right), so the arrows never cover the board
+      if (list === cells && d && d !== 16) d = d & 64 ? d & 15 : d & -d;   // Build 136: one arrow a square on the map, the first way core's water takes (up, down, left, right), so the arrows never cover the board
       c.classList.toggle('au', !!(d & 1)); c.classList.toggle('ad', !!(d & 2));
       c.classList.toggle('al', !!(d & 4)); c.classList.toggle('ar', !!(d & 8)); c.classList.toggle('pit', d === 16);
       c.classList.toggle('wet', wet);
@@ -644,7 +645,8 @@
     l.style.setProperty('stroke-dasharray', (per * .22).toFixed(2) + 'px ' + (per * .78).toFixed(2) + 'px', 'important');
     l.style.setProperty('--per', per.toFixed(2) + 'px');
     if (settings.calm) return;                         // Calm mode is the off switch; reduced motion only slows it
-    var dur = CALM && CALM.matches ? 1600 : 520;   // Build 145: the shine travels with the water, about one square a second (it crawled at a third of that while the water raced ahead)
+    l._len = len;
+    var dur = CALM && CALM.matches ? 1600 : anim && !anim.quiet ? 230 : 560;   // Build 145: while the water is poured the shine rushes with it (about four squares a second), then settles to a steady flow   // Build 145: the shine travels with the water, about one square a second (it crawled at a third of that while the water raced ahead)
     l.style.setProperty('animation', 'riverflow ' + dur + 'ms linear ' + (-(Date.now() % dur)) + 'ms infinite', 'important');   // a CSS loop (plays everywhere), set on the same clock so every segment flows in step
   }
   function drawRiver(list, w, river, shown, redraw) {
@@ -789,7 +791,9 @@
     var step = isDone() || perfect ? 0 : sel >= 0 ? 3 : armed ? 1 : 2;
     $('pourDock').hidden = (doneLay && !(rush && rush.busy)) || perfect || !!(practice && !practice.rush && practice.won);   // in Rush the button stays put (disabled) between maps, so nothing flickers
     $('pourGo').disabled = !!(rush && rush.busy) || running || !!(practice && practice.rush && !rush);   // Build 140: greyed on a finished Rush map
-    $('pourGo').textContent = rush && rush.busy && !rush.endAtSet ? 'Get ready\u2026' : day.pours.length && !practice && sameStones(day.pours[day.pours.length - 1].s, day.stones) ? 'Pour again' : 'Pour';   // "again" only while the stones are the ones just poured; move one and it is a new Pour
+    $('pourGo').textContent = rush && rush.busy && !rush.endAtSet ? 'Get ready\u2026' : 'Pour';
+    var rep = !(practice && practice.rush) && day.pours.some(function (x) { return sameStones(x.s, day.stones); });   // Build 145: these stones were already poured: the button says so by looking off (a tap explains), instead of reading "Pour again" and then refusing
+    $('pourGo').classList.toggle('repeat', rep && !$('pourGo').disabled); if (rep) $('pourGo').setAttribute('aria-disabled', 'true'); else $('pourGo').removeAttribute('aria-disabled');   // "again" only while the stones are the ones just poured; move one and it is a new Pour
     var newbie = Object.keys(store.get('hist', {})).length + Object.keys(store.get('hist:b', {})).length + Object.keys(store.get('hist:p', {})).length < 3;
     $('board').classList.toggle('cue', newbie && step === 2 && !day.pours.length && !anim);
     $('tray').classList.toggle('cue', armed);
@@ -811,20 +815,22 @@
     renderVs();
     var showStones = view ? view.stones : day.stones;
     var arrowsOn = arrowsHere() && !isDone() && !(practice && practice.won);   // a finished map (a cleared Practice or past day too) shows just the water      // Map 1 shows arrows; Maps 2 and 3: read the numbers
-    var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, preview && preview.live ? day.stones : []) : null;   // arrows = the bare land; stones don't change them
     fullArrows = (!!practice && arrowsHere()) || training();
+    var arrSt = (preview && preview.live) || fullArrows ? day.stones : [];   // Build 145: where arrows cover the whole map (training, Practice) they follow the stones you placed, so none points back up the new water
+    var dirs = arrowsOn && !perfect ? R.flowDirs(P.heights, W, W, arrSt) : null;   // otherwise arrows = the bare land; stones don't change them
     if (dirs && !fullArrows) {                    // after the first tries, arrows mark only where the water runs before any stone: you work out the detour
       var bare = runPour(P.spring !== undefined ? P.spring : P.pour, []);
       dirs = day.stones.length ? null : Array.prototype.map.call(dirs, function (d, i) { return bare.wet[i] ? d : 0; });   // once a stone is down the old arrows would be wrong, and new ones would give the answer away
     }
     if (dirs && day.pours.length) dirs = Array.prototype.map.call(dirs, function (d) { return d === 16 ? 0 : d; });   // "water stops here" is a guess about the bare land: once water has really run, only its own ring shows where it stopped
     if (dirs) {   // Build 136: on the water's own path, the one arrow is the way core's water really went first (never back up a flat stretch)
-      var flow = preview && preview.live && day.stones.length ? runPour(P.spring !== undefined ? P.spring : P.pour, day.stones) : (bare || runPour(P.spring !== undefined ? P.spring : P.pour, []));
-      dirs = Array.prototype.map.call(dirs, function (d, i) { if (!d || d === 16 || !flow.wet[i]) return d; var wv = riverWay(flow, i, W); return wv || d; });
+      var flow = arrSt.length ? runPour(P.spring !== undefined ? P.spring : P.pour, day.stones) : (bare || runPour(P.spring !== undefined ? P.spring : P.pour, []));
+      dirs = Array.prototype.map.call(dirs, function (d, i) { if (!d || d === 16 || !flow.wet[i]) return d; var wv = R.riverOuts(flow, i, W); return wv ? (wv & (wv - 1) ? wv | 64 : wv) : 0; });   // Build 145: where the water stops there is no arrow (it used to point back into the water, so two arrows faced each other); where it really splits, every way it goes
     }
     curDirs = dirs;
     var arOn = false; if (dirs && !perfect) for (var ai = 0; ai < dirs.length; ai++) { if (dirs[ai] && dirs[ai] !== 16 && day.stones.indexOf(ai) < 0 && !(view && view.wet && view.wet[ai])) { arOn = true; break; } }
-    $('legend').classList.toggle('noar', !arOn); $('lvRow').classList.toggle('noar', !arOn);   // Build 141: the key explains arrows only while arrows are on the map (its rows stay reserved, so nothing moves)
+    $('legend').classList.toggle('noar', !arOn); $('lvRow').classList.toggle('noar', !arOn);
+    var lr = $('lvRow'); if (lr && !lr.hidden) lr.setAttribute('aria-label', 'On this map: ' + Array.prototype.filter.call(lr.children, function (x) { return !(arOn ? 0 : x.classList.contains('p-arrow')); }).map(function (x) { return x.textContent; }).join(', '));   // Build 145: a hidden Arrows chip isn't read out either   // Build 141: the key explains arrows only while arrows are on the map (its rows stay reserved, so nothing moves)
     var ps = perfect ? perfectSol || { pour: P.pour, stones: answerOf(P) } : null;   // the answer is worked out only when it is shown
     var still = perfect ? (flipRiver ? null : runPour(ps.pour, ps.stones)) : preview ? null : flipRiver ? null : view;   // the water that stays on the map (not a preview)
     if (perfect) paint(cells, W, still, ps.stones, null, true);   // switching: start dry, the water then flows in
@@ -1011,6 +1017,7 @@
     var cb = anim.done, river = anim.river;
     if (cb && river.count >= P.par && !practice) celebrateUntil = Date.now() + 1650;   // Next waits until the win moment has played
     stopAnim(); holdPar = false; $('hint').classList.remove('count'); $('hint').setAttribute('aria-live', 'polite'); render();
+    document.querySelectorAll('.board .river .sheen line').forEach(function (l) { if (l._len) shine(l, l._len); });   // the poured water settles: its shine slows to the steady flow, all in step
     endsOf(river, W).forEach(function (i) { if (cells[i]) splash(cells[i]); });   // render() above put the ring where the water stopped
     if (cb && river.count >= P.par && !practice) {
       var b = $('board'); b.classList.remove('celebrate'); void b.offsetWidth; b.classList.add('celebrate');

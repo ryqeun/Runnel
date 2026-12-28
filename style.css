@@ -4675,3 +4675,22 @@ html:root body .app.app:has(#keyRow), html:root body .app.app:has(#keyRow[data-k
 /* Play sheet: a locked level's "Locked: finish ... first" is in the same muted colour as every other sub-line (it was in ink,
    so it read heavier than the level's own name) */
 html:root[data-theme] body #dlgDiff .diffopt.locked .tstat, #dlgDiff .diffopt.locked .tstat { color: var(--muted) !important; font-weight: 500 !important; }
+/* Build 145, round 17 fixes */
+/* The shine is one stream: flat ends, so a glint that crosses from one square into the next stays one glint (round
+   ends split it into two blobs at every square edge) */
+html:root body .river .sheen line { stroke-linecap: butt !important; }
+/* Drip stands in the middle of its square, on its pool where the river starts (it sat to the right of the pool, clear
+   of the old number chip, so Drip looked doubled) */
+html:root body .svgriver .cell.spring .drip, html:root body .board .cell.spring .drip, html:root body .mini .cell.spring .drip { inset: 15% 27% 27% !important; }
+/* How to play pictures: between loops only the water fades, never the whole picture (it blinked to the page colour) */
+html:root body #dlgHelp .demo .mini.dfade { opacity: 1 !important; transform: none !important; }
+#dlgHelp .demo .mini .river { transition: opacity .35s ease; } #dlgHelp .demo .mini.dfade .river { opacity: 0 !important; }
+/* Pour on stones you already poured: it looks off, and a tap says why (it read "Pour again" and then refused) */
+html:root body #pourGo.repeat { opacity: .55; filter: saturate(.6); box-shadow: none !important; transform: none !important; }
+/* Holes chip, dark: the pit reads as a pit (the black centre vanished into the dark chip, leaving an empty ring) */
+html:root[data-theme="dark"] body .lvp.p-hole svg ellipse:last-child { fill: #0A1620; stroke: rgba(243, 230, 214, .45); stroke-width: .9; }
+@media (prefers-color-scheme: dark) { html:root:not([data-theme="light"]) body .lvp.p-hole svg ellipse:last-child { fill: #0A1620; stroke: rgba(243, 230, 214, .45); stroke-width: .9; } }
+/* Past days: with the colour key gone there is room again for the "3 fires · 2 stones" row under the map */
+@media (orientation: portrait) and (max-width: 699px) {
+  html:not(.large) body .app.app.app:has(.trypill):has(#chips:not(:empty)) #lvRow:not([hidden]) { display: flex !important; }
+}
