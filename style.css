@@ -4668,3 +4668,10 @@ html:root[data-theme] body:not(.hc) #dlgHelp .mini .cell.darkh .n {
   color: #FFF4E6 !important; -webkit-text-stroke: .2em #173A16 !important; }
 html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.svgriver .cell .n, html:root[data-theme] body .board.board-8 .cell .n, html:root[data-theme] body .board.svgriver.board-8 .cell .n {
   font-size: clamp(13px, calc(var(--cs, 44px) * .32), 22px) !important; }
+/* The no-arrows line now says which colour is high and which is low, on every screen, so the separate colour key goes:
+   it said the same thing twice on tall phones, and short phones had to hide it. */
+html:root body .app.app #keyRow, html:root body .app.app #keyRow.keyrow, html:root:not(.x) body .app.app .ctl-bot #keyRow { display: none !important; }
+html:root body .app.app:has(#keyRow), html:root body .app.app:has(#keyRow[data-k]) { --lg: 0px !important; }
+/* Play sheet: a locked level's "Locked: finish ... first" is in the same muted colour as every other sub-line (it was in ink,
+   so it read heavier than the level's own name) */
+html:root[data-theme] body #dlgDiff .diffopt.locked .tstat, #dlgDiff .diffopt.locked .tstat { color: var(--muted) !important; font-weight: 500 !important; }
