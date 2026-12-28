@@ -4652,3 +4652,19 @@ html:not(.large) body .app:has(.trypill) .ctl-bot #keyRow { margin-top: 0 !impor
 html:root[data-theme="light"] body #stUndo[disabled], html:root[data-theme="light"] body #stUndo[disabled] .ucount { color: #6B5647 !important; }
 /* Play sheet: "Locked: finish ... first" reads like the other sub-lines, not bold */
 #dlgDiff .diffopt .tstat { font-weight: 500 !important; }
+/* Build 145: the heights are printed on the squares, with no chip behind them. The digit takes the ink that reads on its
+   square (ink on sand and light green, cream on the dark greens, height 3 and under), with a thin halo of the opposite
+   colour so it still reads where the river or a stone passes under it. Same in light and dark: the squares don't change. */
+html:root body:not(.hc) .board .cell .n, html:root body:not(.hc) .board.svgriver .cell .n, html:root body:not(.hc) .board.board-8 .cell .n,
+html:root body.nums:not(.hc) .board .cell .n, html:root body.nums:not(.hc) .mini.learn .cell .n, html:root body:not(.hc) #dlgHelp .mini .cell .n,
+html:root[data-theme] body.nums:not(.hc) .board .cell .n, html:root[data-theme] body.nums:not(.hc) .mini.learn .cell .n, html:root[data-theme] body:not(.hc) #dlgHelp .mini .cell .n {
+  background: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; min-width: 0 !important;
+  left: calc(var(--cs, 44px) * .09) !important; top: calc(var(--cs, 44px) * .04) !important; line-height: 1 !important;
+  color: #2A120C !important; -webkit-text-stroke: .2em #FFF4E6 !important; paint-order: stroke fill; font-weight: 800 !important;
+  text-shadow: none !important; letter-spacing: 0; }
+html:root body:not(.hc) .board .cell.darkh .n, html:root body.nums:not(.hc) .board .cell.darkh .n, html:root body.nums:not(.hc) .mini.learn .cell.darkh .n,
+html:root body:not(.hc) #dlgHelp .mini .cell.darkh .n, html:root[data-theme] body.nums:not(.hc) .board .cell.darkh .n, html:root[data-theme] body.nums:not(.hc) .mini.learn .cell.darkh .n,
+html:root[data-theme] body:not(.hc) #dlgHelp .mini .cell.darkh .n {
+  color: #FFF4E6 !important; -webkit-text-stroke: .2em #173A16 !important; }
+html:root[data-theme] body .board .cell .n, html:root[data-theme] body .board.svgriver .cell .n, html:root[data-theme] body .board.board-8 .cell .n, html:root[data-theme] body .board.svgriver.board-8 .cell .n {
+  font-size: clamp(13px, calc(var(--cs, 44px) * .32), 22px) !important; }
