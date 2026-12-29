@@ -3668,7 +3668,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     var list = [], hts = Int8Array.from(M.h);
     if (opt.feat) hts.feat = opt.feat;
     var score = opt.score || null; if (score) { score.textContent = ''; score.classList.remove('on'); }
-    el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + M.w + ', 1fr)';
+    el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + M.w + ', minmax(0, 1fr))';   // Build 146: squares never grow with their contents, so the tutorial board can shrink on short screens
     el.classList.remove('arrowsin'); void el.offsetWidth; if (arrows) el.classList.add('arrowsin');
     M.h.forEach(function (v, i) { var c = makeCell(v, i, M.w, hts.feat, opt.feat ? { spring: M.spring, flowers: [] } : M); c.tabIndex = -1; el.appendChild(c); list.push(c); });
     var r = river ? R.simulate(hts, M.w, M.rows, M.spring, stones) : null;
