@@ -4703,3 +4703,4 @@ html:root body .app.app #keyRow #legend { display: none !important; }
 @media (max-height: 760px) {
   html:root body #learnTry #learnBoard { width: min(100%, max(200px, calc(100svh - 460px))) !important; margin-inline: auto !important; }
 }
+html:root body .app.app #keyRow > :not(#howLink) { display: none !important; }
