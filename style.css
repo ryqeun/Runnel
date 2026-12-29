@@ -4701,7 +4701,7 @@ html:root[data-theme="dark"] body .lvp.p-hole svg ellipse:last-child { fill: #0A
 html:root body .app.app #keyRow #legend { display: none !important; }
 /* Tutorial on short screens: the board gives up size so the instructions stay clear of the pinned Pour button */
 @media (max-height: 760px) {
-  html:root body #learnTry #learnBoard { width: min(100%, max(200px, calc(100svh - 460px))) !important; margin-inline: auto !important; }
+  html:root body #learnTry #learnBoard { --ltmax: max(200px, calc(100svh - 460px)); }
 }
 html:root body .app.app #keyRow > :not(#howLink) { display: none !important; }
 html:root:not(.x) body .app.app .ctl-bot #keyRow#keyRow > #legend#legend#legend, html:root:not(.x) body .app.app #keyRow#keyRow > #legend#legend#legend { display: none !important; }

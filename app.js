@@ -3740,7 +3740,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   function learnMap(M) {
     var el = $('learnBoard'), list = [];
     el.innerHTML = ''; el.style.gridTemplateColumns = 'repeat(' + M.w + ', 1fr)';
-    el.style.setProperty('width', (M.w / LEARN.w * 100) + '%', 'important'); el.style.setProperty('max-width', (M.w / LEARN.w * 100) + '%', 'important'); el.style.marginLeft = el.style.marginRight = 'auto';   // squares stay the same size, so the sheet never changes height between the two maps
+    var lw = 'calc(min(100%, var(--ltmax, 100%)) * ' + (M.w / LEARN.w).toFixed(4) + ')'; el.style.setProperty('width', lw, 'important'); el.style.setProperty('max-width', lw, 'important');   // Build 146: on short screens CSS caps the board (--ltmax), so the words under it stay clear of Pour el.style.marginLeft = el.style.marginRight = 'auto';   // squares stay the same size, so the sheet never changes height between the two maps
     M.h.forEach(function (v, i) { var c = makeCell(v, i, M.w, null, M); el.appendChild(c); list.push(c); });
     learn.map = M; learn.list = list; learn.hts = Int8Array.from(M.h); learn.stones = [];
     el.classList.remove('lt-in'); void el.offsetWidth; el.classList.add('lt-in');
