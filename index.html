@@ -56,7 +56,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]) #boot .bt-bar b{background:linear-gradient(180deg,#FFFFFF,#FFF4E6 55%,#E9D7BD)}html:not([data-theme="light"]) #boot .bt-bar{background:rgba(255,244,230,.12)}html:not([data-theme="light"]) #boot .bt-logo i{border-color:rgba(255,244,230,.4)}}
 </style>
 <link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<meta name="runnel-build" content="145">
+<meta name="runnel-build" content="146">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -145,7 +145,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
   <h2>How to play</h2>
   <div class="goal"><span class="goal-ic" aria-hidden="true"><svg class="ficon" viewBox="0 0 40 44"><path d="M20 3c3 7 11 11 11 21a11 11 0 0 1-22 0c0-6 4-9 5-14 2 3 3 5 5 6 1-5 0-9 1-13z" fill="#F26B1D" stroke="#3A1A12" stroke-width="2.6" stroke-linejoin="round"/><path d="M20 17c2 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-5 3-7 1 2 2 2 3 3 0-3 0-5 0-7z" fill="#FFC93C"/></svg></span><span><b>Your goal</b>Get the water to every fire on the map. Water that touches a fire puts it out.</span></div>
   <h3 class="hh">The basics</h3>
-  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and moves to the lowest square next to it, never uphill. If every square next to it is higher, water stops there. The number on a square is its height: 1 is low, 9 is high.</p></div>
+  <div class="demo step"><div class="mini" id="demo1" aria-hidden="true" inert></div><p><i class="stepn">1</i><b>Water rolls downhill</b>It starts at Drip and moves to the lowest square next to it, never uphill. If every square next to it is higher, water stops there. The number on a square is its height: 1&nbsp;is low, 9&nbsp;is high.</p></div>
   <div class="demo step"><div class="mini" id="demo2" aria-hidden="true" inert></div><p><i class="stepn">2</i><b>Stones turn it</b>Drag a stone from your tray onto a square, or tap a square. The water has to go around it. Tap a stone on the map to pick it up.</p></div>
   <div class="demo step"><div class="mini" id="demo3" aria-hidden="true" inert></div><p><i class="stepn">3</i><b>Equal squares split it</b>If the two lowest squares next to it are the same height, the water goes both ways.</p></div>
   <div class="demo step"><div class="mini pourdemo" aria-hidden="true"><span class="pd-btn">Pour</span></div><p><i class="stepn">4</i><b>Tap Pour</b>Watch the water run. Every fire it reaches goes out.</p></div>
@@ -157,7 +157,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <div class="tip"><span class="tip-ic t-rock" aria-hidden="true"></span><span><b>Rocks</b>Water can’t pass them, and stones can’t go on them.</span></div>
     <div class="tip"><span class="tip-ic t-hole" aria-hidden="true"></span><span><b>Holes</b>On Pro, the Weekly map and harder Rush and Practice maps. Water that reaches a hole falls in and stops there. A stone covers a hole, so water can’t fall in.</span></div>
     <div class="tip"><span class="tip-ic ti t-ht" aria-hidden="true"><span class="ti-ht"><i></i><i></i><i></i></span></span><span><b>Colours</b>Dark green is low ground, sandy is high ground. <span id="holdTip">Press and hold</span> a square to see its height.</span></div>
-    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, and on early Rush and Practice maps. After your first pour, arrows show where the water runs on its own. In Rush, Practice and your first 5 pours they cover the whole map and follow your stones. After that, on Beginner, they show only the water’s path, and only while no stones are on the map.</span></div>
+    <div class="tip"><span class="tip-ic ti t-ar" aria-hidden="true"><span class="ti-ar">&#9654;</span></span><span><b>Arrows</b>On Beginner, and on early Practice maps. After your first pour, arrows show where the water runs on its own. In Practice and your first 5 pours they cover the whole map and follow your stones. After that, on Beginner, they show only the water’s path, and only while no stones are on the map.</span></div>
   </div>
   <h3 class="hh">Your tools</h3>
   <div class="tips">
@@ -287,7 +287,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
       <button class="chip" id="btnPerfect">See it on the map</button>
       <details class="ways" hidden><summary id="doneWaysSum">Other ways to solve it</summary><p class="small" id="doneOdds"></p><ol class="waylist" id="doneWays"></ol></details>
     </section>
-    <p class="small wk-h" id="doneWeekH">This week</p>
+    <p class="small wk-h" id="doneWeekH">Last 7 days</p>
     <div class="week" id="doneWeek" role="img" aria-label="Your last 7 days"></div>
     <p class="weeklegend"><span><i class="w-good"></i> played</span> <span><i class="w-gold"></i> all 3 cleared</span> <span><i class="w-none"></i> no play</span></p>
     <p class="vsres" id="doneVs" hidden></p>
@@ -351,7 +351,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
     <div class="sgroup">
       <div class="srow"><span class="srow-t"><span id="lbl-large">Larger text</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-large" data-set="large"><i></i></button></div>
       <div class="srow"><span class="srow-t"><span id="lbl-contrast">High contrast</span><small id="desc-contrast">Bold outlines, striped water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-contrast" aria-describedby="desc-contrast" data-set="contrast"><i></i></button></div>
-      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, pop-ups, win chimes or moving water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
+      <div class="srow"><span class="srow-t"><span id="lbl-calm">Calm mode</span><small id="desc-calm">No confetti, badge pop-ups, win chimes or moving water</small></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="lbl-calm" aria-describedby="desc-calm" data-set="calm"><i></i></button></div>
     </div>
     <h3 class="sgh">Your data</h3>
     <div class="sgroup">
@@ -463,7 +463,7 @@ html[data-theme="dark"] #boot .bt-bar b{background:linear-gradient(180deg,#FFFFF
 <dialog id="dlgPast">
   <button class="close" data-close aria-label="Close"></button>
   <h2>Past days</h2>
-  <p class="small">Replay any earlier map. Unlimited tries, and your score and streak stay as they are.</p>
+  <p class="small">Replay any map from the last 60 days. Unlimited tries, and your score and streak stay as they are.</p>
   <ul class="pastlist" id="pastList"></ul>
   <p class="small pastkey"><span class="pl tier-b"></span>Beginner <span class="pl tier-i"></span>Intermediate <span class="pl tier-p"></span>Pro</p>
   <p class="small pastkey"><span class="pk won"></span>cleared <span class="pk tried"></span>played, not cleared</p>

@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 145;
+  var BUILD = 146;
   var usingKeys = false;   // true after Tab or an arrow key: keyboard players get focus moved for them (set below)
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
@@ -34,7 +34,7 @@
     var dock = document.getElementById('pourDock');   // Hint sits beside Pour, so it is on screen on every level
     if (dock) dock.insertAdjacentHTML('beforeend', '<button class="chip hintbtn pourhint" type="button" id="chipHint" hidden></button>');
     var prof = document.getElementById('menuProfile');   // the other modes are one tap from the menu too, not only from the level button
-    if (prof) prof.insertAdjacentHTML('afterend', '<button class="mrow" id="menuModes"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Play<small>Today\u2019s maps, the Weekly map, Rush, Practice and past days</small></span>' + GO + '</button>');   // named like the sheet it opens
+    if (prof) prof.insertAdjacentHTML('afterend', '<button class="mrow" id="menuModes"><span class="mrow-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="mrow-t">Play<small>Today\u2019s maps, the Weekly map, Rush, Practice and Past days</small></span>' + GO + '</button>');   // named like the sheet it opens
     document.querySelectorAll('#dlgDiff .diffopt').forEach(function (o) { o.insertAdjacentHTML('beforeend', GO.replace('class="mrow-go"', 'class="mrow-go dgo"')); });   // Play rows lead on like the Menu rows: the same chevron
     document.querySelectorAll('#dlgDiff .diffopt[data-diff]').forEach(function (o) { o.insertAdjacentHTML('beforeend', '<svg class="dlock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 11V8.5a4.5 4.5 0 0 1 9 0V11"/><rect x="5" y="11" width="14" height="10" rx="2.5"/></svg>'); });   // a locked level shows a lock in place of the chevron
     var prIc = document.querySelector('#dlgDiff .diffopt[data-mode="practice"] .mico svg');   // Build 136: Practice is \u221E everywhere (the Play sheet, the header and its tries pill)
@@ -958,7 +958,7 @@
     if (dryNear.length) {
       var f0 = dryNear[0], fx = f0 % W, fy = f0 / W | 0, third = function (v) { return v < W / 3 ? 0 : v < 2 * W / 3 ? 1 : 2; };
       var where = (['top', 'middle', 'bottom'][third(fy)] + ' ' + ['left', '', 'right'][third(fx)]).trim().replace('middle ', '').replace(/^middle$/, 'middle');
-      return 'A fire ' + (where === 'middle' ? 'in the middle' : 'at the ' + where) + ' is still burning.';
+      return 'A fire ' + (where === 'middle' ? 'in the middle' : (/^(left|right)$/.test(where) ? 'on the ' : 'at the ') + where) + ' is still burning.';
     }
     return 'Try moving a stone.';
   }
@@ -991,7 +991,7 @@
       var got = 0; P.flowers.forEach(function (f) { if (shown[f] === 1) got++; });   // Build 138: a fire counts only once the water has really reached it, never while the river is still growing towards it
       var won = got >= P.par, fl = '';
       P.flowers.forEach(function (f, n) { fl += n < got ? '<i class="on out">' + OUT_ICON + '</i>' : '<i class="lit">' + FIRE_ICON + '</i>'; });   // Build 140: a fire still burning is a lit flame; one put out turns into a drop (a lit flame used to mean "out", which read backwards)   // Build 139: the pips fill from the left, one for each fire as it goes out (they used to follow the fires' places on the map, so in Rush they lit right to left)
-      var tryLbl = opt.label || 'This try';   // Build 139: the live count always says whose it is, on every pour (it showed only from the second try, and only above the count)
+      var tryLbl = opt.label || 'Your try';   // Build 139: the live count always says whose it is, on every pour (it showed only from the second try, and only above the count)
       var liveN = got, liveH = '<small class="bestlbl">' + tryLbl + '</small>' + parHtml(liveN);   // Build 138: while the water runs the count is this pour's alone (it used to start at your best, so it read 3 of 4 with one fire wet); your best comes back, labelled, when the water stops
       if (!(practice && practice.rush) && anim.parN !== liveH) { anim.parN = liveH; $('par').innerHTML = liveH; if (step > 1 && got > (anim.got || 0)) bump($('par')); }   // Build 136: the count goes up as each fire goes out, never ahead of the water
       hintEl.innerHTML = '<span class="flowlive"><small class="trylbl">' + tryLbl + '</small><span class="flowrow" role="img" aria-label="' + tryLbl + ': ' + got + ' of ' + P.flowers.length + ' fires out">' + fl + '</span></span>';
@@ -1366,7 +1366,7 @@
     clearSel();
     // pouring with no stones is allowed: it shows where the water runs on its own (a repeat still can't spend a try)
     if ((!practice || !practice.rush) && day.pours.some(function (x) { return sameStones(x.s, day.stones); })) {   // free on past days and practice too, as help says
-      toast('You already tried these stones. Move one first.'); bump($('tray')); return;
+      toast(day.stones.length ? 'You already tried these stones. Move one first.' : 'Place a stone first.'); bump($('tray')); return;
     }
     var r = runPour(i, day.stones);
     if (rush && practice && practice.rush) { rush.pourAt = Date.now(); rush.left = Math.max(0, rush.endAt - Date.now()); rush.endAt = Date.now() + rush.left; }   // Build 136: the Rush clock stops here and waits for the water
@@ -3012,7 +3012,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
         if (boardDiff === 't') { var rr2 = j.top[+b.dataset.row]; $('boardHow').textContent = lbName(rr2) + (rr2.pid ? ' (#' + rr2.pid + ')' : '') + ': ' + rr2.count + (rr2.count === 1 ? ' fire' : ' fires') + ' in ' + rr2.tries + (rr2.tries === 1 ? ' try' : ' tries') + '.' + (boardDay === 'all' ? '' : ' ' + tapWord() + ' a level above to watch their tries.'); return; }
         if (!finished) { $('boardHow').textContent = 'Finish this map first, so nothing gets spoiled.'; return; }
         var r = j.top[+b.dataset.row];
-        if (!Array.isArray(r.stones)) { $('boardHow').textContent = 'Their stones show once you finish this map.'; return; }   // the server keeps answers hidden until then
+        if (!Array.isArray(r.stones)) { $('boardHow').textContent = 'Their stones show once you\u2019ve finished this map (from your fourth day of play), or a few days after it.'; return; }   // the server keeps answers hidden until then
         (boardDiff === 'w' ? ensureWeekly : ensureMaps)(k, function () {   // ready-made map file first, so the page never freezes building one
           mountReplay($('boardReplay'), puzzleFor(k, boardDiff), { p: r.pour, s: r.stones, c: r.count });
           $('boardHow').textContent = lbName(r) + '\u2019s try: ' + r.count + (r.count === 1 ? ' fire' : ' fires') + '. ' + tapWord() + ' \u25B6 to watch it.';
@@ -3020,7 +3020,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       };
     }).catch(function (e) {   // a calm card with a way to try again, not bare text over an empty sheet
       if (ask !== loadBoard.n) return; $('boardList').classList.remove('loading'); $('boardInfo').textContent = ''; $('dlgBoard').classList.add('lbfail');
-      var busy = !!(e && e.status === 429), head = busy ? 'Busy right now' : 'Can\u2019t reach the leaderboard', line = busy ? 'Try again in a minute.' : 'Your scores are saved on this device and are sent when you\u2019re back online.';
+      var busy = !!(e && e.status === 429), head = busy ? 'Busy right now' : 'Can\u2019t reach the leaderboard', line = busy ? 'Try again in a minute.' : 'Your scores are saved on this device and are sent once it can be reached.';
       var again = loadBoard.retried, refocus = again || (document.activeElement && document.activeElement.id === 'boardRetry'); loadBoard.retried = false;
       $('boardList').innerHTML = '<li class="lbempty lberr"><span class="lberr-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.6 9.2 4.7 4.7 0 0 0 7 18.5z"/><path d="M12 9.5v4M12 16.4v.1"/></svg></span><b>' + head + '</b><span>' + line + '</span><button class="cta alt lbretry" type="button" id="boardRetry">Try again</button></li>';
       $('boardList').onclick = function (ev) { if (ev.target.closest('#boardRetry')) { apiDown = false; clearTimeout(apiDownT); loadBoard.retried = true; loadBoard(); } };   // Try again really asks the server again, even right after it said it was down
@@ -3554,7 +3554,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       return list.map(function (u) {
         var ok = unlocked(u), on = u.id === cur;
         return '<button class="skin' + (on ? ' on' : '') + '" data-skin="' + kind + ':' + u.id + '"' + (ok ? '' : ' disabled') + ' aria-pressed="' + on + '">' +
-          '<i style="background:' + u.c + '"></i>' + (ok ? '' : LOCK_SVG) + '<span>' + u.name + (ok ? '' : '<span class="sr">, locked</span>') + '</span><small>' + (ok ? (on ? 'In use' : tapWord() + ' to use') : u.badge ? badgeName(u.badge).name + ' badge' + (badgeName(u.badge).d ? ': ' + badgeName(u.badge).d.replace(/ \u00b7 .*$/, '').replace(/ \(.*\)$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : '') : 'Rank ' + (u.lv + 1)) + '</small></button>';
+          '<i style="background:' + u.c + '"></i>' + (ok ? '' : LOCK_SVG) + '<span>' + u.name + (ok ? '' : '<span class="sr">, locked</span>') + '</span><small>' + (ok ? (on ? 'In use' : tapWord() + ' to use') : u.badge ? badgeName(u.badge).name + ' badge' + (badgeName(u.badge).d ? ': ' + badgeName(u.badge).d.replace(/ \u00b7 .*$/, '').replace(/ \(.*\)$/, '').replace(/^./, function (c) { return c.toLowerCase(); }) : '') : 'Reach Rank ' + (u.lv + 1)) + '</small></button>';
       }).join('');
     };
     $('colStones').innerHTML = skin(STONES, store.get('stoneSkin', 'pebble'), 'stone');
@@ -4065,15 +4065,15 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
       ['Changes', 'If these terms change, the date below changes too. Playing after that means you accept them.']
     ],
     docPrivacy: [
-      ['What we keep', 'A random player ID, a player number, your name and picture if you pick them, and for each daily map your score, stones, tries and when you played. That\u2019s what the leaderboards need.'],
-      ['What others see', 'On leaderboards: your name or nickname, picture, player number, score and tries. Players who have finished a map, and everyone after two days, can also see where you put your stones.'],
+      ['What we keep', 'A random player ID, a player number, your name and picture if you pick them, and for each daily and Weekly map your score, stones, tries and when you played. That\u2019s what the leaderboards need.'],
+      ['What others see', 'On leaderboards: your name or nickname, picture, player number, score and tries. Players who have finished a map, and everyone after two days (the Weekly map: once its week is over), can also see where you put your stones.'],
       ['Player number', 'It stays the same so players can be told apart, until you delete your data. It can\u2019t be used to sign in as you.'],
       ['What we never collect', 'We never ask for your email, phone number, password, location or contacts. No ads, analytics or tracking scripts: the game only talks to its own server. If you email us, we get your address and what you write.'],
       ['On this device', 'Your progress, settings, unsent scores and a secret key are saved in this browser. The key goes with your scores to prove they\u2019re yours, and our server keeps only a scrambled copy of it. Clearing site data removes what\u2019s on this device, not your leaderboard data.'],
-      ['Spam protection', 'To stop spam we count requests by a scrambled form of your connection address, not linked to your player ID. Each count is cleared soon after its time window ends, an hour at most.'],
+      ['Spam protection', 'To stop spam we count requests by a scrambled form of your connection address, and by player ID for scores and name changes. Each count lasts 10 minutes to a day and is then removed.'],
       ['Where it lives', 'Cloudflare runs our server and database, so it handles your requests and keeps short technical logs for a few days to keep the game working and safe. We never sell your data or give it to anyone else to use.'],
       ['How long', 'Scores stay for past leaderboards until you delete them. Backup copies at Cloudflare expire within 30 days.'],
-      ['Your choices', 'Change your name and picture any time in your profile. \u2018Delete my leaderboard data\u2019 in Settings removes your name, picture and scores from our server and every leaderboard. Your progress on this device stays until you clear site data.']
+      ['Your choices', 'Change your name and picture any time in your profile. \u2018Delete my leaderboard data\u2019 in Settings (it shows once you have scores on the board) removes your name, picture and scores from our server and every leaderboard. Your progress on this device stays until you clear site data.']
     ],
     docCredits: [
       ['Profile pictures', 'Open Peeps by Pablo Stanley (CC0), made with DiceBear (MIT).'],
@@ -4086,7 +4086,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
   };
   function openAbout() {
     var CRI = ['<circle cx="9" cy="8" r="3.5"/><path d="M3 20a6 6 0 0 1 12 0M16 4.5a3.5 3.5 0 0 1 0 7M18 20a6 6 0 0 0-2.5-4.9"/>', '<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>', '<path d="M4 20 9 7l8 8zM14 4l1 2M19 6l-2 1M20 11h-2M11 3v2"/>', '<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M3 8v8M21 8v8M11 18h2"/>', '<rect x="3" y="3" width="8" height="8" rx="2"/><circle cx="17" cy="7" r="4"/><path d="M3 21l4-7 4 7zM14 14h7v7h-7z"/>', '<path d="M5 20 11 4h2l6 16M8 14h8"/>'];
-    Object.keys(DOCS).forEach(function (id) { var el = $(id); if (el && !el.childNodes.length) el.innerHTML = DOCS[id].map(function (r, n) { return id === 'docCredits' ? '<p class="cred"><i class="cr-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + CRI[n % CRI.length] + '</svg></i><span><b>' + r[0] + '</b>' + r[1] + '</span></p>' : '<p><b>' + r[0] + '</b>' + r[1] + '</p>'; }).join('') + (id !== 'docCredits' ? '<p class="doc-date">Updated 16 December 2026</p>' : ''); });
+    Object.keys(DOCS).forEach(function (id) { var el = $(id); if (el && !el.childNodes.length) el.innerHTML = DOCS[id].map(function (r, n) { return id === 'docCredits' ? '<p class="cred"><i class="cr-ic"><svg viewBox="0 0 24 24" aria-hidden="true">' + CRI[n % CRI.length] + '</svg></i><span><b>' + r[0] + '</b>' + r[1] + '</span></p>' : '<p><b>' + r[0] + '</b>' + r[1] + '</p>'; }).join('') + (id !== 'docCredits' ? '<p class="doc-date">Updated 29 December 2026</p>' : ''); });
     $('abVer').textContent = 'Version ' + BUILD + ' · Made by Spry';
     document.querySelectorAll('#abSocial [data-soc]').forEach(function (a) {
       var v = SOCIAL[a.dataset.soc]; a.classList.toggle('soon', !v);
@@ -4338,7 +4338,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     if (weekly) { loadWeekly(over); toast('A new week, so here\u2019s the new Weekly map.'); return; }
     var ask = ++mapAsk;   // a Weekly or Practice map opened while today's maps load wins
     ensureMaps(todayKey(), function () { over(); if (ask !== mapAsk) return; loadDaily(); if (splashOn) refreshSplash(); });   // a start screen left open overnight shows the new day
-    toast('New day: here are today\u2019s maps.');
+    toast('It\u2019s a new day, so here are today\u2019s maps.');
   }
   var midnightTimer = 0;
   function armMidnight() {
@@ -4409,7 +4409,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('spDate').textContent = '#' + R.puzzleNumber(k) + ' \u00B7 ' + days[new Date(Date.parse(k + 'T12:00:00')).getDay()];   // the puzzle's own day
     var yest = dayStep(k, -1), streak = L.streak;
     $('spHello').textContent = (hr < 5 ? 'Up late?' : hr < 12 ? 'Good morning!' : hr < 18 ? 'Good afternoon!' : 'Good evening!') +
-      (L.total && !L.set[k] && !L.set[yest] ? ' Welcome back!' : '');   // the streak line lives under the levels, once
+      (L.total && !L.set[k] && !L.set[yest] && !(L.used && L.used[yest]) ? ' Welcome back!' : '');   // the streak line lives under the levels, once
     $('spTrail').innerHTML = ORDER.map(function (dd) {
       var m = mapInfo(dd, k), c = m.perfect ? 'perf' : m.won && m.closed ? 'won' : m.closed ? 'lost' : !mapOpen(dd, k) ? 'lock' : 'open';
       return '<span class="' + c + ' lv-' + dd + '"><i><u class="lvic" aria-hidden="true"></u>' + (m.perfect ? '<em>' + ICO.star + '</em>' : m.won && m.closed ? '<em>' + ICO.ok + '</em>' : m.closed ? '<em>' + ICO.no + '</em>' : !mapOpen(dd, k) ? '<em>' + ICO.lock + '</em>' : '') + '</i>' + DIFF[dd].name + '</span>';   // each level keeps its own mark (sprout, sapling, pine); how it went sits in a small badge
@@ -4427,7 +4427,7 @@ createBufferSource();b.buffer=p;b.connect(sndOut());b.start()};
     $('spRush').textContent = rb ? 'Play Rush \u00B7 beat ' + rb : 'Try Rush: 90 seconds';
     // keep-the-streak line, like the apps people come back to
     var Ls = lifeStats(), yk = dayStep(k, -1), playedToday = !!Ls.set[k];
-    var run = playedToday ? Ls.streak : (Ls.set[yk] ? Ls.streak : 0);
+    var run = playedToday ? Ls.streak : (Ls.set[yk] || Ls.used[yk] ? Ls.streak : 0);   // Build 146: a day a shield saved keeps the streak line too
     if (run >= 1) $('spStatus').textContent += playedToday ? (run === 1 ? ' Day 1 of your streak.' : ' ' + run + ' days in a row.') : ' Play today to make it ' + (run + 1) + ' days in a row.';
     splashOn = true; pauseMapClock(); $('splash').hidden = false; document.body.classList.add('splashing');
     var mn = document.querySelector('main.app'); if (mn) mn.inert = true;      // keyboard focus stays on the start screen

@@ -4694,3 +4694,12 @@ html:root[data-theme="dark"] body .lvp.p-hole svg ellipse:last-child { fill: #0A
 @media (orientation: portrait) and (max-width: 699px) {
   html:not(.large) body .app.app.app:has(.trypill):has(#chips:not(:empty)) #lvRow:not([hidden]) { display: flex !important; }
 }
+/* Build 146: the colour key row stays hidden (the no-arrows line says it), but "How does this work?" inside it comes back */
+@media (min-height: 701px), (orientation: landscape), (min-width: 700px) {
+  html:root body .app.app #keyRow:has(#howLink:not([hidden])), html:root body .app.app #keyRow.keyrow:has(#howLink:not([hidden])), html:root:not(.x) body .app.app .ctl-bot #keyRow:has(#howLink:not([hidden])) { display: flex !important; }
+}
+html:root body .app.app #keyRow #legend { display: none !important; }
+/* Tutorial on short screens: the board gives up size so the instructions stay clear of the pinned Pour button */
+@media (max-height: 760px) {
+  html:root body #learnTry #learnBoard { width: min(100%, max(200px, calc(100svh - 460px))) !important; margin-inline: auto !important; }
+}
