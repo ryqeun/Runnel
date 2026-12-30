@@ -1,0 +1,17 @@
+# Pictures of every screen of two versions, for tools/screens.py in Claude's own repo. Only on this branch; it changes nothing and publishes nothing.
+name: Screens
+on: { push: { branches: ["tool/screen-check"] } }
+permissions: { contents: read }
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { slot: [0, 1] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: |
+          node=$(ls -d "$RUNNER_TOOL_CACHE"/node/2[2-9]*/x64/bin | tail -1); [ -z "$node" ] || export PATH="$node:$PATH"
+          pip install -q --break-system-packages playwright pillow && python3 tools/screens/runnel_there.py ${{ matrix.slot }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with: { name: "shots-${{ matrix.slot }}", path: /tmp/out, retention-days: 3 }
