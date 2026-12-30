@@ -4717,3 +4717,8 @@ html:root:not(.x) body .app.app .ctl-bot #keyRow#keyRow > #legend#legend#legend,
   .skin:disabled { padding-top: 14px; }
   .skin .ilock { top: 6px; right: 8px; }
 }
+/* Phones 320 to 350 px wide: "See the Weekly map leaderboard" ran out of its button, and the fourth pill under the board (Holes) lost its right edge */
+@media (max-width: 350px) {
+  #weeklyBoard.cta.big { font-size: 5.4vw !important; }
+  html:root body .app .ctl-bot .lvp { padding: 0 7px 0 5px; }
+}
