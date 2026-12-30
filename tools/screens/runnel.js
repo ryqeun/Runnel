@@ -6,7 +6,7 @@
   window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [now()])); } static now() { return now(); } };
   let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const wait = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector(s);
-  const up = e => !!e && !!e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const up = e => !!e && !!e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && (!e.checkVisibility || e.checkVisibility());   // checkVisibility: not in a folded part
   async function press(sel) { for (let i = 0; i < 40; i++) { const e = $(sel); if (up(e)) { e.click(); await wait(700); return; } await wait(100); } throw Error('nothing to press: ' + sel); }
   const menu = s => ['#spPlay', '#btnMenu', ...(s ? ['#menu' + s] : [])], past = d => ['#spPlay', '#btnDiff', '[data-mode="past"]', `[data-pd="${d}"]`];
   const SCREENS = {            // a screen: what a finger presses to get there
@@ -24,12 +24,13 @@
     // what lies on top of a point of e, if it is not a part of it and can't be seen through
     const over = (e, x, y) => { if (x < 1 || y < 1 || x > W - 1 || y > H - 1) return null; for (const t of document.elementsFromPoint(x, y)) { if (t === e || e.contains(t) || t.contains(e)) return ''; if (solid(t) || t.closest('button')) return said(t.closest('button') || t) || t.id || t.className || t.tagName; } return null; };
     const covered = (e, r) => { const pts = [.1, .5, .9].flatMap(a => [.3, .7].map(b => over(e, r.left + r.width * a, r.top + r.height * b))).filter(v => v !== null), hit = pts.filter(Boolean); return pts.length > 1 && hit.length * 2 >= pts.length ? String(hit[0]).slice(0, 40) : ''; };
-    const slides = e => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX; if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true; } return false; };
+    // part of something one can swipe sideways, or on a page of it that lies wholly outside for now
+    const slides = (e, r) => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX, q = p.getBoundingClientRect(); if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true; if (o !== 'visible' && (r.right <= q.left + 1 || r.left >= q.right - 1)) return true; } return false; };
     for (const e of root.querySelectorAll('*')) {
       if (e.closest('[aria-hidden="true"], svg') || !up(e)) continue;
       const own = [...e.childNodes].filter(n => n.nodeType === 3 && n.data.trim()), key = e.matches(PRESS), s = getComputedStyle(e); if ((!own.length && !key) || +s.opacity < .05) continue;
       const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) continue;
-      if (key) { const cell = e.closest('#board, .mini, #learnBoard, #welcomeBoard'), c = covered(e, r); out.push({ kind: 'press', text: cell ? 'square ' + said(e) : said(e), box: box(r), covered: cell ? '' : c, off: (r.left < -2 || r.right > W + 2) && !slides(e) }); }
+      if (key) { const cell = e.closest('#board, .mini, #learnBoard, #welcomeBoard'), c = covered(e, r); out.push({ kind: 'press', text: cell ? 'square ' + said(e) : said(e), box: box(r), covered: cell ? '' : c, off: (r.left < -2 || r.right > W + 2) && !slides(e, r) }); }
       if (!own.length) continue;
       const g = document.createRange(), t = { kind: 'text', text: '', box: null, split: false, cut: false, covered: '' }; let l = 1e9, u = 1e9, R = -1e9, B = -1e9, hid = 0, lines = 0;
       for (const n of own) {
