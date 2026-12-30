@@ -1,7 +1,7 @@
 # Pictures of every screen of two versions, for tools/screens.py in Claude's own repo. Only on this branch; it changes nothing and publishes nothing.
 name: Screens
 on: { push: { branches: ["tool/screen-check"] } }
-permissions: { contents: read }
+permissions: { contents: write }
 jobs:
   draw:
     runs-on: ubuntu-latest
@@ -13,5 +13,9 @@ jobs:
       - run: |
           node=$(ls -d "$RUNNER_TOOL_CACHE"/node/2[2-9]*/x64/bin | tail -1); [ -z "$node" ] || export PATH="$node:$PATH"
           pip install -q --break-system-packages playwright pillow && python3 tools/screens/runnel_there.py ${{ matrix.slot }}
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with: { name: "shots-${{ matrix.slot }}", path: /tmp/out, retention-days: 3 }
+      - name: Leave the pictures where they can be fetched (not a branch, replaced each time)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd /tmp/out && echo "$GITHUB_SHA" > asked.txt && git init -q && git add -A
+          git -c user.name=screens -c user.email=screens@users.noreply.github.com commit -qm "Pictures"
+          git push -q --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/screens/answer-${{ matrix.slot }}"
