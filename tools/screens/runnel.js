@@ -1,8 +1,8 @@
 /* Runs inside the page of Runnel, before anything of the game: the clock starts at the same minute, the dice fall the same way, the introduction is done.
    Then window.SC opens a screen (SC.go) and says what is on it (SC.look). Used by runnel.py. */
 (() => {
-  const START = Date.parse('2027-02-08T10:00:00'), D = Date, t0 = D.now(); let stop = 0;
-  const now = () => stop || START + D.now() - t0;
+  const START = Date.parse('2027-02-08T10:00:00'), D = Date, t0 = D.now(); let stop = 0, ahead = 0;
+  const now = () => stop || START + D.now() - t0 + ahead;
   window.Date = class extends D { constructor(...a) { super(...(a.length ? a : [now()])); } static now() { return now(); } };
   let seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   const wait = ms => new Promise(r => setTimeout(r, ms)), $ = s => document.querySelector(s);
@@ -20,17 +20,17 @@
     const m = { heights: h, w, spring: at('spring')[0], flowers: at('flower'), stoneMax: 1, par: at('flower').length }; const s = window.Runnel.solveMap(m) || [];
     for (const i of s) { c[i].click(); await wait(250); } await press('#pourGo'); await wait(7000);
   };
-  const freeze = async () => { stop = START + 60000; }, later = s => async () => { stop += s * 1000; await wait(3500); }, sit = s => () => wait(s * 1000);
+  const dice = async () => { seed = 7; }, freeze = async () => { seed = 7; stop = START + 60000; }, later = s => async () => { ahead = stop + s * 1000 - START - D.now() + t0; stop = 0; await wait(4500); }, sit = s => () => wait(s * 1000);
   const DAY = '2027-02-08', win = d => solve('2027-02', DAY, d), pick = d => ['#btnDiff', `[data-diff="${d}"]`, sit(1)], rush = ['#spPlay', '#btnDiff', '[data-mode="rush"]'], run = [...rush, freeze, '#rushGo', sit(4.5)];
   const three = ['#spPlay', ...pick('b'), win('b'), '#nextMap', sit(1.5), win('i'), '#nextMap', sit(1.5), win('p')];
   const SCREENS = {            // a screen: what a finger presses to get there
     start: [], today: ['#spPlay'], beginner: past('b'), intermediate: past('i'), pro: past('p'), picker: ['#spPlay', '#btnDiff'], 'past-days': ['#spPlay', '#btnDiff', '[data-mode="past"]'],
-    menu: menu(), profile: menu('Profile'), stats: menu('Stats'), leaderboard: menu('Board'), badges: menu('Badges'), collection: menu('Collection'), settings: menu('Settings'),
+    menu: menu(), profile: menu('Profile'), stats: menu('Stats'), leaderboard: menu('Board'), badges: menu('Badges'), collection: menu('Collection'), 'collection-below': [...menu('Collection'), async () => { const e = [...document.querySelectorAll('.skin small')].find(k => /badge/.test(k.textContent)); if (e) e.scrollIntoView({ block: 'center' }); await wait(500); }], settings: menu('Settings'),
     help: menu('Help'), about: menu('About'), 'share-game': menu('ShareGame'),
     welcome: ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn'], tutorial: ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn', '#lwTry'],
     'tutorial-2': ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn', '#lwTry', '#learnPour'],
     won: ['#spPlay', ...pick('b'), win('b')], results: [...three, '#chipResult', sit(2)], 'results-more': [...three, '#chipResult', sit(2), '#dlgDone details.more > summary'],
-    weekly: ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(1.5)], 'weekly-won': ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(1.5), solve('weekly', DAY)], practice: ['#spPlay', '#btnDiff', '[data-mode="practice"]', sit(1.5)],
+    weekly: ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(9)], 'weekly-won': ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(9), solve('weekly', DAY)], practice: ['#spPlay', '#btnDiff', dice, '[data-mode="practice"]', sit(1.5)],
     'rush-start': rush, rush: run, 'rush-end': [...run, later(95)], 'rush-points': [...run, rushWin, later(95)] };
   const PRESS = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=switch], [role=tab]';
   const said = e => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => i && document.getElementById(i)?.innerText || '').join(' ').trim() || e.innerText || e.value || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 90);
@@ -60,7 +60,7 @@
       const clips = v => v === 'hidden' || v === 'clip';
       t.cut = (clips(s.overflowX) && e.scrollWidth > e.clientWidth + 2) || (clips(s.overflowY) && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 4);
       // on a key: the words end inside it, and on the screen
-      const on = e.closest('button, .cta'), k = on && !slides(e, rect(l, u, R, B)) && on.getBoundingClientRect(); if (k && R > l && (R > k.right - 3 || l < k.left + 3) && !e.closest('#board, .mini')) t.cut = true;
+      const on = e.closest('button, .cta'), k = on && !slides(e, rect(l, u, R, B)) && on.getBoundingClientRect(); if (k && R > l && (R > Math.min(k.right, W) + 1 || l < Math.max(k.left, 0) - 1) && !e.closest('#board, .mini')) t.cut = true;
       t.text = t.text.trim().replace(/\s+/g, ' ').slice(0, 160); t.box = box({ left: l, top: u, right: R, bottom: B }); out.push(t);
     }
     return out;
