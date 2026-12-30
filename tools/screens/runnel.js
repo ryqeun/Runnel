@@ -15,6 +15,11 @@
     for (const i of stones) { document.querySelectorAll('#board .cell')[i].click(); await wait(250); }
     await press('#pourGo'); for (let i = 0; i < 250 && !up($('#nextBox')); i++) await wait(100); await wait(1800);
   };
+  const rushWin = async () => {
+    const c = [...document.querySelectorAll('#board .cell')], w = Math.sqrt(c.length), at = k => c.flatMap((e, i) => e.classList.contains(k) ? [i] : []), h = c.map(e => +(e.textContent.match(/\d/) || [0])[0]);
+    const m = { heights: h, w, spring: at('spring')[0], flowers: at('flower'), stoneMax: 1, par: at('flower').length }; const s = window.Runnel.solveMap(m) || [];
+    for (const i of s) { c[i].click(); await wait(250); } await press('#pourGo'); await wait(7000);
+  };
   const freeze = async () => { stop = START + 60000; }, later = s => async () => { stop += s * 1000; await wait(3500); }, sit = s => () => wait(s * 1000);
   const DAY = '2027-02-08', win = d => solve('2027-02', DAY, d), pick = d => ['#btnDiff', `[data-diff="${d}"]`, sit(1)], rush = ['#spPlay', '#btnDiff', '[data-mode="rush"]'], run = [...rush, freeze, '#rushGo', sit(4.5)];
   const three = ['#spPlay', ...pick('b'), win('b'), '#nextMap', sit(1.5), win('i'), '#nextMap', sit(1.5), win('p')];
@@ -26,16 +31,17 @@
     'tutorial-2': ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn', '#lwTry', '#learnPour'],
     won: ['#spPlay', ...pick('b'), win('b')], results: [...three, '#chipResult', sit(2)], 'results-more': [...three, '#chipResult', sit(2), '#dlgDone details.more > summary'],
     weekly: ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(1.5)], 'weekly-won': ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(1.5), solve('weekly', DAY)], practice: ['#spPlay', '#btnDiff', '[data-mode="practice"]', sit(1.5)],
-    'rush-start': rush, rush: run, 'rush-end': [...run, later(95)], 'rush-points': [...run, '#pourGo', sit(6), later(95)] };
+    'rush-start': rush, rush: run, 'rush-end': [...run, later(95)], 'rush-points': [...run, rushWin, later(95)] };
   const PRESS = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=switch], [role=tab]';
   const said = e => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => i && document.getElementById(i)?.innerText || '').join(' ').trim() || e.innerText || e.value || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 90);
 
+  const rect = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top });
   function look() {
     const W = innerWidth, H = innerHeight, all = [...document.querySelectorAll('dialog[open]')], splash = $('#splash'), root = all.pop() || (up(splash) ? splash : document.body), out = [];
     const box = r => [r.left, r.top, r.right, r.bottom].map(Math.round), solid = e => { const s = getComputedStyle(e), a = s.backgroundColor.match(/[\d.]+/g) || []; return +s.opacity > .5 && (e.matches('img, svg, canvas, video') || s.backgroundImage !== 'none' || (a.length > 2 && (a.length < 4 || +a[3] > .5))); };
     // what lies on top of a point of e, if it is not a part of it and can't be seen through
     const over = (e, x, y) => { if (x < 1 || y < 1 || x > W - 1 || y > H - 1) return null; for (const t of document.elementsFromPoint(x, y)) { if (t === e || e.contains(t) || t.contains(e)) return ''; if (solid(t) || t.closest('button')) return said(t.closest('button') || t) || t.id || t.className || t.tagName; } return null; };
-    const covered = (e, r) => { const pts = [.1, .5, .9].flatMap(a => [.3, .7].map(b => over(e, r.left + r.width * a, r.top + r.height * b))).filter(v => v !== null), hit = pts.filter(Boolean); return pts.length > 1 && hit.length * 2 >= pts.length ? String(hit[0]).slice(0, 40) : ''; };
+    const covered = (e, r) => { if (getComputedStyle(e).pointerEvents === 'none') return ''; /* a passing message: a finger goes through it, so what is asked for here is what lies under it */ const pts = [.1, .5, .9].flatMap(a => [.3, .7].map(b => over(e, r.left + r.width * a, r.top + r.height * b))).filter(v => v !== null), hit = pts.filter(Boolean); return pts.length > 1 && hit.length * 2 >= pts.length ? String(hit[0]).slice(0, 40) : ''; };
     // part of something one can swipe sideways, or on a page of it that lies wholly outside for now
     const slides = (e, r) => { for (let p = e.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p).overflowX, q = p.getBoundingClientRect(); if ((o === 'auto' || o === 'scroll') && p.scrollWidth > p.clientWidth + 1) return true; if (o !== 'visible' && (r.right <= q.left + 1 || r.left >= q.right - 1)) return true; } return false; };
     for (const e of root.querySelectorAll('*')) {
@@ -53,6 +59,8 @@
       if (!lines) continue; if (hid * 3 < lines) t.covered = '';
       const clips = v => v === 'hidden' || v === 'clip';
       t.cut = (clips(s.overflowX) && e.scrollWidth > e.clientWidth + 2) || (clips(s.overflowY) && e.scrollHeight > e.clientHeight + 4 && e.clientHeight > 4);
+      // on a key: the words end inside it, and on the screen
+      const on = e.closest('button, .cta'), k = on && !slides(e, rect(l, u, R, B)) && on.getBoundingClientRect(); if (k && R > l && (R > k.right - 3 || l < k.left + 3) && !e.closest('#board, .mini')) t.cut = true;
       t.text = t.text.trim().replace(/\s+/g, ' ').slice(0, 160); t.box = box({ left: l, top: u, right: R, bottom: B }); out.push(t);
     }
     return out;
