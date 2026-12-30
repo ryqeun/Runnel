@@ -9,12 +9,24 @@
   const up = e => !!e && !!e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && (!e.checkVisibility || e.checkVisibility());   // checkVisibility: not in a folded part
   async function press(sel) { for (let i = 0; i < 40; i++) { const e = $(sel); if (up(e)) { e.click(); await wait(700); return; } await wait(100); } throw Error('nothing to press: ' + sel); }
   const menu = s => ['#spPlay', '#btnMenu', ...(s ? ['#menu' + s] : [])], past = d => ['#spPlay', '#btnDiff', '[data-mode="past"]', `[data-pd="${d}"]`];
+  // Clears the map on the screen as a player would: the winning stones, from the game's own solver, then Pour.
+  const solve = (file, day, d) => async () => {
+    const j = await (await fetch('maps/' + file + '.json')).json(), m = d ? j[day][d] : j[day], stones = window.Runnel.solveMap(window.Runnel.unpackMap(m)); await wait(700);
+    for (const i of stones) { document.querySelectorAll('#board .cell')[i].click(); await wait(250); }
+    await press('#pourGo'); for (let i = 0; i < 250 && !up($('#nextBox')); i++) await wait(100); await wait(1800);
+  };
+  const freeze = async () => { stop = START + 60000; }, later = s => async () => { stop += s * 1000; await wait(3500); }, sit = s => () => wait(s * 1000);
+  const DAY = '2027-02-08', win = d => solve('2027-02', DAY, d), pick = d => ['#btnDiff', `[data-diff="${d}"]`, sit(1)], rush = ['#spPlay', '#btnDiff', '[data-mode="rush"]'], run = [...rush, freeze, '#rushGo', sit(4.5)];
+  const three = ['#spPlay', ...pick('b'), win('b'), '#nextMap', sit(1.5), win('i'), '#nextMap', sit(1.5), win('p')];
   const SCREENS = {            // a screen: what a finger presses to get there
     start: [], today: ['#spPlay'], beginner: past('b'), intermediate: past('i'), pro: past('p'), picker: ['#spPlay', '#btnDiff'], 'past-days': ['#spPlay', '#btnDiff', '[data-mode="past"]'],
     menu: menu(), profile: menu('Profile'), stats: menu('Stats'), leaderboard: menu('Board'), badges: menu('Badges'), collection: menu('Collection'), settings: menu('Settings'),
     help: menu('Help'), about: menu('About'), 'share-game': menu('ShareGame'),
     welcome: ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn'], tutorial: ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn', '#lwTry'],
-    'tutorial-2': ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn', '#lwTry', '#learnPour'] };
+    'tutorial-2': ['#spPlay', '#btnMenu', '#menuHelp', '#helpLearn', '#lwTry', '#learnPour'],
+    won: ['#spPlay', ...pick('b'), win('b')], results: [...three, '#chipResult', sit(2)], 'results-more': [...three, '#chipResult', sit(2), '#dlgDone details.more > summary'],
+    weekly: ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(1.5)], 'weekly-won': ['#spPlay', '#btnDiff', '[data-mode="weekly"]', sit(1.5), solve('weekly', DAY)], practice: ['#spPlay', '#btnDiff', '[data-mode="practice"]', sit(1.5)],
+    'rush-start': rush, rush: run, 'rush-end': [...run, later(95)], 'rush-points': [...run, '#pourGo', sit(6), later(95)] };
   const PRESS = 'button, a[href], input:not([type=hidden]), select, textarea, summary, [role=button], [role=switch], [role=tab]';
   const said = e => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => i && document.getElementById(i)?.innerText || '').join(' ').trim() || e.innerText || e.value || e.title || '').trim().replace(/\s+/g, ' ').slice(0, 90);
 
@@ -47,9 +59,9 @@
   }
   async function go(name) {
     for (let i = 0; i < 80 && $('#boot') && !$('#boot').classList.contains('out'); i++) await wait(100);
-    await wait(900); for (const s of SCREENS[name]) await press(s);
+    await wait(900); for (const s of SCREENS[name]) await (typeof s === 'function' ? s() : press(s));
     await document.fonts.ready; await wait(900);
-    stop = START + 60000; await wait(1100);       // the clocks on the page show the same second
+    stop = stop || START + 60000; await wait(1100);       // the clocks on the page show the same second
     if (document.activeElement) document.activeElement.blur();
   }
   window.SC = { go, look, names: Object.keys(SCREENS) };
