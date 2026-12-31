@@ -1,0 +1,7 @@
+image ready after 57 s
+Android is up after 40 s
+Chrome 124.0.6367.219
+   played for 64 s
+PASS: opened, tutorial done, an earlier map won, by finger
+   played for 72 s
+planted fault found: the map was not won: a fire still burns
