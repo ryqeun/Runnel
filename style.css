@@ -4724,3 +4724,6 @@ html:root:not(.x) body .app.app .ctl-bot #keyRow#keyRow > #legend#legend#legend,
 }
 /* Collection: how to unlock a stone or water with a badge was cut after two lines ("Spark catcher badge: clear 3…"); the tile has room for four */
 @media (min-width: 360px) { .skin small { -webkit-line-clamp: 4; line-clamp: 4; } }
+
+/* Short screens, such as the browser inside a chat or news app: the welcome map shrinks so "Skip to today's maps" stays in view. */
+@media (max-height: 640px) { #welcomeBoard { width: clamp(140px, calc((100dvh - 400px) * 1.3), 100%) !important; margin-left: auto !important; margin-right: auto !important; } }
