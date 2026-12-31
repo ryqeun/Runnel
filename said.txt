@@ -1,0 +1,7 @@
+image ready after 33 s
+Android is up after 39 s
+Chrome 124.0.6367.219
+   played for 58 s
+PASS: opened, tutorial done, an earlier map won, by finger
+   played for 40 s
+planted fault NOT FOUND the finger on #btnDiff meets dlg-head
