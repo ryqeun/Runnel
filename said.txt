@@ -1,0 +1,15 @@
+image ready after 51 s
+Android is up after 31 s
+Chrome 124.0.6367.219
+   picture 1-opened: something still moved after 25 s
+   picture 2-tutorial: something still moved after 25 s
+   picture 3-map: something still moved after 25 s
+   picture 4-won: something still moved after 25 s
+   played for 145 s
+PASS: opened, tutorial done, an earlier map won, by finger
+   picture bad-1-opened: something still moved after 25 s
+   picture bad-2-tutorial: something still moved after 25 s
+   picture bad-3-map: something still moved after 25 s
+   picture bad-9-stopped: something still moved after 25 s
+   played for 160 s
+planted fault found: the map was not won: a fire still burns
