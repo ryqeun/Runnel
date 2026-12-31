@@ -512,10 +512,11 @@ await t('the day total reads tries from that day only, never from a player\u2019
   const q0 = seenQ.length;
   await call('POST', '/api/score', { diff: 'b', date: today, stones: [], t: 1 });   // a new score clears the day’s cached lists
   await call('GET', '/api/board?diff=t&date=' + today);
-  const qs = seenQ.slice(q0).filter(q => q.includes('FROM gscores s') && q.includes('gtries'));
-  assert.strictEqual(qs.length, 2);
+  const qs = seenQ.slice(q0).filter(q => /^SELECT uid, n FROM gtries/.test(q));   // two plain lists added up in the code: 6 rows per player, not 45
+  assert.strictEqual(qs.length, 1);
+  assert.ok(!seenQ.slice(q0).some(q => q.includes('FROM gscores s') && q.includes('gtries')), 'no joined day query');
   for (const q of qs) {
-    const plan = sql.prepare('EXPLAIN QUERY PLAN ' + q).all(today, today).map(r => r.detail).join(' | ');
+    const plan = sql.prepare('EXPLAIN QUERY PLAN ' + q).all(today).map(r => r.detail).join(' | ');
     assert.ok(!/gtries_uid/.test(plan) && !/SCAN gtries/.test(plan), plan);
     assert.ok(/SEARCH gtries USING .*\(date=\?\)/.test(plan), plan);
     assert.ok(!/CORRELATED/.test(plan), 'no per-player subquery: ' + plan);

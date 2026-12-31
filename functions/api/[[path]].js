@@ -497,17 +497,28 @@ async function getAllTime(db, uid) {
 }
 
 /* The daily trail: each player's best rivers on all three maps added up */
-// each player's tries on one day, summed once from that day's rows only (the gtries key starts with the date), never from a player's whole history
-const DAY_TRIES = "(SELECT uid, SUM(n) AS n FROM gtries WHERE date = ? AND diff != 'w' GROUP BY uid)";
+// Read as two plain lists (that day's scores, that day's tries) and added up here: 6 rows per player instead of the 45 the
+// joined queries read, so a crowd of about 1,000 in one day still fits D1's free reads. The key of both tables starts with the date.
 async function getTotal(db, date, uid) {
-  const rows = await remember('tot:' + date, 15e3, async () => (await db.prepare(
-    'SELECT s.uid, p.name, p.av, p.num, SUM(s.count) AS count, COUNT(*) AS maps, MAX(s.ts) AS ts, COALESCE(MAX(t.n), 0) AS tries ' +
-    "FROM gscores s JOIN players p ON p.uid = s.uid LEFT JOIN " + DAY_TRIES + " t ON t.uid = s.uid WHERE s.date = ? AND s.diff != 'w' GROUP BY s.uid ORDER BY count DESC, tries ASC, ts ASC LIMIT 50"
-  ).bind(date, date).all()).results || []);
-  // everyone's total, so your rank uses the same order as the board: flowers, then fewest tries
-  const all = await remember('totall:' + date, 15e3, async () => (await db.prepare(
-    'SELECT s.uid, SUM(s.count) AS c, COALESCE(MAX(t.n), 0) AS n ' +
-    "FROM gscores s JOIN players p ON p.uid = s.uid LEFT JOIN " + DAY_TRIES + " t ON t.uid = s.uid WHERE s.date = ? AND s.diff != 'w' GROUP BY s.uid").bind(date, date).all()).results || []);
+  const all = await remember('totall:' + date, 15e3, async () => {
+    const [s, t] = await db.batch([
+      db.prepare("SELECT uid, count, ts FROM gscores WHERE date = ? AND diff != 'w'").bind(date),
+      db.prepare("SELECT uid, n FROM gtries WHERE date = ? AND diff != 'w'").bind(date)
+    ]);
+    const by = new Map();
+    for (const r of (s && s.results) || []) {
+      const x = by.get(r.uid) || { uid: r.uid, c: 0, n: 0, maps: 0, ts: 0 };
+      x.c += r.count; x.maps++; x.ts = Math.max(x.ts, r.ts); by.set(r.uid, x);
+    }
+    for (const r of (t && t.results) || []) { const x = by.get(r.uid); if (x) x.n += r.n; }
+    return [...by.values()].sort((a, b) => b.c - a.c || a.n - b.n || a.ts - b.ts);   // most fires, then fewest tries, then who was first
+  });
+  // names and pictures only for the 50 shown
+  const rows = await remember('tot:' + date, 15e3, async () => {
+    const top = all.slice(0, 50); if (!top.length) return [];
+    const who = new Map(((await db.prepare('SELECT uid, name, av, num FROM players WHERE uid IN (' + top.map(() => '?').join(',') + ')').bind(...top.map(x => x.uid)).all()).results || []).map(p => [p.uid, p]));
+    return top.filter(x => who.has(x.uid)).map(x => ({ ...who.get(x.uid), count: x.c, maps: x.maps, tries: x.n }));
+  });
   const better = (x, m) => x.c > m.c || (x.c === m.c && x.n < m.n);
   let me = null;
   const mine = uid && all.find(x => x.uid === uid);
