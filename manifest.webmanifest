@@ -1,0 +1,44 @@
+{
+  "name": "Runnel",
+  "short_name": "Runnel",
+  "description": "A daily water puzzle. Place stones so the water rolls downhill to every fire. Three new maps every day.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#731D27",
+  "theme_color": "#731D27",
+  "icons": [
+    {
+      "src": "icons/icon-any-192.png?v=106",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-any-512.png?v=106",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png?v=106",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "games",
+    "puzzle"
+  ],
+  "shortcuts": [
+    {
+      "name": "Today's map",
+      "url": "./"
+    },
+    {
+      "name": "How to play",
+      "url": "./#help"
+    }
+  ]
+}

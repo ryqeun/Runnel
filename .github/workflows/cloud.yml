@@ -1,0 +1,29 @@
+name: Cloud job
+on: { push: { branches: ["cloud/**"] } }
+permissions: { contents: write }
+concurrency: { group: "cloud-${{ github.ref }}" }
+jobs:
+  job:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: The job
+        run: |
+          sudo chmod 666 /dev/kvm || true
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}" ANDROID_AVD_HOME="$HOME/avd"
+          s=$SECONDS; mkdir -p .cloud/out
+          timeout 900s bash .cloud/job.sh > .cloud/out/said.txt 2>&1 && code=0 || code=$?
+          bash .cloud/get.sh || true
+          echo "{\"code\": $code, \"minutes\": $(( (SECONDS - s + 119) / 60 ))}" > .cloud/out/end.json
+          tail -40 .cloud/out/said.txt
+      - name: Bring it back
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          to="https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git"
+          mv .cloud/out /tmp/out && mkdir /tmp/answer && cd /tmp/answer && git init -q -b answer && cp -r /tmp/out/. . && git add -A
+          git -c user.name=cloud -c user.email=cloud@users.noreply.github.com commit -qm "Answer"
+          git push -q "$to" "HEAD:refs/heads/$GITHUB_REF_NAME-answer"
+          git ls-remote --heads "$to" 'cloud/*' | sed 's|.*refs/heads/||' | while read -r b; do
+            n=${b#cloud/}; [ "${n%-answer}" -ge "$(( ${GITHUB_REF_NAME#cloud/} - 7200000000 ))" ] || git push -q "$to" --delete "$b" || true; done

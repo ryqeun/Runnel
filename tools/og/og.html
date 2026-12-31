@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<!-- The link preview picture (og.jpg). Board art is a real game screenshot (tools/og/board.png, made by
+     capturing #board after solving today's Beginner map). Render at 1200x630, save as og.jpg in the root. -->
+<html><head><meta charset="utf-8"><title>Runnel preview</title>
+<style>
+@font-face { font-family: Fredoka; src: url(../../fonts/fredoka.woff2) format('woff2'); font-weight: 300 700; }
+html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+body { font-family: Fredoka, sans-serif; color: #FFF4E6; position: relative;
+  background: radial-gradient(ellipse 720px 620px at 880px 330px, #7A2536 0, rgba(122, 37, 54, 0) 70%), linear-gradient(160deg, #641C2B 0%, #4E1420 100%); }
+body::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0) 55%, rgba(0,0,0,.28) 100%); }
+.l { position: absolute; left: 88px; top: 0; bottom: 0; width: 500px; display: flex; flex-direction: column; justify-content: center; }
+.icon { width: 92px; height: 92px; border-radius: 22px; box-shadow: 0 10px 24px rgba(0,0,0,.35), 0 0 0 3px rgba(255,244,230,.12); margin-bottom: 30px; }
+h1 { font-size: 104px; line-height: .92; margin: 0; font-weight: 700; letter-spacing: 2px; }
+.tag { font-size: 46px; font-weight: 600; color: #F7B541; margin: 22px 0 0; line-height: 1.08; }
+.sub { font-size: 27px; font-weight: 400; line-height: 1.4; color: rgba(255,244,230,.78); margin: 16px 0 0; max-width: 430px; }
+.foot { margin-top: 40px; font-size: 19px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; color: rgba(255,244,230,.5); }
+.foot b { color: #F7B541; font-weight: 600; }
+.b { position: absolute; right: 78px; top: 57px; width: 516px; height: 516px; border-radius: 30px;
+  box-shadow: 0 30px 60px rgba(20, 4, 8, .55), 0 8px 16px rgba(20, 4, 8, .35); }
+</style></head><body>
+<div class="l">
+  <img class="icon" src="../../icons/icon-512.png" alt="">
+  <h1>RUNNEL</h1>
+  <p class="tag">Put out every fire.</p>
+  <p class="sub">A daily water puzzle. Place stones and steer the stream downhill.</p>
+  <p class="foot">3 new maps daily <b>·</b> free</p>
+</div>
+<img class="b" src="board.png" alt="">
+</body></html>
