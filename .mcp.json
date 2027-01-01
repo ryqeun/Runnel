@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "blood-browser": {
+      "command": "npx",
+      "args": [
+        "-y", "@context-dot-dev/blood-browser@0.1.14", "mcp",
+        "--window-size", "390x844",
+        "--allow-private-networks",
+        "--allow-origin", "http://localhost:8767",
+        "--allow-origin", "https://runnel.ryqeun.workers.dev"
+      ]
+    }
+  }
+}
