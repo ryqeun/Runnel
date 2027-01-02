@@ -3,7 +3,7 @@
   var R = window.Runnel;
   // Release number, kept the same in core.js, index.html and sw.js. On a slow connection the offline cache can hand
   // back an older file next to a newer one; if the parts don't match, load the page once more to get one version.
-  var BUILD = 149;
+  var BUILD = 150;
   var usingKeys = false;   // true after Tab or an arrow key: keyboard players get focus moved for them (set below)
   function bootDone() {                                  // the launch animation hands over once the game is ready (and has played at least once)
     var b = document.getElementById('boot'); if (!b || b.classList.contains('out')) return;
@@ -126,15 +126,29 @@
     el.setAttribute('role', 'note');
     el.classList.remove('fadein'); void el.offsetWidth; el.classList.add('fadein');
   }
-  /* A heads-up card for something new on the map: slides in under the header, goes by itself */
+  /* Build 150: a tip sits over the message line, between the map and Pour (beside the map: in the controls' column). At the top it
+     covered the level button and the tries for six seconds. With no message line to go by it stays at the top. */
+  function placeTip(el) {
+    var K = window.RUNNEL_K || 1, r = function (id) { var e = $(id), q = e && !e.hidden && e.getBoundingClientRect(); return q && q.height > 4 ? q : null; };
+    var b = r('board'), go = r('pourGo') || r('pourDock') || r('nextBox'), h = r('hint') || go;
+    el.style.removeProperty('--tipy'); el.style.removeProperty('--tipx'); el.style.removeProperty('--tipw');
+    if (!b || !go) return;
+    var under = go.top >= b.bottom - 4, col = under ? b : h;
+    el.style.setProperty('--tipx', (col.left + col.width / 2) / K + 'px'); el.style.setProperty('--tipw', Math.min(under ? 460 : 380, Math.max(210, (under ? Math.min(innerWidth - 24, Math.max(b.width, h.width)) : col.width) / K)) + 'px');
+    var tall = el.offsetHeight * K, low = go.top - 6 * K - tall, top = under ? b.bottom + 4 * K : 4 * K;
+    el.style.setProperty('--tipy', Math.max(8, Math.min(low, Math.max(top, h.top - 4 * K))) / K + 'px');
+  }
+  /* A heads-up card for something new on the map: slides in over the message line, goes by itself */
   function headsUp(kind, title, text) {
-    if ($('boot') || document.querySelector('dialog[open]') || document.hidden) { var forP = P; setTimeout(function () { if (P === forP) headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
+    if ($('boot') || splashOn || document.querySelector('dialog[open]') || document.hidden) { var forP = P; setTimeout(function () { if (P === forP) headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
     var el = $('headsup');
     if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
     el.style.pointerEvents = 'none';   // Build 138: a tip never takes a tap. It slides in over the header, so the first tap on Menu after a sheet closed landed on it and was lost; the tap now goes to what is under it, and still puts the tip away (below)
     el.classList.toggle('slim', !text);   // Build 136: a one-line tip (no icon, no second line)
     el.innerHTML = (text ? '<span class="hu-ic hu-' + kind + '">' + (CHIP[kind] || '') + '</span>' : '') + '<span class="hu-t"><b>' + title + '</b>' + (text || '') + '</span>';
+    placeTip(el);
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    [120, 400].forEach(function (ms) { setTimeout(function () { if (el.classList.contains('on')) placeTip(el); }, ms); });   // Pour can still move a little as a new map settles
     clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, text ? 6000 : 3500);   // a one-line tip goes sooner
     /* Build 135: it sits at the top, clear of the stones, and the first tap anywhere puts it away (the tap still does its job) */
     if (el._off) document.removeEventListener('pointerdown', el._off, true);
@@ -644,9 +658,9 @@
     l.classList.add('sync');
     l.style.setProperty('stroke-dasharray', (per * .22).toFixed(2) + 'px ' + (per * .78).toFixed(2) + 'px', 'important');
     l.style.setProperty('--per', per.toFixed(2) + 'px');
-    if (settings.calm) return;                         // Calm mode is the off switch; reduced motion only slows it
+    if (settings.calm || CALM && CALM.matches) return;   // Calm mode, and a phone set to less motion, keep the shine still; the water itself still runs
     l._len = len;
-    var dur = CALM && CALM.matches ? 1600 : anim && !anim.quiet ? 230 : 560;   // Build 145: while the water is poured the shine rushes with it (about four squares a second), then settles to a steady flow   // Build 145: the shine travels with the water, about one square a second (it crawled at a third of that while the water raced ahead)
+    var dur = anim && !anim.quiet ? 230 : 560;   // Build 145: while the water is poured the shine rushes with it (about four squares a second), then settles to a steady flow   // Build 145: the shine travels with the water, about one square a second (it crawled at a third of that while the water raced ahead)
     l.style.setProperty('animation', 'riverflow ' + dur + 'ms linear ' + (-(Date.now() % dur)) + 'ms infinite', 'important');   // a CSS loop (plays everywhere), set on the same clock so every segment flows in step
   }
   function drawRiver(list, w, river, shown, redraw) {
@@ -1495,7 +1509,7 @@
   var barCur = null, barRaf = 0;
   function rgbOf(c) { var m = String(c || '').match(/[\d.]+/g); return m && m.length >= 3 ? [+m[0], +m[1], +m[2]] : null; }
   function barTarget() {
-    var bg = rgbOf(getComputedStyle(document.body).backgroundColor) || (document.documentElement.dataset.theme === 'dark' ? [48, 9, 19] : [255, 244, 230]);
+    var bg = rgbOf(getComputedStyle(document.body).backgroundColor) || (document.documentElement.dataset.theme === 'dark' ? [115, 29, 39] : [255, 244, 230]);
     if (document.querySelector('dialog[open]:not(.closing)')) bg = bg.map(function (v, i) { return v * .58 + [26, 12, 9][i] * .42; });   // the same tint as the sheet's backdrop
     return bg;
   }
