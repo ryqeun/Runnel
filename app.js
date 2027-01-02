@@ -657,9 +657,9 @@
     l.classList.add('sync');
     l.style.setProperty('stroke-dasharray', (per * .22).toFixed(2) + 'px ' + (per * .78).toFixed(2) + 'px', 'important');
     l.style.setProperty('--per', per.toFixed(2) + 'px');
-    if (settings.calm) return;                         // Calm mode is the off switch; reduced motion only slows it
+    if (settings.calm || CALM && CALM.matches) return;   // Calm mode, and a phone set to less motion, keep the shine still; the water itself still runs
     l._len = len;
-    var dur = CALM && CALM.matches ? 1600 : anim && !anim.quiet ? 230 : 560;   // Build 145: while the water is poured the shine rushes with it (about four squares a second), then settles to a steady flow   // Build 145: the shine travels with the water, about one square a second (it crawled at a third of that while the water raced ahead)
+    var dur = anim && !anim.quiet ? 230 : 560;   // Build 145: while the water is poured the shine rushes with it (about four squares a second), then settles to a steady flow   // Build 145: the shine travels with the water, about one square a second (it crawled at a third of that while the water raced ahead)
     l.style.setProperty('animation', 'riverflow ' + dur + 'ms linear ' + (-(Date.now() % dur)) + 'ms infinite', 'important');   // a CSS loop (plays everywhere), set on the same clock so every segment flows in step
   }
   function drawRiver(list, w, river, shown, redraw) {
