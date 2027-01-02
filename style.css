@@ -4809,3 +4809,6 @@ html.uiz .app { padding-bottom: 8px !important; }
   html body .app .status { gap: 8px !important; } html body .app .levelchip { padding-left: 10px !important; padding-right: 10px !important; font-size: 14px !important; }
   html body .app #poursBox { min-width: max-content !important; flex: none !important; } html body .app .dotlbl { font-size: 11.5px !important; }
 }
+/* The small note ("Runnel updated…", "Copied"): cream on maroon in light, maroon on cream in dark. It was maroon on dark brown in dark mode, and could not be read */
+html:root[data-theme] body #toast[popover] { background: #731D27 !important; color: #FFF4E6 !important; }
+html:root[data-theme="dark"] body #toast[popover] { background: #FFF4E6 !important; color: #731D27 !important; }

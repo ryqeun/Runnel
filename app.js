@@ -140,7 +140,7 @@
   }
   /* A heads-up card for something new on the map: slides in over the message line, goes by itself */
   function headsUp(kind, title, text) {
-    if ($('boot') || document.querySelector('dialog[open]') || document.hidden) { var forP = P; setTimeout(function () { if (P === forP) headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
+    if ($('boot') || splashOn || document.querySelector('dialog[open]') || document.hidden) { var forP = P; setTimeout(function () { if (P === forP) headsUp(kind, title, text); }, 600); return; }   // waits until the launch screen and any sheet are gone, so the tip is seen and not lost behind them
     var el = $('headsup');
     if (!el) { el = document.createElement('div'); el.id = 'headsup'; el.className = 'headsup'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', function () { el.classList.remove('on'); }); }
     el.style.pointerEvents = 'none';   // Build 138: a tip never takes a tap. It slides in over the header, so the first tap on Menu after a sheet closed landed on it and was lost; the tap now goes to what is under it, and still puts the tip away (below)
