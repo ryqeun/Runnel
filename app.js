@@ -148,6 +148,7 @@
     el.innerHTML = (text ? '<span class="hu-ic hu-' + kind + '">' + (CHIP[kind] || '') + '</span>' : '') + '<span class="hu-t"><b>' + title + '</b>' + (text || '') + '</span>';
     placeTip(el);
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    [120, 400].forEach(function (ms) { setTimeout(function () { if (el.classList.contains('on')) placeTip(el); }, ms); });   // Pour can still move a little as a new map settles
     clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('on'); }, text ? 6000 : 3500);   // a one-line tip goes sooner
     /* Build 135: it sits at the top, clear of the stones, and the first tap anywhere puts it away (the tap still does its job) */
     if (el._off) document.removeEventListener('pointerdown', el._off, true);
