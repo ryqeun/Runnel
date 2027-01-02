@@ -3283,6 +3283,7 @@ dialog, dialog .dlg-body { scrollbar-width: thin; scrollbar-color: var(--hair) t
   .ctl-bot .lvrow { flex-wrap: nowrap; gap: 5px; justify-content: flex-start; overflow-x: auto; scrollbar-width: none; padding: 1px 2px 4px; margin-top: 0 !important; margin-bottom: 0 !important; }
   .ctl-bot .lvrow::-webkit-scrollbar { display: none; }
   .ctl-bot .lvrow > .lvp:first-child { margin-left: auto; } .ctl-bot .lvrow > .lvp:last-child { margin-right: auto; }
+  .ctl-bot .lvrow.noar > .lvp:has(+ .p-arrow:last-child) { margin-right: auto; }   /* the Arrows pill is hidden once Beginner is won: the pill before it closes the row, so it stays centred */
   .ctl-bot .lvp { height: 28px; padding: 0 9px 0 6px; font-size: 13px; gap: 4px; flex: none; }
   .ctl-bot .lvp svg, .ctl-bot .lvp .ficon { width: 16px; height: 16px; }
 }
