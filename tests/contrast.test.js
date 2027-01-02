@@ -81,7 +81,7 @@ const SOFT = [
   ['level glyph on the Beginner tile', '#28120A', '#85A24F'],
   ['level glyph on the Intermediate tile', '#28120A', '#3E7FC0'],
   ['level glyph on the Pro tile', '#28120A', '#B98A3A'],
-  ['dark switch knob on the on track', '#6A1822', '#D8C1A5'],
+  ['dark switch knob on the on track', '#731D27', '#FFF4E6'],
   ['dark knob ring on the off track', '#FFF4E6', '#8A333A'],
   ['light knob ring on the off track', '#3A1A12', '#CDBFB3'],
   ['light segmented ring on the card', '#3A1A12', '#F1EAE2'],

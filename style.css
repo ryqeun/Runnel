@@ -24,7 +24,8 @@ html body[data-tier="pr"] #btnDiff { --mic: url("data:image/svg+xml,%3Csvg xmlns
 /* Runnel — Spry palette (maroon, cream, gold, brown ink) + Runnel water and terrain.
    Flat fills with one shadow tone, chunky rounded type, marker-thick outlines. */
 /* Build 135: round 5 play fixes */
-body .headsup { top: calc(env(safe-area-inset-top) + 10px) !important; bottom: auto !important; transform: translate(-50%, -160%); }   /* tips sit at the top, clear of the stone tray */
+body .headsup { top: var(--tipy, calc(env(safe-area-inset-top) + 10px)) !important; bottom: auto !important; left: var(--tipx, 50%) !important; transform: translate(-50%, 14px) scale(.97); }   /* Build 150: app.js (placeTip) puts it over the message line, off the level button and the tries */
+body .headsup:not(.slim) { width: var(--tipw, min(92vw, 380px)); padding: 9px 12px; } body .headsup.slim { width: var(--tipw, auto); max-width: min(94vw, 460px); justify-content: center; text-align: center; }
 body .headsup.on { transform: translate(-50%, 0); }
 #dlgDone .weeklegend[hidden], #abSocial[hidden], #dlgAbout .soc[hidden], #dlgAbout .fieldlbl[hidden], #abContact[hidden], #abPick .cpick[hidden] { display: none !important; }
 .lvlcap { margin: 4px 0 0; font-size: 12.5px; font-weight: 600; color: var(--muted); text-align: center; }
@@ -427,9 +428,6 @@ footer:empty { display: none; }
 .fmts.lv .dbtn:nth-child(2) { border-right: 0; } .fmts.lv .dbtn:nth-child(-n+2) { border-bottom: 2px solid var(--line); }
 
 /* Clear "what to tap" cues for the first few days */
-.board.cue { animation: cue 2s ease-in-out infinite; }
-@keyframes cue { 50% { box-shadow: 0 0 0 5px var(--gold); box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold) 70%, transparent); } }
-.tray-stones.cue .tstone { animation: cue 1.6s ease-in-out infinite; }
 /* While dragging, the stone leaves its old place completely */
 .cell.lifted .s { display: none !important; }
 .tstone.dragging { visibility: hidden; }
@@ -460,7 +458,6 @@ button { touch-action: manipulation; }
 body { overscroll-behavior-y: none; }
 :root[data-theme="dark"] .tstone, :root[data-theme="dark"] .cell.stone .s { border-color: #E8D2C4; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tstone, :root:not([data-theme="light"]) .cell.stone .s { border-color: #E8D2C4; } }
-@media (prefers-reduced-motion: reduce) { .board.cue, .tray-stones.cue .tstone { animation: none; } }
 
 .legend { margin: -4px 0 0; font-size: 13px; color: var(--muted); text-align: center; display: flex; flex-wrap: wrap; gap: 4px 10px; justify-content: center; align-items: center; }
 .legend[hidden] { display: none; }
@@ -1735,8 +1732,7 @@ dialog:not([open])::backdrop { background-color: rgba(26, 12, 9, 0) !important; 
 .sp-trail::before { content: ""; position: absolute; left: 34px; right: 34px; top: 21px; border-top: 2.5px dashed var(--hair); z-index: 0; }
 .sp-trail span { position: relative; z-index: 1; }
 .sp-trail i { width: 44px !important; height: 44px !important; border-radius: 50% !important; background: var(--card) !important; box-shadow: 0 0 0 1px var(--hair), 0 4px 10px -4px rgba(40, 18, 12, .25) !important; color: var(--muted); }
-.sp-trail .open i { box-shadow: 0 0 0 3px var(--ui), 0 0 0 7px var(--ui-soft) !important; animation: spring 2s ease-in-out infinite; }
-@keyframes spring { 50% { box-shadow: 0 0 0 3px var(--ui), 0 0 0 10px transparent; } }
+.sp-trail .open i { box-shadow: 0 0 0 3px var(--ui), 0 0 0 7px var(--ui-soft) !important; }
 .sp-trail .won i { background: #2F9E5B !important; color: #fff; } .sp-trail .perf i { background: linear-gradient(180deg, #FFD978, #E8A91E) !important; color: #4A2A05; } .sp-trail .lost i { background: #C85A3C !important; color: #fff; }
 @media (prefers-reduced-motion: reduce) { .sp-in > *, .sp-logo, .sp-trail .open i, .board-list.swap > li, .lbskel, .dice.roll svg { animation: none !important; } #dlgBoard.segready .fmts .seg-ind { transition: none; } }
 #boardInfo { min-height: 2.7em; }
@@ -1969,10 +1965,9 @@ body[data-tier="p"] .lvc.lvn { background: linear-gradient(180deg, #FFE08A, #F2B
 .contact.open::after { transform: rotate(225deg); }
 .contact-pick { display: grid; gap: 8px; margin-top: 8px; }
 .contact-pick:not([hidden]) .cpick { animation: lbin .32s cubic-bezier(.22, 1, .36, 1) both; } .contact-pick .cpick + .cpick { animation-delay: .05s !important; }
-.cpick { display: flex; flex-direction: column; padding: 12px 14px 12px 18px; border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none; position: relative;
+.cpick { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); color: var(--ink); text-decoration: none;
   box-shadow: 0 0 0 1px var(--hair), 0 3px 0 rgba(40, 18, 12, .08), 0 8px 14px -10px rgba(40, 18, 12, .4); }
-.cpick::before { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 3px 3px 0; background: #731D27; }
-.cpick[data-mail="business"]::before { background: #E8A91E; }
+.cpick > span { display: flex; flex-direction: column; min-width: 0; }
 .cpick b { font-size: 15.5px; } .cpick small { color: var(--muted); font-size: 13px; }
 .cpick.nudge { animation: nudge .4s ease !important; }
 
@@ -2441,7 +2436,7 @@ dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdOut .26s ease-in fo
 .hc .river .body line { stroke: #0B4F9C !important; } .hc .river .bank line { stroke: #000 !important; }
 
 /* Living board: soft, slow idle motion on every tile that matters. Transform and opacity only, so it costs next to nothing.
-   Calm mode is the off switch; a phone set to reduce motion gets the same loops, slower. */
+   Calm mode is the off switch; a phone set to reduce motion stops every loop too. */
 @keyframes riverflow { from { stroke-dashoffset: 0; } to { stroke-dashoffset: calc(var(--per) * -1); } }
 .river .sheen { opacity: .9; }
 .cell.spring .drip { animation: none !important; }
@@ -2458,16 +2453,8 @@ dialog.closing:not(.swap):not(.pop)::backdrop { animation: bdOut .26s ease-in fo
 .cell.sink:not(.wet) .sk::before { opacity: .28; animation: swirl 8s linear calc(var(--ix, 0) * -.9s) infinite; }
 .cell.sink:not(.wet) .sk { animation: holebreathe 3.6s ease-in-out calc(var(--ix, 0) * -.4s) infinite; }
 @media (prefers-reduced-motion: reduce) {
-  :root body:not(.calm) .cell.spring .drip svg { animation: dripbob 5s ease-in-out infinite !important; }
-  :root body:not(.calm) .cell.spring .drip .eyes { animation: dripblink 6s ease-in-out infinite !important; }
-  :root body:not(.calm) .board .cell.stone:not(.settle) .s { animation: stoneidle 6.5s ease-in-out calc(var(--ix, 0) * -.61s) infinite !important; }
-  :root body:not(.calm) .cell.rock .rk::after { animation: rockglint 9s ease-in-out calc(var(--ix, 0) * -1.37s) infinite !important; }
-  :root body:not(.calm) .cell.sink:not(.wet) .sk { animation: holebreathe 5s ease-in-out infinite !important; }
-  :root body:not(.calm) .cell.sink:not(.wet) .sk::before { animation: swirl 12s linear infinite !important; }
-  :root body:not(.calm) .cell.sink.wet .sk::before { animation: swirl 2.2s linear infinite !important; }
-  :root body:not(.calm) .river circle.pool { animation: poolpulse 3.6s ease-in-out infinite !important; }
-  :root body:not(.calm) .cell:not(.bloom) .flw .fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flicker 1.8s ease-in-out infinite !important; }
-  :root body:not(.calm) .cell .flw { transition-duration: .5s; }
+  :root body :is(.cell.spring .drip, .cell.spring .drip svg, .cell.spring .drip .eyes, .board .cell.stone:not(.settle) .s, .cell.sink .sk, .river circle.pool, .river .sheen),
+  :root body .cell:not(.bloom) .flw *, :root body .cell.rock .rk::after, :root body .cell.sink .sk::before { animation: none !important; }
 }
 body.calm .cell.spring .drip svg, body.calm .cell.spring .drip .eyes, body.calm .board .cell.stone .s, body.calm .cell.rock .rk::after,
 body.calm .cell.sink:not(.wet) .sk::before { animation: none !important; }
@@ -4766,3 +4753,59 @@ html:root[data-theme="dark"] body .pbtn.won::after, html:root[data-theme="dark"]
 html:root[data-theme="dark"] body :is(#dlgDone .tmap .tg.lvtg.gD em, .sp-trail .lost i em) { background: #F2A58C !important; color: #731D27 !important; }
 :root[data-theme="dark"] { --muted: #E6CFC8; --card: #762029; --bg: #731D27; }   /* the plain tokens say the same as the table */
 html:root[data-theme="dark"] body input::placeholder { color: #CDAFAA !important; opacity: 1; }
+/* Build 150, colours: one maroon in light (#731D27), one cream in dark (#FFF4E6), for every button, icon and switch */
+/* Icon tiles and the numbers 1 to 4 in How to play: light's were four other browns and maroons */
+html:root[data-theme="light"] body :is(.mrow-ic, .st-ic, .doc-ic, .cr-ic, .soc-ic, .tip-ic.ti, .stepn, .lvc.lvn), html:root[data-theme="light"] body #dlgDiff .diffopt[data-mode]::before, html:root[data-theme="light"] body #dlgHelp .tip-ic:is(.t-rock, .t-hole, .t-day) {
+  background: #731D27 !important; color: #FFF4E6 !important; }
+html:root[data-theme="dark"] body :is(.stepn, .lvc.lvn) { background: #FFF4E6 !important; color: #731D27 !important; }
+/* How to play, New maps: dark's own copy of the picture, maroon lines (light's cream lines were cream on cream) */
+html:root[data-theme="dark"] body #dlgHelp .tip-ic.t-day::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23731D27' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 5h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM4 10h16M9 3v4M15 3v4'/%3E%3Cpath d='M12 12.2c-1.4 1.8-2.3 2.9-2.3 4a2.3 2.3 0 0 0 4.6 0c0-1.1-.9-2.2-2.3-4z' fill='%232F80D1' stroke='none'/%3E%3C/svg%3E"); }
+/* How to play, Colours and Holes: an edge in the mark's own colour, so no bar melts into its tile */
+html body .ti-ht { gap: 4px; } html body .ti-ht i { width: 7px; height: 18px; box-shadow: 0 0 0 1.5px currentColor; }
+html:root[data-theme="dark"] body #dlgHelp .tip-ic.t-hole::before { box-shadow: 0 0 0 1.5px #731D27; }
+/* Switches, on: light a maroon track with a cream knob, dark a cream track with a maroon knob. The maroon gap inside the ring keeps the ring clear of the track */
+html:root[data-theme="dark"] body .switch[role] { box-shadow: inset 0 0 0 2px #731D27 !important; }
+html:root[data-theme="dark"] body .switch[role][aria-checked="true"] { background: #FFF4E6 !important; }
+html:root[data-theme="dark"] body .switch[role][aria-checked="true"] i { background: #731D27 !important; border-color: #731D27 !important; }
+/* Second-rank buttons: an outline and a mark, no fill. Maroon in light, cream in dark. The main button is the only filled one.
+   The ring is drawn inside the button, so nothing changes size */
+html:root { --b2: #731D27; } html:root[data-theme="dark"] { --b2: #FFF4E6; }
+html:root[data-theme] body :is(.cta.alt, .sbtn, .dice, #btnPerfect):not([aria-pressed="true"]), html:root[data-theme] body .chip:not(.ghostbtn), html:root[data-theme] body #chipHint.pourhint, html:root[data-theme] body #chips:not(:empty) .chip, html:root[data-theme] body #stUndo:not([disabled]) {
+  background: transparent !important; color: var(--b2) !important; border-color: transparent !important; box-shadow: inset 0 0 0 2px var(--b2) !important; }
+html:root[data-theme] body #stUndo[disabled] { background: transparent !important; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--b2) 32%, transparent) !important; }
+html:root[data-theme] body :is(#chipHint.pourhint, #stUndo:not([disabled])) .ucount { background: var(--b2) !important; color: var(--bg) !important; }
+html:root[data-theme] body #stUndo[disabled] .ucount { background: color-mix(in srgb, var(--b2) 12%, transparent) !important; }
+html:root[data-theme] body #chipHint.pourhint .hic { color: var(--b2) !important; }
+html:root[data-theme] body :is(.close, .mback) { background: transparent !important; color: var(--b2) !important; box-shadow: inset 0 0 0 2px var(--b2) !important; border-color: transparent !important; }
+html:root[data-theme] body header .icon, html:root[data-theme] body header .icon[aria-pressed="true"], html:root[data-theme] body #btnDiff, html:root[data-theme] body[data-tier] #btnDiff {
+  background: transparent !important; color: var(--b2) !important; border-color: var(--b2) !important; box-shadow: 0 3px 0 var(--b2) !important; }
+html:root[data-theme] body header .icon:active, html:root[data-theme] body #btnDiff:active { box-shadow: 0 1px 0 var(--b2) !important; }
+/* Build 150, fit: nothing under the map falls off the screen */
+/* Phones on their side: the map has the height, and the column beside it keeps to what a move needs (help stays on the header's ? button) */
+@media (orientation: landscape) and (max-height: 540px) {
+  html body .app .ctl-bot :is(#howLink, #keyRow, .tray-lbl) { display: none !important; }
+  html body .app .ctl { gap: 6px !important; } html body .app { padding-top: 6px !important; padding-bottom: 6px !important; row-gap: 6px !important; }
+  html body .app #hint { min-height: 0 !important; margin: 0 !important; font-size: 14px !important; line-height: 1.3 !important; }
+  html body .app .ctl-bot .lvrow { flex-wrap: nowrap !important; gap: 4px !important; }
+  html body .app .ctl-bot .lvp { height: 27px !important; min-height: 0 !important; padding: 0 9px 0 6px !important; font-size: clamp(11px, 1.75vw, 14px) !important; gap: 4px !important; white-space: nowrap; }
+  html body .app .ctl-bot .lvp :is(svg, .ficon) { width: 15px !important; height: 15px !important; flex: none; }
+  html body .app .ctl-bot .nextbox { gap: 6px !important; }
+}
+/* Tablets held upright: the map gives up what the rows under it need, the chips keep to one line, and help stays on the header's ? button */
+html.uiz .app > #board, html.uiz .app > #board.board-8 { width: min(100%, calc(var(--vh100, 100svh) - 513px)) !important; margin-left: auto !important; margin-right: auto !important; }
+html.uiz .app .ctl-bot :is(#howLink, #keyRow) { display: none !important; }
+html.uiz .app .ctl-bot .lvrow { flex-wrap: nowrap !important; gap: 6px !important; } html.uiz .app .ctl-bot .lvp { white-space: nowrap; padding-left: 9px !important; padding-right: 12px !important; }
+/* Wide desktops: room for whole names on the left, and controls that suit the size of the map on the right */
+@media (min-width: 1600px) and (min-aspect-ratio: 5/4) and (min-height: 860px) {
+  .app { --bs: min(calc(100svh - 110px), calc(100vw - 360px - 440px - 2 * var(--gap-x) - 48px)) !important; grid-template-columns: 360px var(--bs) 440px !important; }
+  .app > .ctl, .app > .ctl-top, .app > .ctl-bot { zoom: 1.3; }
+}
+html.uiz .app { padding-bottom: 8px !important; }
+/* The smallest phones on their side: three stones and Undo share one line, and the tries never run into the count */
+@media (orientation: landscape) and (max-height: 540px) and (max-width: 760px) {
+  html body .app .ctl-bot .plate { width: 44px !important; height: 44px !important; } html body .app .ctl-bot .plate .tstone { width: 40px !important; height: 40px !important; }
+  html body .app .ctl-bot .tray-stones { padding: 6px !important; gap: 6px !important; } html body .app #stUndo { padding: 0 10px !important; min-height: 40px !important; margin: 0 !important; }
+  html body .app .ctl-bot .tray { gap: 6px !important; flex-wrap: nowrap !important; }
+  html body .app .status { gap: 8px !important; } html body .app .levelchip { padding-left: 10px !important; padding-right: 10px !important; font-size: 14px !important; }
+  html body .app #poursBox { min-width: max-content !important; flex: none !important; } html body .app .dotlbl { font-size: 11.5px !important; }
+}
